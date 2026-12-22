@@ -215,8 +215,8 @@ function drawGloomWall(L,R,U,D){
 /* ---------- Minmin and Momo: lost somewhere in the world until Eli finds them ---------- */
 // dmg = damage of one pounce, rest = seconds between pounces. Minmin is quick, Momo hits like a sandbag
 const CATS={
- minmin:{name:'Minmin',col:'#9a7650',stripe:'#3f2c1c',r:6,  spd:230,fat:false,dmg:5, rest:1.3},
- momo:  {name:'Momo',  col:'#8b6a45',stripe:'#3a2817',r:8.5,spd:200,fat:true, dmg:11,rest:2.8},
+ minmin:{name:'Minmin',col:'#c4945f',stripe:'#754a28',r:6,  spd:230,fat:false,dmg:5, rest:1.3},
+ momo:  {name:'Momo',  col:'#b07f50',stripe:'#633d20',r:8.5,spd:200,fat:true, dmg:11,rest:2.8},
 };
 // catSpot('minmin',x,y,line): where a cat is hiding. Once Eli pets it, it follows him and sniffs out secrets.
 function catSpot(kind,x,y,line){

@@ -109,3 +109,15 @@ pack(8390,300,'mow mow sham');
 pack(8390,1290,'armor sham sham horn');
 pack(8700,1510,'mow horn crit crit');
 pack(9350,620,'armor jelly');
+// ---------- Barnacle Bay. Calm on the sand, tougher at the harbor and past it
+pack(480,5420,'sham sham crit');
+pack(1210,6080,'crit crit crit');
+pack(2060,6110,'jelly crit crit');
+pack(2640,5190,'sham sham horn');              // behind the boardwalk shops
+pack(3260,5930,'spit spit crit');
+pack(4200,5720,'armor sham horn');
+pack(5420,5470,'crit crit crit crit');
+pack(6330,5290,'mow mow');
+pack(6470,6500,'jelly spit');                  // the back of lighthouse island
+pack(7950,5000,'sham armor spit');
+pack(8390,5330,'armor horn crit');             // on the broken bridge

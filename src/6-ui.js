@@ -367,14 +367,14 @@ function drawMap(){
  g.fillStyle='#ccc';for(const f of FENCE)g.fillRect(f.x-6,f.y,24,f.h);
  for(const gt of GATES){g.fillStyle=SAVE.gates[gt.id]?'#7dff9b':'#ff6b3d';g.fillRect(gt.x-10,gt.y,gt.w+20,gt.h);}
  // fog over places Eli hasn't been
- const seen=(x,y)=>SAVE.seen[Math.floor((y-WORLD.y)/100)*96+Math.floor((x-WORLD.x)/100)];
- g.fillStyle='rgba(18,8,32,.93)';for(let y=0;y<68;y++)for(let x=0;x<96;x++)if(!SAVE.seen[y*96+x])g.fillRect(WORLD.x+x*100-1,WORLD.y+y*100-1,102,102);
+ const seen=(x,y)=>SAVE.seen[Math.floor((y-WORLD.y)/100)*SEEN.w+Math.floor((x-WORLD.x)/100)];
+ g.fillStyle='rgba(18,8,32,.93)';for(let y=0;y<SEEN.h;y++)for(let x=0;x<SEEN.w;x++)if(!SAVE.seen[y*SEEN.w+x])g.fillRect(WORLD.x+x*100-1,WORLD.y+y*100-1,102,102);
  for(const s of KIT.sights)if(SAVE.sights[s.id]){g.fillStyle='#ffcf3b';g.strokeStyle=OUT;g.lineWidth=14;g.beginPath();g.arc(s.x,s.y,38,0,6.283);g.stroke();g.fill();}
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
  g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(P.x,P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
  g.setTransform(1,0,0,1,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
- for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
+ for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
  // the goo he dropped, on top of everything
  $('mapGoo').textContent=pile?' The green drop is the goo you lost.':'';
  if(pile){const X=clamp((pile.x-WORLD.x)*k,20,m.width-20),Y=clamp((pile.y-WORLD.y)*k,34,m.height-20);gooDrop(g,X,Y,17,'#fff',5);

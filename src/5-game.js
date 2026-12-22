@@ -4,7 +4,7 @@
 let phase='title',T=0,shake=0,stop=0,slow=0,deadT=0,winT=0,banner={t:0,txt:'',sub:''};
 let enemies=[],bullets=[],lobs=[],parts=[],texts=[],pile=null,doorClosed=false,camX=0,camY=0,camReady=false;
 // things that stay the same after Eli gets gooed: what he found and opened
-const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(96*68),sights:{},cats:{},flags:{},deaths:0,time:0,clock:.05};
+const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h),sights:{},cats:{},flags:{},deaths:0,time:0,clock:.05};
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
  lvl:{hp:0,st:0,pw:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
@@ -106,7 +106,7 @@ function updEli(dt){
  // shoot
  if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
  // explore: remember where Eli has been, for the map
- const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<96&&y<68)SAVE.seen[y*96+x]=1;
+ const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<SEEN.w&&y<SEEN.h)SAVE.seen[y*SEEN.w+x]=1;
 }
 // turn toward a nearby monster, so it's easy to hit things on a touchscreen
 function aim(far){const tg=nearestTarget(far,false);if(tg){const dx=tg.x-P.x,dy=tg.y-P.y,d=Math.hypot(dx,dy)||1;P.face={x:dx/d,y:dy/d};}return tg;}

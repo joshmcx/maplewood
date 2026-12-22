@@ -13,6 +13,7 @@ const HATBOX={
  wizard:  {tall:15,name:'Wizard Hat',      col:'#6b3fd6',line:'You know no spells. Nobody has to know.'},
  mushroom:{tall:6,name:'Mushroom Cap',    col:'#19b5c4',line:'A little damp. Very fancy.'},
  crossing:{name:'Crossing Cap',    col:'#d8f03a',line:'Stan is off duty. You are in charge of the street now.'},
+ captain: {tall:3,name:"Captain's Hat",col:'#1f4f7a',line:'Permission to come aboard? Granted.'},
  crown:   {tall:6,name:'Royal Crown',col:'#ffcf3b',line:'Glord always wanted one. Now you have one.'},
 };
 P.hats={own:[],on:null};
@@ -32,6 +33,7 @@ hatSpot('straw',1812,4424,0);                                 // the crows were 
 hatSpot('cone',5212,3706,0);                                  // Cone Zone said there were none left
 hatSpot('wizard',5718,2930,14);                               // on the counter of the costume shop
 hatSpot('mushroom',5302,-1262,0);                             // Mushroom Woods
+hatSpot('captain',5618,5985,0);                               // blown to the front of the ferry
 hatSpot('crossing',2850,2024,0,()=>stanBeaten());             // Stan dropped it
 hatSpot('crown',6525,1240,0,()=>!!SAVE.flags.glordBeaten);    // waiting in the gym once Glord is gone
 
@@ -55,6 +57,11 @@ function drawHat(id,x,y,f,sway){
   ctx.beginPath();ctx.moveTo(x-10,y-5);ctx.quadraticCurveTo(x-9,y-16,x-3,y-15.6);ctx.quadraticCurveTo(x,y-14,x+3,y-15.6);ctx.quadraticCurveTo(x+9,y-16,x+10,y-5);ctx.quadraticCurveTo(x,y-2.4,x-10,y-5);ctx.closePath();inked('#f0d67c',2.2);
   ctx.strokeStyle='#c0504d';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(x-9.2,y-6.6);ctx.quadraticCurveTo(x,y-4,x+9.2,y-6.6);ctx.stroke();
   ctx.strokeStyle='#e8c860';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-s*17,y-4);ctx.lineTo(x-s*22,y-7);ctx.moveTo(x-s*16,y-3);ctx.lineTo(x-s*21,y-1);ctx.stroke();
+ }else if(id==='captain'){
+  if(!away){ctx.beginPath();ctx.ellipse(x+f.x*7,y-3.6,side?7:9.5,3,0,0,6.283);inked('#1c1230',2);}
+  ctx.beginPath();ctx.moveTo(x-10,y-6);ctx.quadraticCurveTo(x-19,y-13,x-12,y-16);ctx.quadraticCurveTo(x,y-20,x+12,y-16);ctx.quadraticCurveTo(x+19,y-13,x+10,y-6);ctx.quadraticCurveTo(x,y-3.4,x-10,y-6);ctx.closePath();inked('#fff',2.2);
+  rr(ctx,x-11,y-8.6,22,5,2);inked('#1f4f7a',2);if(!away){const a=x+f.x*6;circle(a,y-9.6,3,'#ffcf3b');ctx.fillStyle='#1f4f7a';ctx.fillRect(a-.6,y-11.4,1.2,3.6);ctx.fillRect(a-1.7,y-9,3.4,1.1);}
+  shine(-5,-14.6,4,1.6,-.2);
  }else if(id==='cone'){
   brim(14,4.4,-5,'#e0601c');ctx.beginPath();ctx.moveTo(x-9,y-5.5);ctx.lineTo(x-2.4+sw*.3,y-26);ctx.quadraticCurveTo(x+sw*.3,y-28,x+2.4+sw*.3,y-26);ctx.lineTo(x+9,y-5.5);ctx.quadraticCurveTo(x,y-3,x-9,y-5.5);ctx.closePath();inked('#ff7a2b',2.2);
   ctx.beginPath();ctx.moveTo(x-6.6,y-12);ctx.quadraticCurveTo(x,y-10,x+6.6,y-12);ctx.lineTo(x+4.7,y-18);ctx.quadraticCurveTo(x,y-16.4,x-4.7,y-18);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();

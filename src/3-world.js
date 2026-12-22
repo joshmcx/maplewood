@@ -2,10 +2,11 @@
    WORLD: the map. The old town is the long strip in the middle, from
    Eli's treehouse on the left to Glord's gym on the right. The woods are
    up north, farms and downtown are down south, and the Gloomlands are
-   out east. This file holds the old town's layout and the big roads.
-   Each region adds its own places in its own file (r1 to r5).
+   out east. Past the farms, all along the south, is the sea. This file holds the old town's layout and the big roads.
+   Each region adds its own places in its own file (r1 to r7).
    ================================================================ */
-const WORLD={x:0,y:-2000,w:9600,h:6800};   // the top left corner, and the size
+const WORLD={x:0,y:-2000,w:9600,h:9200};   // the top left corner, and the size
+const SEEN={w:WORLD.w/100,h:WORLD.h/100};   // the map remembers which 100 by 100 squares Eli has seen. Only ever grow the world to the south: old saves count squares from the top left
 const TREEHOUSE={x:330,y:1200};
 
 // the areas. If two overlap, the first one in the list wins.
@@ -19,6 +20,7 @@ const AREAS=[
  {name:'Honeydew Farms', x:0,   y:2400, w:4800,h:2400},
  {name:'Downtown',       x:4800,y:2400, w:4800,h:2400},
  {name:'The Gloomlands', x:4800,y:-2000,w:4800,h:4400},
+ {name:'Barnacle Bay',   x:0,   y:4800, w:9600,h:2400},
 ];
 const areaAt=(x,y)=>AREAS.findIndex(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);
 // the RIFT is the hole in the sky where the monsters came from. The closer to it, the gloomier.
@@ -47,7 +49,7 @@ const CULDESAC={x:840,y:470,r:95};
 
 // the creek starts at the lake in the woods and runs all the way south.
 const creekX=y=>3570+Math.sin(y/260)*40;
-const CREEK={y0:-1000,y1:4800};
+const CREEK={y0:-1000,y1:6200};   // it ends in the sea
 const BRIDGES=[{y:1130,h:140,name:'Elm Bridge'},{y:430,h:130,name:'Footbridge',wood:true},{y:3380,h:140,name:'County Bridge'}];
 
 // houses: [x, y, width, height, door faces down?]

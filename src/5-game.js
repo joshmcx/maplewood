@@ -44,7 +44,7 @@ function reload(st){if(P.ranged==='none'||P.ammo>=RANGED[P.ranged].max)return;P.
    ================================================================ */
 function moveInput(){
  let mx=(K.right?1:0)-(K.left?1:0),my=(K.down?1:0)-(K.up?1:0);
- if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){const k=Math.min(1,d/JR);mx=dx/d*k;my=dy/d*k;}}
+ if(joy&&!slidOff()){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>JDEAD){const k=Math.min(1,(d-JDEAD)/(joy.r-JDEAD));mx=dx/d*k;my=dy/d*k;}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}return {x:mx,y:my,l:Math.min(1,l)};
 }
 // the nearest monster (or Glord) Eli could be aiming at

@@ -876,7 +876,7 @@ function reload(st){if(P.ranged==='none'||P.ammo>=RANGED[P.ranged].max)return;P.
    ================================================================ */
 function moveInput(){
  let mx=(K.right?1:0)-(K.left?1:0),my=(K.down?1:0)-(K.up?1:0);
- if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){const k=Math.min(1,d/JR);mx=dx/d*k;my=dy/d*k;}}
+ if(joy&&!slidOff()){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>JDEAD){const k=Math.min(1,(d-JDEAD)/(joy.r-JDEAD));mx=dx/d*k;my=dy/d*k;}}
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}return {x:mx,y:my,l:Math.min(1,l)};
 }
 // the nearest monster (or Glord) Eli could be aiming at
@@ -6059,17 +6059,24 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(keymap[e.code])K[keymap[e.code]]=false;if(actmap[e.code])hold[actmap[e.code]]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;for(const k in hold)hold[k]=false;joy=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
-let joy=null,isTouch=false;const JR=58,coarse=matchMedia('(pointer:coarse)').matches;   // coarse: a phone or tablet
+let joy=null,isTouch=false;const JR=58,JDEAD=14,coarse=matchMedia('(pointer:coarse)').matches;   // JDEAD: this close to the middle of the stick, Eli stands still. coarse: a phone or tablet
 function useTouch(){if(isTouch)return;isTouch=true;$('touch').classList.add('on');if(W){resize();showControls();}}
 // a laptop with a touchscreen: back to the control keys when a key is pressed
 function useKeys(){isTouch=false;$('touch').classList.remove('on');resize();showControls();}
 if(coarse)useTouch();
 cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse')return;useTouch();
- const p=at(e);if(phase==='play'&&p.x<W*.5&&!joy){joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+ const p=at(e);if(phase==='play'&&p.x<W*.5){   // a new thumb always takes over the stick
+  // r: how far to push for full speed. Shorter close to the edge, so he never has to slide off the glass to run
+  joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,r:clamp(Math.min(p.x,H-p.y)-10,30,JR),at:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
 });
-cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const p=at(e);joy.x=p.x;joy.y=p.y;
- const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>JR*1.4){joy.ox=joy.x-dx/d*JR*1.4;joy.oy=joy.y-dy/d*JR*1.4;}}});
+// the middle of the stick stays where the thumb first touched. When it followed the thumb, going back to that spot pulled Eli the other way
+cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const p=at(e);joy.x=p.x;joy.y=p.y;joy.at=performance.now();}});
+// a phone doesn't always say when a thumb slides off the edge. A real thumb is never perfectly still, so at the edge, silence means it's gone
+const slidOff=()=>Math.min(joy.x,joy.y,W-joy.x,H-joy.y)<10&&performance.now()-joy.at>250;
+cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});   // keeps Safari's swipe-to-go-back out of the game
+// no fingers left on the glass: let go of the stick, even if the browser forgot to say so
+for(const t of['touchend','touchcancel'])addEventListener(t,e=>{if(!e.touches.length)joy=null;},{passive:true});
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null;};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);cv.addEventListener('lostpointercapture',endJoy);
 document.querySelectorAll('.tb').forEach(b=>{
@@ -6416,7 +6423,7 @@ requestAnimationFrame(loop);
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='685e2630b6',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='05000b83f8',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -7147,7 +7154,7 @@ function paintRubble(g,w){
 function drawJoy(){
  if(phase!=='play')return;
  const ox=joy?joy.ox:SA.l+(W<560?90:110),oy=joy?joy.oy:H-SA.b-(W<560?100:110);
- let kx=0,ky=0;if(joy){kx=joy.x-joy.ox;ky=joy.y-joy.oy;const d=Math.hypot(kx,ky);if(d>JR){kx=kx/d*JR;ky=ky/d*JR;}}
+ let kx=0,ky=0;if(joy&&!slidOff()){kx=joy.x-joy.ox;ky=joy.y-joy.oy;const d=Math.hypot(kx,ky);if(d>JR){kx=kx/d*JR;ky=ky/d*JR;}}
  ctx.globalAlpha=joy?.9:.5;
  ctx.fillStyle='rgba(25,10,45,.45)';ctx.beginPath();ctx.arc(ox,oy,JR+14,0,6.283);ctx.fill();
  ctx.strokeStyle='rgba(182,255,59,.8)';ctx.lineWidth=3;ctx.stroke();

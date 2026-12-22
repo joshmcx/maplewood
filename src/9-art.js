@@ -697,7 +697,7 @@ function paintRubble(g,w){
 function drawJoy(){
  if(phase!=='play')return;
  const ox=joy?joy.ox:SA.l+(W<560?90:110),oy=joy?joy.oy:H-SA.b-(W<560?100:110);
- let kx=0,ky=0;if(joy){kx=joy.x-joy.ox;ky=joy.y-joy.oy;const d=Math.hypot(kx,ky);if(d>JR){kx=kx/d*JR;ky=ky/d*JR;}}
+ let kx=0,ky=0;if(joy&&!slidOff()){kx=joy.x-joy.ox;ky=joy.y-joy.oy;const d=Math.hypot(kx,ky);if(d>JR){kx=kx/d*JR;ky=ky/d*JR;}}
  ctx.globalAlpha=joy?.9:.5;
  ctx.fillStyle='rgba(25,10,45,.45)';ctx.beginPath();ctx.arc(ox,oy,JR+14,0,6.283);ctx.fill();
  ctx.strokeStyle='rgba(182,255,59,.8)';ctx.lineWidth=3;ctx.stroke();

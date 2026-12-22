@@ -98,6 +98,7 @@ function renderRest(){
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?w.name:'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
  $('loadout').innerHTML=lo(MELEE,'melee',P.melee)+lo(RANGED,'ranged',P.ranged);
+ renderHats();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');

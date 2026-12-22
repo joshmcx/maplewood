@@ -137,6 +137,7 @@ function updSwing(dt){
   if(!S.pound)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
+  swingFx(S);
  }
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
  if(S.slam){if(pr>=1&&!S.landed){S.landed=true;slamLand(S);}}
@@ -157,7 +158,7 @@ function slamLand(S){
   let da=Math.abs(Math.atan2(dy,dx)-S.base);if(da>Math.PI)da=6.283-da;
   if(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
+ rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
 function shoot(){
  const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;

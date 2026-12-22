@@ -246,13 +246,15 @@ const SAVEKEY='eli-vs-glord-world-1';let hasSave=false;
 function saveGame(){
  if(phase==='title')return;
  try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
-  p:{goo:P.goo,pile,badges:P.badges,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
+  p:{goo:P.goo,pile,badges:P.badges,hats:P.hats,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
 }
 function loadGame(){
  try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;
   for(const k of['gates','chests','sights','cats','flags','deaths','time','clock'])SAVE[k]=s[k]??SAVE[k];
   SAVE.seen=Uint8Array.from({length:96*68},(_,i)=>+(s.seen?.[i]||0));SAVE.camps={0:true};CAMPS.forEach((c,i)=>{if(s.camps.includes(c.name))SAVE.camps[i]=true;});
-  pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
+  pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}
+  if(s.p.hats)P.hats={own:(s.p.hats.own||[]).filter(k=>HATBOX[k]),on:HATBOX[s.p.hats.on]?s.p.hats.on:null};
+  Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
   const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);B.dead=!!SAVE.flags.glordBeaten;refill();buildWorld();resetCats();hasSave=true;$('start').textContent='Keep exploring';$('wipe').style.display='';
  }catch(e){}
 }

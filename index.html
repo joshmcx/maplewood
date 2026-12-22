@@ -75,6 +75,7 @@ body.playing #pauseBtn{display:flex}
 .lo button.sel{background:#ffcf3b;color:#1d0f33;border-color:#fff}
 .lo button:disabled{opacity:.5}
 #badges button{max-width:176px;padding-top:6px}#badges canvas{width:32px;height:32px;display:block;margin-bottom:2px}#badges button:disabled{opacity:.65}
+#hats button{width:92px;text-align:center;font-size:12px;padding:4px 6px 7px}#hats canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
 #map{width:100%;height:auto;max-width:560px;border-radius:12px;border:2px solid #5a3a8a;display:block;margin:8px auto;background:#1a0e2e}
 #juice{position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;min-height:0;background:none}
 body.playing #juice{pointer-events:auto}
@@ -174,6 +175,8 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <div id="badges" class="lo"></div>
  <h3>Carry</h3>
  <div id="loadout"></div>
+ <h3 id="hatH">Hats</h3>
+ <div id="hats" class="lo"></div>
  <h3 id="travelH">Travel</h3>
  <div id="travel" class="lo"></div>
  <button id="leave">Back to the fight</button>
@@ -969,6 +972,7 @@ function updSwing(dt){
   if(!S.pound)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
+  swingFx(S);
  }
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
  if(S.slam){if(pr>=1&&!S.landed){S.landed=true;slamLand(S);}}
@@ -989,7 +993,7 @@ function slamLand(S){
   let da=Math.abs(Math.atan2(dy,dx)-S.base);if(da>Math.PI)da=6.283-da;
   if(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
+ rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
 function shoot(){
  const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;
@@ -1256,9 +1260,19 @@ function loop(now){
    Nothing here changes who wins a fight. It only makes things squash,
    stretch, lean, shake and fly, so every hit looks like a hit.
    ================================================================ */
-const A={ang:-2,k:1,look:{x:1,y:0},mv:0,sq:0,sqv:0,leanX:0,leanY:0,gunT:0,recoil:0,hurt:0,glint:0,noSt:0,stGhost:100,kickX:0,kickY:0,foot:0,tired:0,trail:[]};
+const A={ang:-2,k:1,look:{x:1,y:0},mv:0,sq:0,sqv:0,leanX:0,leanY:0,gunT:0,recoil:0,hurt:0,glint:0,noSt:0,stGhost:100,kickX:0,kickY:0,foot:0,tired:0,trail:[],
+ busy:0,push:0,twist:0,air:0,scarf:[]};   // busy = hands on the weapon, push = leaning back (below 0) or into a hit, twist = shoulders turning
 let falls=[],cracks=[];
 
+/* Every weapon has its own way of moving:
+   back = how far past the start it's pulled, over = how far it keeps going after the hit,
+   high = the hands start and end up high, low = they dip in the middle, body = how much of Eli goes with it */
+const STYLE={
+ broom: {back:.35,over:.55,high:3,low:-1,body:.7},   // light and wobbly, loses straws
+ bat:   {back:.8, over:1,  high:7,low:1, body:1},    // a real baseball swing, ends over the shoulder
+ stick: {back:.6, over:.8, high:6,low:6, body:.85},  // a slap shot: down, along the ground, and up
+ hammer:{back:0,  over:0,  high:0,low:0, body:1.25}, // all his weight behind it
+};
 const ease=p=>1-Math.pow(1-p,2.3);                               // starts fast, ends soft: like a whip
 const turn=(a,b)=>{let d=(b-a)%6.283;if(d>Math.PI)d-=6.283;if(d<-Math.PI)d+=6.283;return d;};   // shortest way from angle a to b
 const toward=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt));   // glide toward a number
@@ -1268,6 +1282,15 @@ function spring(o,dt){for(let n=dt>.017?3:1,h=dt/n;n--;){o.sqv+=(-420*o.sq-20*o.
 /* ---------- effects ---------- */
 function kick(dx,dy,n){A.kickX=clamp(A.kickX+dx*n,-14,14);A.kickY=clamp(A.kickY+dy*n,-14,14);}   // the camera gets bumped
 function dust(x,y,n,speed){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=(speed||45)*(.5+Math.random()*.7);parts.push({x:x+Math.cos(a)*3,y:y+Math.sin(a)*2,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.55-12,t:.25+Math.random()*.25,col:'rgba(214,202,180,.6)',r:2.5+Math.random()*3});}}
+// chunks of ground that jump up when the hammer lands
+function rubble(x,y,n,r){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random(),s=60+Math.random()*90;parts.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.6,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.5-70-Math.random()*60,t:.3+Math.random()*.2,col:i%2?'#6b5a78':'#a894b0',r:2.5+Math.random()*2.5});}}
+// what flies off a weapon as it starts to swing
+function swingFx(S){
+ const a=S.base,fx=Math.cos(a),fy=Math.sin(a),R=S.range,side=S.dir;
+ if(P.melee==='broom')for(let i=0;i<(S.heavy?5:2);i++){const b=a+side*(Math.random()-.2)*.9;parts.push({x:P.x+Math.cos(b)*R*.8,y:P.y-4+Math.sin(b)*R*.8,vx:Math.cos(b+side*1.2)*150,vy:Math.sin(b+side*1.2)*150,t:.3+Math.random()*.15,col:'#e8c860',r:1.6,spark:true});}
+ else if(P.melee==='stick')for(let i=0;i<(S.heavy?9:4);i++){const b=a+side*(i/(S.heavy?8:3)-.5)*S.arc*.8;parts.push({x:P.x+Math.cos(b)*R*.82,y:P.y+6+Math.sin(b)*R*.82,vx:Math.cos(b+side)*90,vy:Math.sin(b+side)*60-40,t:.2+Math.random()*.2,col:i%2?'rgba(214,240,255,.8)':'rgba(214,202,180,.6)',r:2+Math.random()*2});}
+ if(S.spin||S.heavy)dust(P.x,P.y+13,S.spin?8:5,120);else if(!S.slam&&Math.abs(fx)>.5)dust(P.x-fx*13,P.y+11,2,30);
+}
 function crack(x,y,r){cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
@@ -1314,21 +1337,30 @@ function animate(dt){
  else la+=turn(la,base+(S&&S.started&&!S.slam&&S.t<S.act+.1?S.dir*.35:0))*(1-Math.exp(-24*dt));
  A.look={x:Math.cos(la),y:Math.sin(la)};
  // where the weapon points. A.ang is its angle on screen, A.k makes it look shorter when it points at the camera
- const side=(P.combo+(P.charging?1:0))%2?1:-1;
+ const side=(P.combo+(P.charging?1:0))%2?1:-1,Y=STYLE[P.melee];
  const lift=phi=>{const x=P.face.x*Math.sin(phi),y=P.face.y*Math.sin(phi)*.85-Math.cos(phi);return[Math.atan2(y,x),clamp(Math.hypot(x,y),.45,1)];};   // straight overhead swing
  let to,k=1,rate=16;
  if(S&&S.slam){
   const p=S.t<0?0:clamp(S.t/S.act,0,1);[to,k]=lift(S.t<0?-.95:-.95+2.65*(S.pound?p*p*p:p*p));rate=S.t<0?22:999;if(S.t>S.act+.22)rate=0;
  }else if(S){
-  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+.35);rate=34;}
-  else{to=S.a0+S.dir*(S.arc*ease(clamp(S.t/S.act,0,1))+.4*ease(clamp((S.t-S.act)/.16,0,1)));rate=999;}
+  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+Y.back);rate=34;}
+  else{const p=clamp(S.t/S.act,0,1),q=clamp((S.t-S.act)/.2,0,1);to=S.a0+S.dir*(S.arc*ease(p)-Y.back*Math.pow(1-p,4)+Y.over*ease(q)*(S.spin?.6:1));if(P.melee==='broom')to+=Math.sin(S.t*46)*.09*q*(1-q)*4;rate=999;}
  }else if(P.charging){
-  if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+.45+Math.min(.45,P.charge));rate=26;
+  if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+Y.back+Math.min(.45,P.charge));rate=26;
   if(P.chargeFull)to+=Math.sin(T*70)*.05;
  }else{ // carrying it over the shoulder
-  const s=A.look.x>=0?1:-1;to=-1.571-s*(.72+A.mv*.25)+Math.sin(P.walk*2)*.07*A.mv+Math.sin(T*2.4)*.03;rate=T-P.lastSwing<.6?11:15;
+  const s=A.look.x>=0?1:-1,ready=clamp(1.3-(T-P.lastSwing),0,1);to=-1.571-s*(.72+A.mv*.25-ready*.5)+Math.sin(P.walk*2)*.07*A.mv+Math.sin(T*2.4)*.03;rate=T-P.lastSwing<.6?11:15;
  }
  if(rate>900){A.ang=to;A.k=k;}else{A.ang+=turn(A.ang,to)*(1-Math.exp(-rate*dt));A.k=toward(A.k,k,rate,dt);}
+ // his whole body goes along: lean back, throw himself into it, come back up
+ {const st=S&&S.started,p=st?clamp(S.t/S.act,0,1):0,hot=!!S&&S.t<S.act+.1||P.charging&&P.charge>.03;
+  const wide=(S?S.heavy||S.spin:P.charge>.2)?1.35:1,d=S?S.dir:side;
+  const back=!S&&P.charging||S&&!st;
+  A.busy=toward(A.busy,hot?1:0,hot?40:13,dt);
+  A.push=toward(A.push,back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
+  A.twist=toward(A.twist,back?-d*wide:st&&S.t<S.act+.12&&!S.slam?d*wide:0,back?18:st?34:9,dt);
+  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:0;}
+ updScarf(dt);
  // the trail behind a swinging weapon
  if(S&&S.started&&S.t<=S.act+.08)A.trail.push({a:A.ang,k:A.k,t:0});
  for(const q of A.trail)q.t+=dt;A.trail=A.trail.filter(q=>q.t<.13);
@@ -1351,6 +1383,23 @@ function animate(dt){
  for(const c of cracks)c.t-=dt;cracks=cracks.filter(c=>c.t>0);
 }
 
+// the ends of his red scarf: five dots on a string. Each one trails behind the one before it
+function updScarf(dt){
+ const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:4);
+ if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
+ A.scarf.forEach((p,i)=>{
+  if(!i){p.x=ax;p.y=ay;return;}
+  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*14*A.mv*dt;
+  const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,len=4.1;if(d>len){p.x=o.x+dx/d*len;p.y=o.y+dy/d*len;}
+ });
+}
+function drawScarf(ox,oy){ // two ends, one a bit shorter
+ const q=A.scarf;if(q.length<5)return;
+ for(const[w,dy,n]of[[3,1.4,4],[3.6,0,5]]){
+  ctx.beginPath();for(let i=0;i<n;i++){const p=q[i],x=p.x-ox+(n<5?-A.look.y*2.2:0),y=p.y-oy+dy*(1+i*.5);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.lineJoin='round';ctx.lineCap='butt';ctx.strokeStyle=OUT;ctx.lineWidth=w+3.2;ctx.stroke();ctx.strokeStyle=n<5?ELI.scarfDark:ELI.scarf;ctx.lineWidth=w;ctx.stroke();ctx.lineCap='round';}
+}
+
 /* ---------- drawing helpers ---------- */
 // draw a monster squashed, tilted or shaking, with its feet staying on the ground
 function drawMoving(e){
@@ -1369,16 +1418,25 @@ function drawCracks(){
   for(let i=0;i<8;i++){const a=c.seed+i*.785,l=c.r*(.65+.35*Math.sin(c.seed*3+i*2.1));ctx.lineWidth=i%2?2:3.2;ctx.beginPath();ctx.moveTo(c.x+Math.cos(a)*c.r*.12,c.y+Math.sin(a)*c.r*.09);ctx.lineTo(c.x+Math.cos(a+.16)*l*.5,c.y+Math.sin(a+.16)*l*.4);ctx.lineTo(c.x+Math.cos(a-.05)*l,c.y+Math.sin(a-.05)*l*.78);ctx.stroke();}}
  ctx.globalAlpha=1;
 }
-// the bright crescent behind a swing. Its outer edge is exactly how far the swing reaches
+// the bright crescent behind a swing. Its outer edge is exactly how far the swing reaches. It gets thin instead of see-through as it ends
 function drawSwoosh(){
  const S=P.swing;if(!S||!S.started||S.slam)return;
- const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.13,0,1);if(fade<=0)return;
- const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.55)/S.act,0,1)),S.spin?ease(pr)-3.6/S.arc:0),R=S.range,n=14;if(head-tail<.03)return;
- const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},col=S.heavy||S.spin?'255,207,59':M.trail;
- const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--)at(i,out-thick*Math.pow(i/n,1.3));ctx.closePath();ctx.fill();};
- ctx.fillStyle=`rgba(${col},${.34*fade})`;moon(R,R*.52);
- ctx.fillStyle=`rgba(${col},${.6*fade})`;moon(R,R*.27);
- ctx.fillStyle=`rgba(255,255,255,${.95*fade})`;moon(R,R*.09);
+ const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.15,0,1);if(fade<=0)return;
+ const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.5)/S.act,0,1))*.92,S.spin?ease(pr)-4.4/S.arc:0),R=S.range,n=16;if(head-tail<.03)return;
+ const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':M.trail;
+ // fat in the middle, pointy at both ends
+ const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--){const t=i/n;at(i,out-thick*(.35+.65*fade)*Math.pow(t,1.2)*(1-Math.pow(t,9)));}ctx.closePath();ctx.fill();};
+ if(P.melee==='broom'){ // a few scratchy lines, like the straws made them
+  ctx.lineCap='round';for(const[r,w,o]of[[1,3.4,.9],[.88,2.4,.6],[.77,3,.7],[.64,1.8,.45]]){ctx.strokeStyle=`rgba(${col},${o*fade})`;ctx.lineWidth=w*(S.heavy?1.5:1);ctx.beginPath();for(let i=r<.9&&r>.8?4:r<.7?6:0;i<=n;i++)at(i,R*r-1.5);ctx.stroke();}
+  return;
+ }
+ const st=P.melee==='stick';
+ ctx.fillStyle=`rgba(${col},${.42*fade})`;moon(R,R*(st?.36:.56));
+ ctx.fillStyle=`rgba(${col},${.75*fade})`;moon(R,R*(st?.2:.32));
+ ctx.fillStyle=`rgba(255,255,255,${.35+.65*fade})`;moon(R,R*(st?.1:.13));
+ ctx.lineCap='round'; // speed lines inside it
+ for(const[r,i0,i1]of gold?[[.6,7,14],[.48,9,15],[.74,3,9]]:[[.62,8,14]]){ctx.strokeStyle=`rgba(255,255,255,${.6*fade})`;ctx.lineWidth=2;ctx.beginPath();for(let i=i0;i<=i1;i++)at(i,R*r);ctx.stroke();}
+ if(st&&pr<1){const a=S.a0+S.dir*head;star(P.x+Math.cos(a)*R*.95,P.y-2+Math.sin(a)*R*.95,gold?11:8,'#fff',T*9);}
 }
 // the streak behind an overhead slam
 function drawSlamStreak(hx,hy,len){
@@ -1637,13 +1695,15 @@ const SAVEKEY='eli-vs-glord-world-1';let hasSave=false;
 function saveGame(){
  if(phase==='title')return;
  try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
-  p:{goo:P.goo,pile,badges:P.badges,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
+  p:{goo:P.goo,pile,badges:P.badges,hats:P.hats,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
 }
 function loadGame(){
  try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;
   for(const k of['gates','chests','sights','cats','flags','deaths','time','clock'])SAVE[k]=s[k]??SAVE[k];
   SAVE.seen=Uint8Array.from({length:96*68},(_,i)=>+(s.seen?.[i]||0));SAVE.camps={0:true};CAMPS.forEach((c,i)=>{if(s.camps.includes(c.name))SAVE.camps[i]=true;});
-  pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
+  pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}
+  if(s.p.hats)P.hats={own:(s.p.hats.own||[]).filter(k=>HATBOX[k]),on:HATBOX[s.p.hats.on]?s.p.hats.on:null};
+  Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
   const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);B.dead=!!SAVE.flags.glordBeaten;refill();buildWorld();resetCats();hasSave=true;$('start').textContent='Keep exploring';$('wipe').style.display='';
  }catch(e){}
 }
@@ -6045,6 +6105,93 @@ pack(8700,1510,'mow horn crit crit');
 pack(9350,620,'armor jelly');
 
 /* ================================================================
+   HATS: only for looks. They don't make Eli stronger.
+   Each one lies somewhere in the world. Nothing points to them.
+   tall = how much higher his name has to float.
+   At a campfire Eli can swap between the ones he has found.
+   To add a hat: a line in HATBOX, its drawing in drawHat, and a hatSpot.
+   ================================================================ */
+const HATBOX={
+ cap:     {name:'Backwards Cap',   col:'#2e6bff',line:'It smells like fresh laundry.'},
+ beanie:  {tall:9,name:'Camp Beanie',     col:'#e84a4a',line:'Two sizes too warm.'},
+ straw:   {tall:2,name:'Straw Hat',       col:'#e8c860',line:'The crows are taking you seriously now.'},
+ cone:    {tall:15,name:'The Last Cone',   col:'#ff7a2b',line:'Zero scoops. Maximum style.'},
+ wizard:  {tall:15,name:'Wizard Hat',      col:'#6b3fd6',line:'You know no spells. Nobody has to know.'},
+ mushroom:{tall:6,name:'Mushroom Cap',    col:'#19b5c4',line:'A little damp. Very fancy.'},
+ crossing:{name:'Crossing Cap',    col:'#d8f03a',line:'Stan is off duty. You are in charge of the street now.'},
+ crown:   {tall:6,name:'Royal Crown',col:'#ffcf3b',line:'Glord always wanted one. Now you have one.'},
+};
+P.hats={own:[],on:null};
+function findHat(id){
+ if(!P.hats.own.includes(id))P.hats.own.push(id);P.hats.on=id;
+ poof(P.x,P.y-26,HATBOX[id].col,12);A.sqv+=8;say(HATBOX[id].name,HATBOX[id].line);saveGame();
+}
+// a hat lying (or hanging) somewhere. lift = how high off the ground it is, needs = when it shows up
+function hatSpot(id,x,y,lift,needs){
+ const there=()=>!P.hats.own.includes(id)&&(!needs||needs());
+ live({x,y:y-lift,w:60,h:70,sortY:y+2,draw(){if(!there())return;if(!lift)oval(x,y+1,13,4,'rgba(10,0,25,.28)');drawHat(id,x,y-lift+4,{x:.3,y:.95});}});
+ thing({x,y:y+8,r:52,up:lift+26,verb:'Take',when:there,act(){findHat(id);}});
+}
+hatSpot('cap',1152,2282,52);                                  // drying on the clothesline behind Pine Street
+hatSpot('beanie',2544,-1236,14);                              // left on a log at Camp Pinecone
+hatSpot('straw',1812,4424,0);                                 // the crows were using it
+hatSpot('cone',5212,3706,0);                                  // Cone Zone said there were none left
+hatSpot('wizard',5718,2930,14);                               // on the counter of the costume shop
+hatSpot('mushroom',5302,-1262,0);                             // Mushroom Woods
+hatSpot('crossing',2850,2024,0,()=>stanBeaten());             // Stan dropped it
+hatSpot('crown',6525,1240,0,()=>!!SAVE.flags.glordBeaten);    // waiting in the gym once Glord is gone
+
+// draw a hat on a head. x,y = the middle of the head, f = which way it looks, sway = how far the floppy bits lag behind
+function drawHat(id,x,y,f,sway){
+ const away=f.y<-.3,s=f.x<0?-1:1,side=Math.abs(f.x)>.55,sw=sway||0;
+ // the round part of a hat: from ear to ear, h high
+ const dome=(w,h,by)=>{ctx.beginPath();ctx.moveTo(x-w,y+by);ctx.bezierCurveTo(x-w,y+by-h*1.25,x+w,y+by-h*1.25,x+w,y+by);ctx.quadraticCurveTo(x,y+by+3.4,x-w,y+by);ctx.closePath();};
+ const brim=(w,h,by,col)=>{ctx.beginPath();ctx.ellipse(x,y+by,w,h,0,0,6.283);inked(col,2.2);};
+ const shine=(dx,dy,rx,ry,r)=>oval(x+dx,y+dy,rx,ry,'rgba(255,255,255,.35)',r||0);
+ if(id==='cap'){ // worn backwards, of course
+  const bill=()=>{ctx.beginPath();ctx.ellipse(x-f.x*12,y-3.4+(away?2.4:0),side?6.5:8.5,3,0,0,6.283);inked('#1e4fc7',2.2);};
+  if(!away)bill();dome(12,12.5,-3);inked('#2e6bff',2.2);
+  if(!away){ctx.beginPath();ctx.ellipse(x+f.x*8,y-4.2,side?2.6:4.6,3,0,Math.PI,0);ctx.closePath();inked(ELI.hair,1.6);}else bill();
+  shine(-4,-10.5,4,1.8,-.4);circle(x,y-13.6,1.7,'#ffcf3b');
+ }else if(id==='beanie'){
+  dome(12.2,14,-4);inked('#e84a4a',2.2);ctx.strokeStyle='#b8303a';ctx.lineWidth=1.3;for(const k of[-6,-2,2,6]){ctx.beginPath();ctx.moveTo(x+k,y-6);ctx.quadraticCurveTo(x+k*.9,y-12,x+k*.5,y-14);ctx.stroke();}
+  rr(ctx,x-12.8,y-7.6,25.6,6.4,3);inked('#fff4dc',2.2);ctx.beginPath();ctx.arc(x+sw*.8,y-17,4.4,0,6.283);inked('#fff4dc',2);
+ }else if(id==='straw'){
+  brim(19,5.4,-4,'#e8c860');ctx.strokeStyle='#b8902e';ctx.lineWidth=1;for(const k of[-15,-10,10,15]){ctx.beginPath();ctx.moveTo(x+k,y-3.4);ctx.lineTo(x+k*.8,y-5.6);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(x-10,y-5);ctx.quadraticCurveTo(x-9,y-16,x-3,y-15.6);ctx.quadraticCurveTo(x,y-14,x+3,y-15.6);ctx.quadraticCurveTo(x+9,y-16,x+10,y-5);ctx.quadraticCurveTo(x,y-2.4,x-10,y-5);ctx.closePath();inked('#f0d67c',2.2);
+  ctx.strokeStyle='#c0504d';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(x-9.2,y-6.6);ctx.quadraticCurveTo(x,y-4,x+9.2,y-6.6);ctx.stroke();
+  ctx.strokeStyle='#e8c860';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x-s*17,y-4);ctx.lineTo(x-s*22,y-7);ctx.moveTo(x-s*16,y-3);ctx.lineTo(x-s*21,y-1);ctx.stroke();
+ }else if(id==='cone'){
+  brim(14,4.4,-5,'#e0601c');ctx.beginPath();ctx.moveTo(x-9,y-5.5);ctx.lineTo(x-2.4+sw*.3,y-26);ctx.quadraticCurveTo(x+sw*.3,y-28,x+2.4+sw*.3,y-26);ctx.lineTo(x+9,y-5.5);ctx.quadraticCurveTo(x,y-3,x-9,y-5.5);ctx.closePath();inked('#ff7a2b',2.2);
+  ctx.beginPath();ctx.moveTo(x-6.6,y-12);ctx.quadraticCurveTo(x,y-10,x+6.6,y-12);ctx.lineTo(x+4.7,y-18);ctx.quadraticCurveTo(x,y-16.4,x-4.7,y-18);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+ }else if(id==='wizard'){
+  brim(18,5,-4,'#5530b8');const tx=x-s*5-sw*1.4,ty=y-27;
+  ctx.beginPath();ctx.moveTo(x-11,y-5);ctx.quadraticCurveTo(x-6,y-16,x-s*1-3,y-22);ctx.quadraticCurveTo(tx,ty-3,tx-s*5,ty+4);ctx.quadraticCurveTo(tx+s*3,ty+5,x+4,y-17);ctx.quadraticCurveTo(x+9,y-12,x+11,y-5);ctx.quadraticCurveTo(x,y-2.4,x-11,y-5);ctx.closePath();inked('#6b3fd6',2.2);
+  ctx.strokeStyle=GOLD;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x-9.8,y-6.8);ctx.quadraticCurveTo(x,y-4.2,x+9.8,y-6.8);ctx.stroke();star(x+1,y-12.5,3.3,'#ffe27a',.2);circle(x-4.4,y-10.5,.9,'#ffe27a');
+ }else if(id==='mushroom'){
+  ctx.beginPath();ctx.moveTo(x-17,y-3);ctx.bezierCurveTo(x-17,y-24,x+17,y-24,x+17,y-3);ctx.quadraticCurveTo(x,y+1.6,x-17,y-3);ctx.closePath();inked('#19b5c4',2.3);
+  ctx.strokeStyle='#0f7f92';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-15,y-4.2);ctx.quadraticCurveTo(x,y,x+15,y-4.2);ctx.stroke();
+  for(const[a,b,r]of[[-8,-10,3.2],[3,-14,2.6],[10,-8,2.4],[-1,-6.6,1.8]])circle(x+a,y+b,r,'#eafcff');shine(-6,-15,3.6,1.6,-.5);
+ }else if(id==='crossing'){
+  dome(12,11.5,-4);inked('#d8f03a',2.2);ctx.strokeStyle='#ff7a2b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-11,y-6);ctx.quadraticCurveTo(x,y-3,x+11,y-6);ctx.stroke();
+  if(!away){ctx.beginPath();ctx.ellipse(x+f.x*10,y-3,side?6.5:10,3,0,0,6.283);inked('#2b2a36',2);const bx=x+f.x*6;ctx.beginPath();for(let i=0;i<8;i++){const a=i*.785+.39;ctx.lineTo(bx+Math.cos(a)*3.6,y-10+Math.sin(a)*3.6);}ctx.closePath();inked('#e8323c',1.5);ctx.fillStyle='#fff';ctx.fillRect(bx-2,y-10.7,4,1.5);}
+  shine(-5,-12,3,1.5,-.4);
+ }else if(id==='crown'){
+  ctx.beginPath();ctx.moveTo(x-11,y-4);[[-13,-15],[-6.5,-10],[0,-18],[6.5,-10],[13,-15],[11,-4]].forEach(q=>ctx.lineTo(x+q[0],y+q[1]));ctx.quadraticCurveTo(x,y-1,x-11,y-4);ctx.closePath();inked('#ffcf3b',2.3);
+  ctx.strokeStyle='#d9942a';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-10,y-5.6);ctx.quadraticCurveTo(x,y-2.8,x+10,y-5.6);ctx.stroke();
+  circle(x,y-8.6,2.2,'#e8323c');for(const k of[-7,7])circle(x+k,y-8,1.5,'#8fe07a');for(const[a,b]of[[-13,-15],[0,-18],[13,-15]])circle(x+a,y+b,1.8,'#fff2b0');
+ }
+}
+// the hats on the campfire screen. The row only shows once Eli has found one
+function renderHats(){
+ const own=P.hats.own;$('hatH').style.display=$('hats').style.display=own.length?'':'none';if(!own.length)return;
+ $('hats').innerHTML=[null,...own].map(k=>`<button data-hat="${k||''}" aria-pressed="${P.hats.on===k}" class="${P.hats.on===k?'sel':''}"><canvas width="96" height="96"></canvas>${k?HATBOX[k].name:'No hat'}</button>`).join('');
+ const game=ctx;
+ try{document.querySelectorAll('#hats button').forEach(b=>{ctx=b.firstChild.getContext('2d');ctx.setTransform(2,0,0,2,48,68);drawEliHead(0,0,{x:.3,y:.95},b.dataset.hat||null);});}finally{ctx=game;}
+}
+$('hats').addEventListener('click',e=>{const b=e.target.closest('[data-hat]');if(!b)return;P.hats.on=b.dataset.hat||null;renderHats();saveGame();});
+
+/* ================================================================
    INPUT: keyboard, touch joystick and the three buttons
    ================================================================ */
 const K={},act={},hold={};
@@ -6144,6 +6291,7 @@ function renderRest(){
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?w.name:'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
  $('loadout').innerHTML=lo(MELEE,'melee',P.melee)+lo(RANGED,'ranged',P.ranged);
+ renderHats();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
@@ -6423,7 +6571,7 @@ requestAnimationFrame(loop);
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='05000b83f8',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='f84822778e',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -6541,7 +6689,8 @@ function drawRanged(kind,gx,gy,f){
 /* ---------- Eli ----------
    Change his colors here. */
 const ELI={skin:'#ffd9bd',hair:'#85592f',hairLight:'#b98a56',hairDark:'#553719',hairShort:'#987049',eyes:'#8fb8a2',freckle:'#c98659',
- shirt:'#4b4a5a',shirtLight:'#6a6980',shirtDark:'#34333f',print:'#35bdf2',jeans:'#4d78bd',shoes:'#f4f4fa'};
+ shirt:'#4b4a5a',shirtLight:'#6a6980',shirtDark:'#34333f',print:'#35bdf2',jeans:'#4d78bd',shoes:'#f4f4fa',
+ scarf:'#f0353f',scarfDark:'#b81f33',glove:'#2f2d3c',laces:'#ff4d6d'};
 // his messy hair: long and swept over on top, short at the sides. bx,by nudge the tips so it bounces when he moves
 function drawEliHair(hx,hy,f,bx,by){
  const away=f.y<-.3,side=Math.abs(f.x),s=f.x<-.3?-1:1,R=10.6;
@@ -6560,76 +6709,9 @@ function drawEliHair(hx,hy,f,bx,by){
  for(const q of pts)ctx.lineTo(q[0],q[1]);
  ctx.closePath();
 }
-function drawEli(){
- drawCharge();
- if(phase==='dead')return;
- const{x,y}=P,f=A.look,rolling=P.rollT>0,S=P.swing,M=MELEE[P.melee];
- // speed ghosts while rolling
- if(rolling){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
- for(const g of GFX.trail){const a=.2-(T-g.t0);if(a>0){ctx.globalAlpha=a*2;oval(g.x,g.y-2,10,11,'#8fdcf7');}}ctx.globalAlpha=1;
- GFX.trail=GFX.trail.filter(g=>T-g.t0<.2);
- // jumping for the hammer's ground pound
- const air=S&&S.pound&&S.t>0&&S.t<S.act?Math.sin(Math.pow(S.t/S.act,.8)*Math.PI)*30:0;
- oval(x,y+12,12-air*.12,4.6-air*.05,'rgba(10,0,25,.32)');
- drawSwoosh();
- if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
- if(rolling){drawEliBall();label('Eli',x,y-29,'#fff',12);return;}
- const away=f.y<-.3,swinging=!!S&&S.t<S.act+.1,winding=P.charging&&P.charge>.03,full=P.chargeFull,mv=A.mv;
- const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv),charge=winding?Math.min(1,P.charge/TUNE.chargeTime):0;
- const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
- ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
- // hips and chest move ahead of the feet, and the head follows a beat later
- const lx=A.leanX*2.2,ly=A.leanY*1.2,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv;
- // ---- hands ----
- const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1;
- const wh=busy?{x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-6:1)}
-  :{x:lx+f.x*6+(-f.y)*5*(away?-1:1)*.9+sd*1.5,y:bob+2+f.y*2.5+Math.sin(w)*1.2*mv};
- const gunOut=A.gunT>0&&P.ranged!=='none'&&!busy,gf=P.face;
- const oh=gunOut?{x:lx+gf.x*(12-A.recoil*5),y:bob+gf.y*9+1-A.recoil}
-  :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
-  :{x:lx+f.y*8.5*(away?-1:1)*(away?-1:1)-sd*Math.abs(f.x)*3-f.x*Math.sin(w)*5.5*mv,y:bob+4.5-f.y*Math.sin(w)*2.5*mv+(1-mv)*1.2};
- const arm=(h,sx)=>{const ax=lx+sx,ay=bob-1.5,ex=(ax+h.x)/2+sx*.35,ey=(ay+h.y)/2+2;ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=6.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ex,ey,h.x,h.y);ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.6;ctx.stroke();
-  // the T-shirt sleeve
-  const qx=ax+(ex-ax)*.8+(h.x-ax)*.06,qy=ay+(ey-ay)*.8+(h.y-ay)*.06;ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(qx,qy);ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.8;ctx.stroke();};
- const hand=h=>{ctx.beginPath();ctx.arc(h.x,h.y,3,0,6.283);inked(ELI.skin,1.8);};
- const wSide=wh.x-lx>=0?1:-1,wBehind=busy?Math.sin(ang)<-.15:!away;
- const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:Math.cos(0)*3),wh.y,0,full?1:0,big);ctx.restore();
-  if(A.glint>0){const g=A.glint/.3,L=M.len*A.k;star(wh.x+Math.cos(ang)*L,wh.y+Math.sin(ang)*L,16*Math.sin(g*Math.PI)+3,'#fff',T*6);}};
- const mainHand=()=>{arm(wh,wSide*6);hand(wh);},offHand=()=>{arm(oh,busy?-wSide*6:oh.x-lx>=0?6:-6);if(gunOut){drawRanged(P.ranged,oh.x,oh.y,gf);if(A.recoil>.55)star(oh.x+gf.x*22,oh.y+gf.y*22,11,'#fff7c2',T*9);}hand(oh);};
- const offBehind=gunOut?gf.y<-.2:busy?wBehind:away||oh.x*f.x<-1;
- if(wBehind)weapon();
- if(busy&&wBehind)mainHand();if(offBehind)offHand();
- // ---- legs: the feet swing along the way he's walking ----
- {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.35:1,legs=[];
- for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.4*mv,up=Math.max(0,Math.cos(ph))*4.2*mv;
-  const px=o*(3.2+Math.abs(f.y)*1.1)*spread,py=-o*f.x*1.3;
-  legs.push({hx:lx+px*.8,hy:6+bob*.6,fx:px+ux*st+f.x*1.2,fy:10.8+py+uy*st*.55-up});}
- legs.sort((a,b)=>a.fy-b.fy);
- for(const l of legs){ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(l.hx,l.hy);ctx.lineTo(l.fx,l.fy-1.5);ctx.stroke();ctx.strokeStyle=ELI.jeans;ctx.lineWidth=4;ctx.stroke();
-  ctx.beginPath();ctx.ellipse(l.fx+f.x*1.4,l.fy+.6,4,2.6,0,0,6.283);inked(ELI.shoes,1.8);ctx.fillStyle='#ff4d6d';ctx.fillRect(l.fx+f.x*1.4-2,l.fy-.2,4,1.2);}}
- // ---- body, a little behind the bounce ----
- const packY=Math.sin(w*2-1)*1.1*mv;
- // his gray teddy bear rides along in the backpack and looks out over the top
- const bear=()=>{const front=!away&&Math.abs(f.x)<.55,x=lx+(front?10.5*sd:away?f.x*-9:-f.x*13),y=bob-(front?6:away?7.5:7)+packY*1.6;
-  for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*3.7,y-3.4,2.1,0,6.283);inked('#a9adbd',1.7);}
-  ctx.beginPath();ctx.ellipse(x,y,4.9,4.5,0,0,6.283);inked('#a9adbd',1.9);oval(x-1.4,y-2.4,1.9,1,'rgba(255,255,255,.4)');
-  const m=away?0:f.x*-.6;oval(x+m,y+1.7,2.5,1.9,'#e9dfcc');oval(x+m,y+.9,1,.7,OUT);for(const o of[-1,1])circle(x+m+o*2.1,y-.9,.75,OUT);};
- const pack=()=>{const px=lx-f.x*8.5,py=bob+(away?1:0)+packY;bear();rr(ctx,px-6,py-6,12,13,4);inked('#2b9a6e',2.2);ctx.fillStyle='#237a57';ctx.fillRect(px-4,py+1,8,4);ctx.fillStyle=GOLD;ctx.fillRect(px-1,py-3.4,2,2);
-  if(P.ranged!=='none'&&!gunOut){ctx.save();ctx.translate(px-(away?-4:3)*sd,py-2);ctx.scale(.62,.62);drawRanged(P.ranged,0,0,{x:.25*sd,y:.97});ctx.restore();}};   // the blaster hangs on his pack
- if(!away)pack();
- ctx.save();ctx.translate(lx,bob);ctx.rotate(sway*.06);
- const bw=16-Math.abs(f.x)*2;
- rr(ctx,-bw/2,-5,bw,13.5,5.5);inked(ELI.shirt,2.4);
- ctx.fillStyle=ELI.shirtLight;rr(ctx,-bw/2+1.6,-3.4,2.8,8.2,1.4);ctx.fill();
- ctx.fillStyle=ELI.shirtDark;ctx.fillRect(-bw/2+1,5.8,bw-2,1.6);
- if(!away){ // a bright blue print on his chest
-  const cx=f.x*3.4;ctx.fillStyle=ELI.print;ctx.fillRect(cx-3.2,-.6,6.4,1.7);ctx.fillRect(cx-3.2,2,1.7,2.8);ctx.fillRect(cx-.6,2,3.8,2.8);
- }
- if(!away&&Math.abs(f.x)<.75){ctx.strokeStyle='#237a57';ctx.lineWidth=2;for(const o of[-1,1]){ctx.beginPath();ctx.moveTo(o*4.6,-4.4);ctx.lineTo(o*5.6,4.6);ctx.stroke();}}
- ctx.restore();
- if(away)pack();
- // ---- head ----
- const hx=lx*1.35+f.x*1.6+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-12.5+hb+ly*.4+A.tired*1.5;
+// just his head. now = what he's busy with (left out on the campfire screen)
+function drawEliHead(hx,hy,f,hat,now){
+ const{busy,swinging,mv,w}=now||{busy:false,swinging:false,mv:0,w:0},away=f.y<-.3;
  const ear=(x,y)=>{ctx.beginPath();ctx.ellipse(x,y,2.4,3,0,0,6.283);ctx.fillStyle=ELI.skin;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#b8745a';ctx.stroke();oval(x,y+.3,1,1.5,'#eda98c');};
  const side=Math.abs(f.x),sideways=side>.55;
  if(!sideways)for(const o of[-1,1]){ctx.beginPath();ctx.ellipse(hx+o*10.4-f.x*3,hy+2.6,2.4,3,0,0,6.283);inked(ELI.skin,1.9);}
@@ -6656,13 +6738,15 @@ function drawEli(){
    if(busy){ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=1.5;for(const o of[-1,1]){ctx.beginPath();ctx.moveTo(ex+o*5.8,ey-4.6);ctx.lineTo(ex+o*1.9,ey-3);ctx.stroke();}
     if(swinging)oval(ex,ey+4.9,2.5,2,'#7a2d3a');else{rr(ctx,ex-2.8,ey+3.6,5.6,2.6,1);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#24152e';ctx.lineWidth=1;ctx.stroke();}}
    else if(P.healT>0||A.tired>.4)oval(ex,ey+4.6,1.4+A.tired*.8,1.6+A.tired*.6*Math.sin(T*9),'#7a2d3a');
-   else{ // a big toothy grin
+   else{ // a big toothy grin, a bit crooked, and one eyebrow up
+    ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ex-5.6,ey-3.3);ctx.lineTo(ex-1.9,ey-3.1);ctx.moveTo(ex+1.9,ey-3.6);ctx.quadraticCurveTo(ex+4,ey-5.4,ex+5.8,ey-4);ctx.stroke();
+    ctx.save();ctx.translate(ex,ey+4);ctx.rotate(-.15);ctx.translate(-ex,-ey-4);
     const m=ey+3.4,g=()=>{ctx.beginPath();ctx.moveTo(ex-3.7,m);ctx.quadraticCurveTo(ex,m+1,ex+3.7,m);ctx.quadraticCurveTo(ex+2.6,m+3.6,ex,m+3.6);ctx.quadraticCurveTo(ex-2.6,m+3.6,ex-3.7,m);ctx.closePath();};
-    g();ctx.fillStyle='#8a3340';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(ex-4,m-.5,8,2.5);ctx.restore();g();ctx.lineWidth=1;ctx.strokeStyle='#5c2030';ctx.stroke();}
+    g();ctx.fillStyle='#8a3340';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(ex-4,m-.5,8,2.5);ctx.restore();g();ctx.lineWidth=1;ctx.strokeStyle='#5c2030';ctx.stroke();ctx.restore();}
   }
   ctx.restore();
  }
- // the messy hair on top
+ // the messy hair on top, and a hat if he's wearing one
  const hbx=-A.leanX*1.6+Math.sin(T*1.9)*.25,hby=Math.sin(w*2-1.4)*1.3*mv-A.sq*6;
  drawEliHair(hx,hy,f,hbx,hby);inked(ELI.hair,2.2);
  ctx.save();drawEliHair(hx,hy,f,hbx,hby);ctx.clip();ctx.lineCap='round';
@@ -6670,6 +6754,90 @@ function drawEli(){
   ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=1;for(const[a,b,c,d]of[[-4.5,-4,-1,-8.5],[1,-2.5,5,-7]]){ctx.beginPath();ctx.moveTo(hx+a*q,hy+b);ctx.quadraticCurveTo(hx+a*q,hy+d,hx+c*q,hy+d);ctx.stroke();}}
  ctx.restore();
  if(sideways)ear(hx+(away?f.x*6.4:-Math.sign(f.x)*(11.4-7*side)),hy+3.4);
+ if(hat)drawHat(hat,hx,hy-Math.max(0,-hby)*.5,f,hbx+A.leanX*-1.5);
+}
+function drawEli(){
+ drawCharge();
+ if(phase==='dead')return;
+ const{x,y}=P,f=A.look,rolling=P.rollT>0,S=P.swing,M=MELEE[P.melee];
+ // speed ghosts while rolling
+ if(rolling){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
+ for(const g of GFX.trail){const a=.2-(T-g.t0);if(a>0){ctx.globalAlpha=a*2;oval(g.x,g.y-2,10,11,'#8fdcf7');}}ctx.globalAlpha=1;
+ GFX.trail=GFX.trail.filter(g=>T-g.t0<.2);
+ // jumping for the hammer's ground pound
+ const air=A.air,flip=S&&S.pound&&S.started&&S.t<S.act?ease(S.t/S.act)*6.283*(P.face.x<0?-1:1):0;
+ oval(x,y+12,12-air*.12,4.6-air*.05,'rgba(10,0,25,.32)');
+ drawSwoosh();
+ if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
+ if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-29,'#fff',12);return;}
+ const away=f.y<-.3,swinging=!!S&&S.t<S.act+.1,winding=P.charging&&P.charge>.03,full=P.chargeFull,mv=A.mv;
+ const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=winding?Math.min(1,P.charge/TUNE.chargeTime):0;
+ const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
+ ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
+ if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
+ // hips and chest move ahead of the feet, and the head follows a beat later
+ const lx=A.leanX*2.2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv;
+ // ---- hands ----
+ const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1;
+ const Y=STYLE[P.melee],sp=S&&S.started?clamp(S.t/S.act,0,1):0,arcY=M.slam?0:swinging?-Y.high*Math.pow(2*sp-1,2)+Y.low*(1-Math.pow(2*sp-1,2)):winding?-Y.high:0;   // the hands go down and up again
+ const mix=(a,b)=>({x:a.x+(b.x-a.x)*A.busy,y:a.y+(b.y-a.y)*A.busy});
+ const wh=mix({x:lx+f.x*6+(-f.y)*5*(away?-1:1)*.9+sd*1.5,y:bob+2+f.y*2.5+Math.sin(w)*1.2*mv},
+  {x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-6:1)+arcY});
+ const gunOut=A.gunT>0&&P.ranged!=='none'&&!busy,gf=P.face;
+ const oh=gunOut?{x:lx+gf.x*(12-A.recoil*5),y:bob+gf.y*9+1-A.recoil}
+  :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
+  :{x:lx+f.y*8.5*(away?-1:1)*(away?-1:1)-sd*Math.abs(f.x)*3-f.x*Math.sin(w)*5.5*mv,y:bob+4.5-f.y*Math.sin(w)*2.5*mv+(1-mv)*1.2};
+ const arm=(h,sx)=>{const ax=lx+sx,ay=bob-1.5,ex=(ax+h.x)/2+sx*.35,ey=(ay+h.y)/2+2;ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=6.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ex,ey,h.x,h.y);ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.6;ctx.stroke();
+  // the T-shirt sleeve
+  const qx=ax+(ex-ax)*.8+(h.x-ax)*.06,qy=ay+(ey-ay)*.8+(h.y-ay)*.06;ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(qx,qy);ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.8;ctx.stroke();};
+ const hand=h=>{ctx.beginPath();ctx.arc(h.x,h.y,3.2,0,6.283);inked(ELI.glove,1.8);circle(h.x+.5,h.y+.9,1.5,ELI.skin);};   // gloves with the fingers cut off
+ const wSide=wh.x-lx>=0?1:-1,wBehind=busy?Math.sin(ang)<-.15:!away;
+ const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
+  // see-through copies of the weapon where it just was
+  if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
+  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:Math.cos(0)*3),wh.y,0,full?1:0,big);ctx.restore();
+  if(A.glint>0){const g=A.glint/.3,L=M.len*A.k;star(wh.x+Math.cos(ang)*L,wh.y+Math.sin(ang)*L,16*Math.sin(g*Math.PI)+3,'#fff',T*6);}};
+ const mainHand=()=>{arm(wh,wSide*6);hand(wh);},offHand=()=>{arm(oh,busy?-wSide*6:oh.x-lx>=0?6:-6);if(gunOut){drawRanged(P.ranged,oh.x,oh.y,gf);if(A.recoil>.55)star(oh.x+gf.x*22,oh.y+gf.y*22,11,'#fff7c2',T*9);}hand(oh);};
+ const offBehind=gunOut?gf.y<-.2:busy?wBehind:away||oh.x*f.x<-1;
+ if(wBehind)weapon();
+ if(busy&&wBehind)mainHand();if(offBehind)offHand();
+ // ---- legs: the feet swing along the way he's walking ----
+ {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.35:1,legs=[];
+ for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.4*mv,up=Math.max(0,Math.cos(ph))*4.2*mv;
+  const stance=A.busy*(1-mv)*(S?1:.7),px=o*(3.2+Math.abs(f.y)*1.1)*spread+o*P.face.x*4*stance,py=-o*f.x*1.3+o*P.face.y*2.2*stance;   // one foot in front when he fights
+  legs.push({hx:lx+px*.8,hy:6+bob*.6,fx:px+ux*st+f.x*1.2,fy:10.8+py+uy*st*.55-up});}
+ legs.sort((a,b)=>a.fy-b.fy);
+ for(const l of legs){ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(l.hx,l.hy);ctx.lineTo(l.fx,l.fy-1.5);ctx.stroke();ctx.strokeStyle=ELI.jeans;ctx.lineWidth=4;ctx.stroke();
+  ctx.lineCap='butt';ctx.strokeStyle=ELI.laces;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(l.fx,l.fy-3.6);ctx.lineTo(l.fx,l.fy-.6);ctx.stroke();ctx.lineCap='round';   // high-tops
+  ctx.beginPath();ctx.ellipse(l.fx+f.x*1.4,l.fy+.6,4,2.6,0,0,6.283);inked(ELI.shoes,1.8);ctx.fillStyle=ELI.laces;ctx.fillRect(l.fx+f.x*1.4-2,l.fy-.2,4,1.2);}}
+ // ---- body, a little behind the bounce ----
+ const packY=Math.sin(w*2-1)*1.1*mv;
+ // his gray teddy bear rides along in the backpack and looks out over the top
+ const bear=()=>{const front=!away&&Math.abs(f.x)<.55,x=lx+(front?10.5*sd:away?f.x*-9:-f.x*13),y=bob-(front?6:away?7.5:7)+packY*1.6;
+  for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*3.7,y-3.4,2.1,0,6.283);inked('#a9adbd',1.7);}
+  ctx.beginPath();ctx.ellipse(x,y,4.9,4.5,0,0,6.283);inked('#a9adbd',1.9);oval(x-1.4,y-2.4,1.9,1,'rgba(255,255,255,.4)');
+  const m=away?0:f.x*-.6;oval(x+m,y+1.7,2.5,1.9,'#e9dfcc');oval(x+m,y+.9,1,.7,OUT);for(const o of[-1,1])circle(x+m+o*2.1,y-.9,.75,OUT);};
+ const pack=()=>{const px=lx-f.x*8.5,py=bob+(away?1:0)+packY;bear();rr(ctx,px-6,py-6,12,13,4);inked('#2b9a6e',2.2);ctx.fillStyle='#237a57';ctx.fillRect(px-4,py+1,8,4);ctx.fillStyle=GOLD;ctx.fillRect(px-1,py-3.4,2,2);
+  if(P.ranged!=='none'&&!gunOut){ctx.save();ctx.translate(px-(away?-4:3)*sd,py-2);ctx.scale(.62,.62);drawRanged(P.ranged,0,0,{x:.25*sd,y:.97});ctx.restore();}};   // the blaster hangs on his pack
+ if(!away){pack();drawScarf(x,y);}
+ ctx.save();ctx.translate(lx,bob);ctx.rotate(sway*.06+A.twist*.13);
+ const bw=16-Math.abs(f.x)*2;
+ rr(ctx,-bw/2,-5,bw,13.5,5.5);inked(ELI.shirt,2.4);
+ ctx.fillStyle=ELI.shirtLight;rr(ctx,-bw/2+1.6,-3.4,2.8,8.2,1.4);ctx.fill();
+ ctx.fillStyle=ELI.shirtDark;ctx.fillRect(-bw/2+1,5.8,bw-2,1.6);
+ if(!away){ // a bright blue lightning bolt on his chest. It slides around as his shoulders turn
+  const cx=f.x*3+A.twist*1.6+(Math.abs(f.x)<.55?2.6:0);ctx.beginPath();for(const[a,b]of[[2.4,.2],[-3.2,4.4],[-.6,4.4],[-2,8],[3.4,3.2],[.8,3.2]])ctx.lineTo(cx+a,b);ctx.closePath();ctx.fillStyle=ELI.print;ctx.fill();
+ }
+ if(!away&&Math.abs(f.x)<.75){ctx.strokeStyle='#237a57';ctx.lineWidth=2;for(const o of[-1,1]){ctx.beginPath();ctx.moveTo(o*4.6,-4.4);ctx.lineTo(o*5.6,4.6);ctx.stroke();}}
+ ctx.restore();
+ if(away)pack();
+ // the scarf around his neck
+ ctx.beginPath();ctx.ellipse(lx+f.x*.8,bob-2.2,8.4-Math.abs(f.x)*.8,3.3,sway*.05,0,6.283);inked(ELI.scarf,2.2);
+ if(!away){ctx.beginPath();ctx.moveTo(lx+f.x*3-4.6,bob-.6);ctx.lineTo(lx+f.x*3+4.6,bob-.6);ctx.lineTo(lx+f.x*3.6,bob+3.8);ctx.closePath();inked(ELI.scarf,1.6);}
+ else drawScarf(x,y);
+ // ---- head ----
+ const hx=lx*1.35+f.x*1.6+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-12.5+hb+ly*.4+A.tired*1.5;
+ drawEliHead(hx,hy,f,P.hats.on,{busy,swinging,mv,w});
  if(!wBehind)weapon();
  if(!busy||!wBehind)mainHand();if(!offBehind)offHand();
  ctx.restore();
@@ -6677,13 +6845,13 @@ function drawEli(){
  if(A.tired>.3)for(let i=0;i<2;i++){const q=(T*1.6+i/2)%1;ctx.globalAlpha=(1-q)*A.tired;oval(x+(i?11:-11)*(1+q*.4),y-20+q*q*14,1.8,2.8,'#8fdcff');}ctx.globalAlpha=1;
  if(P.healT>0){const jx=x+f.x*5+7,jy=y-13;rr(ctx,jx-4,jy-5,9,12,2);inked('#ff6b8b',2);ctx.fillStyle='#fff';ctx.fillRect(jx-2,jy-1,5,3);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(jx-1,jy-5);ctx.lineTo(jx-4,jy-8);ctx.stroke();
   for(let i=0;i<3;i++){const p=(T*1.4+i/3)%1;ctx.globalAlpha=1-p;heart(x-10+i*10,y-26-p*16,6,'#7dff9b');}ctx.globalAlpha=1;}
- if(phase!=='title')label('Eli',x,y-air-30,'#fff',12);
+ if(phase!=='title')label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
 }
 // Eli tucked into a ball. His hair, face, sneakers and backpack go around it the way he's rolling
 // a big Eli on the title screen, drawn with the same code as the small one
 function drawTitleEli(){
  const c=$('titleEli'),game=ctx,{x,y}=P,look=A.look;ctx=c.getContext('2d');
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,330,330);ctx.setTransform(6.4,0,0,6.4,172,222);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,330,330);if((P.hats.on&&HATBOX[P.hats.on].tall||0)>8)ctx.setTransform(5.4,0,0,5.4,172,240);else ctx.setTransform(6.4,0,0,6.4,172,222);   // a tall hat needs more room
  P.x=P.y=0;A.look={x:.22,y:.97};
  try{drawEli();}finally{P.x=x;P.y=y;A.look=look;ctx=game;}
 }
@@ -6692,10 +6860,10 @@ function drawEliBall(){
  const st=.16*Math.sin(p*Math.PI);ctx.save();ctx.translate(P.x,P.y+1-hop);
  const a=Math.atan2(d.y,d.x);ctx.rotate(a);ctx.scale(1+st,1-st);ctx.rotate(-a);
  // things that stick out past the ball: hair, sneakers, backpack
- for(const[at,out,l,w,col]of[[.05,R+.5,3.6,7,ELI.hair],[2.6,R+1.5,3.6,3,ELI.shoes],[4.5,R-1,5,7.5,'#2b9a6e']]){const q=at+spin,s=Math.sin(q);if(Math.abs(s)<.45)continue;
+ for(const[at,out,l,w,col]of[[.05,R+.5,3.6,7,P.hats.on?HATBOX[P.hats.on].col:ELI.hair],[2.6,R+1.5,3.6,3,ELI.shoes],[4.5,R-1,5,7.5,'#2b9a6e']]){const q=at+spin,s=Math.sin(q);if(Math.abs(s)<.45)continue;
   for(const o of col===ELI.shoes?[-4,4]:[0]){ctx.save();ctx.rotate(a);ctx.beginPath();ctx.ellipse(s*out,o,l,w,0,0,6.283);inked(col,2.2);ctx.restore();}}
  ctx.beginPath();ctx.arc(0,0,R,0,6.283);inked(ELI.shirt,2.6);ctx.save();ctx.beginPath();ctx.arc(0,0,R-1,0,6.283);ctx.clip();
- for(const[at,w,l,col]of[[0,10,9,ELI.hair],[.95,7,4,ELI.skin],[2.1,8,5,ELI.jeans],[2.75,8,3.4,ELI.shoes],[4.5,8,8,'#2b9a6e']]){
+ for(const[at,w,l,col]of[[0,10,9,P.hats.on?HATBOX[P.hats.on].col:ELI.hair],[.95,7,4,ELI.skin],[2.1,8,5,ELI.jeans],[2.75,8,3.4,ELI.shoes],[4.5,8,8,'#2b9a6e']]){
   const q=at+spin,c=Math.cos(q);if(c<=.05)continue;const s=Math.sin(q)*R*.9;
   ctx.save();ctx.translate(d.x*s,d.y*s);ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,0,l*c,w,0,0,6.283);inked(col,1.8);ctx.restore();}
  ctx.restore();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,R-3,3.7,4.8);ctx.stroke();ctx.restore();

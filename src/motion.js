@@ -3,9 +3,19 @@
    Nothing here changes who wins a fight. It only makes things squash,
    stretch, lean, shake and fly, so every hit looks like a hit.
    ================================================================ */
-const A={ang:-2,k:1,look:{x:1,y:0},mv:0,sq:0,sqv:0,leanX:0,leanY:0,gunT:0,recoil:0,hurt:0,glint:0,noSt:0,stGhost:100,kickX:0,kickY:0,foot:0,tired:0,trail:[]};
+const A={ang:-2,k:1,look:{x:1,y:0},mv:0,sq:0,sqv:0,leanX:0,leanY:0,gunT:0,recoil:0,hurt:0,glint:0,noSt:0,stGhost:100,kickX:0,kickY:0,foot:0,tired:0,trail:[],
+ busy:0,push:0,twist:0,air:0,scarf:[]};   // busy = hands on the weapon, push = leaning back (below 0) or into a hit, twist = shoulders turning
 let falls=[],cracks=[];
 
+/* Every weapon has its own way of moving:
+   back = how far past the start it's pulled, over = how far it keeps going after the hit,
+   high = the hands start and end up high, low = they dip in the middle, body = how much of Eli goes with it */
+const STYLE={
+ broom: {back:.35,over:.55,high:3,low:-1,body:.7},   // light and wobbly, loses straws
+ bat:   {back:.8, over:1,  high:7,low:1, body:1},    // a real baseball swing, ends over the shoulder
+ stick: {back:.6, over:.8, high:6,low:6, body:.85},  // a slap shot: down, along the ground, and up
+ hammer:{back:0,  over:0,  high:0,low:0, body:1.25}, // all his weight behind it
+};
 const ease=p=>1-Math.pow(1-p,2.3);                               // starts fast, ends soft: like a whip
 const turn=(a,b)=>{let d=(b-a)%6.283;if(d>Math.PI)d-=6.283;if(d<-Math.PI)d+=6.283;return d;};   // shortest way from angle a to b
 const toward=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt));   // glide toward a number
@@ -15,6 +25,15 @@ function spring(o,dt){for(let n=dt>.017?3:1,h=dt/n;n--;){o.sqv+=(-420*o.sq-20*o.
 /* ---------- effects ---------- */
 function kick(dx,dy,n){A.kickX=clamp(A.kickX+dx*n,-14,14);A.kickY=clamp(A.kickY+dy*n,-14,14);}   // the camera gets bumped
 function dust(x,y,n,speed){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=(speed||45)*(.5+Math.random()*.7);parts.push({x:x+Math.cos(a)*3,y:y+Math.sin(a)*2,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.55-12,t:.25+Math.random()*.25,col:'rgba(214,202,180,.6)',r:2.5+Math.random()*3});}}
+// chunks of ground that jump up when the hammer lands
+function rubble(x,y,n,r){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random(),s=60+Math.random()*90;parts.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.6,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.5-70-Math.random()*60,t:.3+Math.random()*.2,col:i%2?'#6b5a78':'#a894b0',r:2.5+Math.random()*2.5});}}
+// what flies off a weapon as it starts to swing
+function swingFx(S){
+ const a=S.base,fx=Math.cos(a),fy=Math.sin(a),R=S.range,side=S.dir;
+ if(P.melee==='broom')for(let i=0;i<(S.heavy?5:2);i++){const b=a+side*(Math.random()-.2)*.9;parts.push({x:P.x+Math.cos(b)*R*.8,y:P.y-4+Math.sin(b)*R*.8,vx:Math.cos(b+side*1.2)*150,vy:Math.sin(b+side*1.2)*150,t:.3+Math.random()*.15,col:'#e8c860',r:1.6,spark:true});}
+ else if(P.melee==='stick')for(let i=0;i<(S.heavy?9:4);i++){const b=a+side*(i/(S.heavy?8:3)-.5)*S.arc*.8;parts.push({x:P.x+Math.cos(b)*R*.82,y:P.y+6+Math.sin(b)*R*.82,vx:Math.cos(b+side)*90,vy:Math.sin(b+side)*60-40,t:.2+Math.random()*.2,col:i%2?'rgba(214,240,255,.8)':'rgba(214,202,180,.6)',r:2+Math.random()*2});}
+ if(S.spin||S.heavy)dust(P.x,P.y+13,S.spin?8:5,120);else if(!S.slam&&Math.abs(fx)>.5)dust(P.x-fx*13,P.y+11,2,30);
+}
 function crack(x,y,r){cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
@@ -61,21 +80,30 @@ function animate(dt){
  else la+=turn(la,base+(S&&S.started&&!S.slam&&S.t<S.act+.1?S.dir*.35:0))*(1-Math.exp(-24*dt));
  A.look={x:Math.cos(la),y:Math.sin(la)};
  // where the weapon points. A.ang is its angle on screen, A.k makes it look shorter when it points at the camera
- const side=(P.combo+(P.charging?1:0))%2?1:-1;
+ const side=(P.combo+(P.charging?1:0))%2?1:-1,Y=STYLE[P.melee];
  const lift=phi=>{const x=P.face.x*Math.sin(phi),y=P.face.y*Math.sin(phi)*.85-Math.cos(phi);return[Math.atan2(y,x),clamp(Math.hypot(x,y),.45,1)];};   // straight overhead swing
  let to,k=1,rate=16;
  if(S&&S.slam){
   const p=S.t<0?0:clamp(S.t/S.act,0,1);[to,k]=lift(S.t<0?-.95:-.95+2.65*(S.pound?p*p*p:p*p));rate=S.t<0?22:999;if(S.t>S.act+.22)rate=0;
  }else if(S){
-  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+.35);rate=34;}
-  else{to=S.a0+S.dir*(S.arc*ease(clamp(S.t/S.act,0,1))+.4*ease(clamp((S.t-S.act)/.16,0,1)));rate=999;}
+  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+Y.back);rate=34;}
+  else{const p=clamp(S.t/S.act,0,1),q=clamp((S.t-S.act)/.2,0,1);to=S.a0+S.dir*(S.arc*ease(p)-Y.back*Math.pow(1-p,4)+Y.over*ease(q)*(S.spin?.6:1));if(P.melee==='broom')to+=Math.sin(S.t*46)*.09*q*(1-q)*4;rate=999;}
  }else if(P.charging){
-  if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+.45+Math.min(.45,P.charge));rate=26;
+  if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+Y.back+Math.min(.45,P.charge));rate=26;
   if(P.chargeFull)to+=Math.sin(T*70)*.05;
  }else{ // carrying it over the shoulder
-  const s=A.look.x>=0?1:-1;to=-1.571-s*(.72+A.mv*.25)+Math.sin(P.walk*2)*.07*A.mv+Math.sin(T*2.4)*.03;rate=T-P.lastSwing<.6?11:15;
+  const s=A.look.x>=0?1:-1,ready=clamp(1.3-(T-P.lastSwing),0,1);to=-1.571-s*(.72+A.mv*.25-ready*.5)+Math.sin(P.walk*2)*.07*A.mv+Math.sin(T*2.4)*.03;rate=T-P.lastSwing<.6?11:15;
  }
  if(rate>900){A.ang=to;A.k=k;}else{A.ang+=turn(A.ang,to)*(1-Math.exp(-rate*dt));A.k=toward(A.k,k,rate,dt);}
+ // his whole body goes along: lean back, throw himself into it, come back up
+ {const st=S&&S.started,p=st?clamp(S.t/S.act,0,1):0,hot=!!S&&S.t<S.act+.1||P.charging&&P.charge>.03;
+  const wide=(S?S.heavy||S.spin:P.charge>.2)?1.35:1,d=S?S.dir:side;
+  const back=!S&&P.charging||S&&!st;
+  A.busy=toward(A.busy,hot?1:0,hot?40:13,dt);
+  A.push=toward(A.push,back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
+  A.twist=toward(A.twist,back?-d*wide:st&&S.t<S.act+.12&&!S.slam?d*wide:0,back?18:st?34:9,dt);
+  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:0;}
+ updScarf(dt);
  // the trail behind a swinging weapon
  if(S&&S.started&&S.t<=S.act+.08)A.trail.push({a:A.ang,k:A.k,t:0});
  for(const q of A.trail)q.t+=dt;A.trail=A.trail.filter(q=>q.t<.13);
@@ -98,6 +126,23 @@ function animate(dt){
  for(const c of cracks)c.t-=dt;cracks=cracks.filter(c=>c.t>0);
 }
 
+// the ends of his red scarf: five dots on a string. Each one trails behind the one before it
+function updScarf(dt){
+ const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:4);
+ if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
+ A.scarf.forEach((p,i)=>{
+  if(!i){p.x=ax;p.y=ay;return;}
+  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*14*A.mv*dt;
+  const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,len=4.1;if(d>len){p.x=o.x+dx/d*len;p.y=o.y+dy/d*len;}
+ });
+}
+function drawScarf(ox,oy){ // two ends, one a bit shorter
+ const q=A.scarf;if(q.length<5)return;
+ for(const[w,dy,n]of[[3,1.4,4],[3.6,0,5]]){
+  ctx.beginPath();for(let i=0;i<n;i++){const p=q[i],x=p.x-ox+(n<5?-A.look.y*2.2:0),y=p.y-oy+dy*(1+i*.5);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.lineJoin='round';ctx.lineCap='butt';ctx.strokeStyle=OUT;ctx.lineWidth=w+3.2;ctx.stroke();ctx.strokeStyle=n<5?ELI.scarfDark:ELI.scarf;ctx.lineWidth=w;ctx.stroke();ctx.lineCap='round';}
+}
+
 /* ---------- drawing helpers ---------- */
 // draw a monster squashed, tilted or shaking, with its feet staying on the ground
 function drawMoving(e){
@@ -116,16 +161,25 @@ function drawCracks(){
   for(let i=0;i<8;i++){const a=c.seed+i*.785,l=c.r*(.65+.35*Math.sin(c.seed*3+i*2.1));ctx.lineWidth=i%2?2:3.2;ctx.beginPath();ctx.moveTo(c.x+Math.cos(a)*c.r*.12,c.y+Math.sin(a)*c.r*.09);ctx.lineTo(c.x+Math.cos(a+.16)*l*.5,c.y+Math.sin(a+.16)*l*.4);ctx.lineTo(c.x+Math.cos(a-.05)*l,c.y+Math.sin(a-.05)*l*.78);ctx.stroke();}}
  ctx.globalAlpha=1;
 }
-// the bright crescent behind a swing. Its outer edge is exactly how far the swing reaches
+// the bright crescent behind a swing. Its outer edge is exactly how far the swing reaches. It gets thin instead of see-through as it ends
 function drawSwoosh(){
  const S=P.swing;if(!S||!S.started||S.slam)return;
- const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.13,0,1);if(fade<=0)return;
- const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.55)/S.act,0,1)),S.spin?ease(pr)-3.6/S.arc:0),R=S.range,n=14;if(head-tail<.03)return;
- const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},col=S.heavy||S.spin?'255,207,59':M.trail;
- const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--)at(i,out-thick*Math.pow(i/n,1.3));ctx.closePath();ctx.fill();};
- ctx.fillStyle=`rgba(${col},${.34*fade})`;moon(R,R*.52);
- ctx.fillStyle=`rgba(${col},${.6*fade})`;moon(R,R*.27);
- ctx.fillStyle=`rgba(255,255,255,${.95*fade})`;moon(R,R*.09);
+ const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.15,0,1);if(fade<=0)return;
+ const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.5)/S.act,0,1))*.92,S.spin?ease(pr)-4.4/S.arc:0),R=S.range,n=16;if(head-tail<.03)return;
+ const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':M.trail;
+ // fat in the middle, pointy at both ends
+ const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--){const t=i/n;at(i,out-thick*(.35+.65*fade)*Math.pow(t,1.2)*(1-Math.pow(t,9)));}ctx.closePath();ctx.fill();};
+ if(P.melee==='broom'){ // a few scratchy lines, like the straws made them
+  ctx.lineCap='round';for(const[r,w,o]of[[1,3.4,.9],[.88,2.4,.6],[.77,3,.7],[.64,1.8,.45]]){ctx.strokeStyle=`rgba(${col},${o*fade})`;ctx.lineWidth=w*(S.heavy?1.5:1);ctx.beginPath();for(let i=r<.9&&r>.8?4:r<.7?6:0;i<=n;i++)at(i,R*r-1.5);ctx.stroke();}
+  return;
+ }
+ const st=P.melee==='stick';
+ ctx.fillStyle=`rgba(${col},${.42*fade})`;moon(R,R*(st?.36:.56));
+ ctx.fillStyle=`rgba(${col},${.75*fade})`;moon(R,R*(st?.2:.32));
+ ctx.fillStyle=`rgba(255,255,255,${.35+.65*fade})`;moon(R,R*(st?.1:.13));
+ ctx.lineCap='round'; // speed lines inside it
+ for(const[r,i0,i1]of gold?[[.6,7,14],[.48,9,15],[.74,3,9]]:[[.62,8,14]]){ctx.strokeStyle=`rgba(255,255,255,${.6*fade})`;ctx.lineWidth=2;ctx.beginPath();for(let i=i0;i<=i1;i++)at(i,R*r);ctx.stroke();}
+ if(st&&pr<1){const a=S.a0+S.dir*head;star(P.x+Math.cos(a)*R*.95,P.y-2+Math.sin(a)*R*.95,gold?11:8,'#fff',T*9);}
 }
 // the streak behind an overhead slam
 function drawSlamStreak(hx,hy,len){

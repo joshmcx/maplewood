@@ -15,6 +15,8 @@ const BADGES={
   bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
  trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'Your blaster only holds 3 shots',
   max:3, dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
+ last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
+  low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
 };
 const BADGE_SLOTS=2;
 const CHAMPS=[
@@ -22,6 +24,7 @@ const CHAMPS=[
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
  {id:'bogey',badge:'trick',type:'sham',name:'Big Bogey',    where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.5,room:0},   // the boss of Downtown: bogey.js
+ {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:9,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
 ];
 const wears=id=>P.badges.on.includes(id);
 
@@ -31,12 +34,12 @@ function makeChamp(c){
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
-const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey};   // the ones with their own fight
+const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho};   // the ones with their own fight
 const champsLeft=()=>CHAMPS.filter(c=>BOSSES[c.id]?!SAVE.flags[c.id+'Beaten']:!P.badges.own.includes(c.badge));   // a boss who got new moves comes back once in older saved games
-// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number)
+// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number, clear how far away the others have to stay)
 function giveRoom(list){
  const gone=new Set();
- for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(c.room??2).forEach(q=>gone.add(q[1]));
+ for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<(c.clear||620)).sort((a,b)=>a[0]-b[0]).slice(c.room??2).forEach(q=>gone.add(q[1]));
  return list.filter(e=>!gone.has(e));
 }
 function winBadge(c){
@@ -55,10 +58,11 @@ const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
 function badgeSwing(){
- P.boost=1;if(!wears('slippery'))return 1;
- if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit;}
- return BADGES.slippery.other;
+ P.boost=1;const k=lastKid()?BADGES.last.hit:1;if(!wears('slippery'))return k;
+ if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit*k;}
+ return BADGES.slippery.other*k;
 }
+const lastKid=()=>wears('last')&&P.hp<=P.maxHp*BADGES.last.low;
 const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
 const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWindow;
 function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
@@ -98,6 +102,7 @@ function bump(o,x,y,roll){
  if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
 }
 function updBadges(dt){
+ if(lastKid()&&Math.random()<dt*24)parts.push({x:P.x+(Math.random()-.5)*24,y:P.y+4-Math.random()*20,vx:0,vy:-70,t:.4,col:Math.random()<.5?'#ff6b6b':'#ffcf3b',r:3});
  if(P.slick>T&&Math.random()<dt*40)parts.push({x:P.x+(Math.random()-.5)*26,y:P.y-6+(Math.random()-.5)*30,vx:0,vy:-50,t:.4,col:BADGES.slippery.col,r:3});
  for(const e of [...enemies]){
   if(e.champ&&!e.dead&&!e.met&&e.state!=='idle'&&e.state!=='home'){e.met=true;say(e.champ.name);}
@@ -117,6 +122,7 @@ function drawBadge(g,id,x,y,r){
  if(id==='slippery'){g.arc(0,0,r*.45,-.4,4.4);g.stroke();g.beginPath();g.moveTo(r*.2,-r*.45);g.lineTo(r*.62,-r*.28);g.lineTo(r*.3,r*.05);g.closePath();g.fill();}
  else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
  else if(id==='trick'){g.lineWidth=r*.15;g.arc(0,0,r*.42,0,6.283);g.stroke();for(let i=0;i<4;i++){const a=i*1.571;g.beginPath();g.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);g.lineTo(Math.cos(a)*r*.68,Math.sin(a)*r*.68);g.stroke();}g.beginPath();g.arc(0,0,r*.13,0,6.283);g.fill();}
+ else if(id==='last'){for(const s of[-1,1]){g.moveTo(0,r*.55);g.bezierCurveTo(s*r*.9,-r*.05,s*r*.45,-r*.75,0,-r*.22);}g.fill();g.strokeStyle=b.col;g.lineWidth=r*.13;g.beginPath();g.moveTo(r*.06,-r*.3);g.lineTo(-r*.14,-r*.02);g.lineTo(r*.12,r*.08);g.lineTo(-r*.04,r*.5);g.stroke();}
  else{g.arc(-r*.08,0,r*.5,0,6.283);g.fill();g.fillStyle=b.col;for(const[a,c]of[[.02,-.24],[-.24,-.16],[-.02,.02]]){g.beginPath();g.arc(r*a,r*c,r*.09,0,6.283);g.fill();}}
  g.restore();
 }

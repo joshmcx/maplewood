@@ -48,7 +48,7 @@ function moveInput(){
  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}return {x:mx,y:my,l:Math.min(1,l)};
 }
 // the nearest monster (or Glord) Eli could be aiming at
-function targets(){const t=enemies.filter(e=>!e.dead&&(!B.active||e.minion||inArena(e)));if(B.active&&!B.dead)t.push(B);return t;}
+function targets(){const t=enemies.filter(e=>!e.dead&&!e.away&&(!B.active||e.minion||inArena(e)));if(B.active&&!B.dead)t.push(B);return t;}
 function nearestTarget(maxD,needFront){
  let best=null,bd=maxD;
  for(const e of targets()){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)-e.r;if(d>bd)continue;
@@ -70,7 +70,7 @@ function updEli(dt){
  if(act.roll){P.wantRoll=TUNE.swingBuffer;if(P.st<=0)A.noSt=.3;}
 
  // drinking juice: Eli stands still for a moment
- if(P.healT>0){P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*dt/TUNE.juiceTime);return;}
+ if(P.healT>0){P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
  if(act.juice&&P.juice>0&&P.hp<P.maxHp&&P.rollT<=0){P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
 
  // rolling: a fast push-off that slows down at the end
@@ -170,7 +170,7 @@ function shoot(){
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
- if(fromBullet&&!fromBullet.golf&&!e.dead)trickShot(e);
+ if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!e.dead)trickShot(e);
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;

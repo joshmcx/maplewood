@@ -27,7 +27,7 @@ const TUNE={
  staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
- dayLength:240,           // seconds for a full day and night
+ dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
  toughOut:2.2,            // a monster that is winding up can't be shoved or stopped by a hit with less knockback (kb) than this
  shoveAgain:.15,          // hitting the same monster again right away only shoves it this much, so tapping can't hold it off
  shamStep:230,            // how fast a shambler steps in while it swings, so backing away isn't always enough
@@ -40,8 +40,8 @@ const TUNE={
  // level 1 near the treehouse, and one more for every 480 steps away from it (about 19 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
  safeZone:900, levelEvery:480,
- monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.12,   // .12 = 12% more for each level
- maxUpgrade:8, upgradeCost:40, upgradeCostGrows:12,   // the first upgrade costs 40 goo, and each one after that costs 12 more
+ monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
+ maxUpgrade:8, upgradeCost:30, upgradeCostGrows:13,   // the first upgrade costs 30 goo, and each one after that costs 13 more
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -79,13 +79,13 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:4,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:2,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:3,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:8,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:6,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:3,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:5,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:9,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:8,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:2,see:300,wind:.65},
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:9,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:4,see:300,wind:.65},
  mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:1,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:5,see:400,wind:1.1},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:6,see:400,wind:1.1},
 };

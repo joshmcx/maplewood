@@ -266,6 +266,11 @@ function drawBeam(){
 }
 // night: the screen gets dark, and lights cut glowing holes in it
 function drawNight(){
+ const sun=sunGlow();
+ if(sun>.01){ // low orange sun from the left
+  ctx.globalCompositeOperation='multiply';ctx.globalAlpha=sun*.75;ctx.fillStyle='#ffb07c';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
+  const g=ctx.createLinearGradient(0,0,W,H*.4);g.addColorStop(0,'rgba(255,176,64,.34)');g.addColorStop(.55,'rgba(255,110,80,.12)');g.addColorStop(1,'rgba(150,60,150,.2)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+ }
  const d=darkness();if(d<.02)return;
  const lw=lightCv.width,lh=lightCv.height,s=zoom/2;
  lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lw,lh);lctx.fillStyle=`rgba(12,8,40,${d})`;lctx.fillRect(0,0,lw,lh);
@@ -304,8 +309,8 @@ function drawHUD(){
  P.badges.on.forEach((k,i)=>drawBadge(ctx,k,20+i*32,112,13));
  ctx.restore();
  // the clock, next to the pause button
- {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.5&&t<.62?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
-  rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,GOLD);
+ {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.6&&t<.8?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
+  rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
   rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);

@@ -12,12 +12,15 @@ const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
 
 /* ================= DAY AND NIGHT =================
-   clock goes from 0 to 1 over a whole day. Night is the dark part in the middle. */
-function darkness(){const t=SAVE.clock;if(t<.55)return 0;if(t<.62)return (t-.55)/.07*.72;if(t<.92)return .72;if(t<.98)return (.98-t)/.06*.72;return 0;}
+   clock goes from 0 to 1 over a whole day. Sunset starts at .6, it's night from about .76, and the sun is back up at .98. */
+function darkness(){const t=SAVE.clock;if(t<.72)return 0;if(t<.79)return (t-.72)/.07*.72;if(t<.92)return .72;if(t<.98)return (.98-t)/.06*.72;return 0;}
 const night=()=>darkness()>.4;
-let wasNight=false;
+// how orange the light is, 0 to 1: a long sunset, and a short, softer sunrise
+function sunGlow(){const t=SAVE.clock,up=(a,b)=>clamp((t-a)/(b-a),0,1);return t<.9?(t<.1?.5*(1-up(0,.03)):up(.6,.7)*(1-up(.72,.8))):.5*up(.92,.97);}
+let wasNight=false,wasSunset=false;
 function updClock(dt){
  SAVE.clock=(SAVE.clock+dt/TUNE.dayLength)%1;
+ const s=SAVE.clock>.6&&SAVE.clock<.76;if(s!==wasSunset){wasSunset=s;if(s)say('Sunset','It will be dark soon');}
  const n=night();if(n!==wasNight){wasNight=n;say(n?'Night falls':'Morning!',n?'Monsters hit harder and move faster at night':'The monsters calm down');}
 }
 const nightK=k=>night()?k:1;

@@ -33,6 +33,8 @@ input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
 .up small{display:block;color:#c9b6ef}
+.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
+#tada{position:absolute;left:0;top:0;width:100%;height:100%;display:none;z-index:50;touch-action:none}#tada.on{display:block}
 .goo{color:#b6ff3b;font-weight:800}
 details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;color:#ffcf3b;text-align:center;min-height:32px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
@@ -195,6 +197,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <button id="keepOn">Keep exploring</button>
  <button id="again" class="alt">Start a new game</button>
 </div></div>
+<canvas id="tada"></canvas>
 </div><!-- end of #stage -->
 
 <script>
@@ -1068,8 +1071,9 @@ function respawn(){
 function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
  if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
- if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;const M=MELEE[ch.melee];say('You found the '+M.name+'!',M.job);}
- if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;const R=RANGED[ch.ranged];P.ammo=R.max;say('You found the '+R.name+'!',R.job+'. Melee hits reload it.');}
+ if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
+ if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=RANGED[ch.ranged].max;tadaSoon(tadaWeapon('ranged',ch.ranged));}
+ saveGame();
 }
 
 /* ================================================================
@@ -1264,7 +1268,7 @@ function loop(now){
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
  updFx(dt);
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
- updButtons();draw();if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
+ updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }
 
 /* ================================================================
@@ -2129,7 +2133,7 @@ function winBadge(c){
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
  if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
- say('You won the '+b.name+' badge!',b.good);banner.t=5;for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
+ tadaSoon({...tadaBadge(c.badge),wait:1.4});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
@@ -7238,7 +7242,7 @@ function renderRest(){
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
 }
-$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();});
+$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;const was={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k];P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();showTada(tadaUpgrade(k,was));upTold=true;});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=RANGED[P.ranged].max;}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
@@ -7456,6 +7460,7 @@ function drawHUD(){
  circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);
  P.badges.on.forEach((k,i)=>drawBadge(ctx,k,20+i*32,112,13));
+ drawUpgradeSign(6+P.badges.on.length*32,112);
  ctx.restore();
  // the clock, next to the pause button
  {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.6&&t<.8?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
@@ -7526,13 +7531,118 @@ P.x=TREEHOUSE.x+90;P.y=TREEHOUSE.y+100;loadGame();
 window.gameEval=code=>eval(code);   // lets a test script peek inside the game
 requestAnimationFrame(loop);
 
+/* ================================================================
+   TA-DA! Eli holds up what he just got, with light rays, sparkles and a pop.
+   Used for campfire upgrades, new weapons and new badges.
+   It also tells Eli when he has enough goo for an upgrade.
+   ================================================================ */
+const TADA={
+ upgrade:{time:2.2,skip:.45},    // seconds on screen, and how soon a tap closes it
+ weapon: {time:7,  skip:1.1},    // longer, so there's time to read what it does. A tap in the middle of a fight shouldn't close it right away
+ badge:  {time:7,  skip:1.1},
+};
+const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let tada=null,tadaNext=null;
+// o: kind, col, top (small line), name (big line), text, item(g) draws what he holds with its middle at 0,0. wait = seconds before it starts
+function showTada(o){tada={...o,...TADA[o.kind],t:0,bits:[],from:phase};if(phase==='play'){phase='tada';show(null);joy=null;}tadaCv.classList.add('on');}
+function tadaSoon(o){tadaNext=o;}          // for things found while playing: starts when this frame is done
+function endTada(){
+ if(!tada)return;const back=tada.from;tada=null;tadaCv.classList.remove('on');
+ if(back==='play'){phase='play';show(null);P.iT=Math.max(P.iT,.8);for(const k in hold)hold[k]=false;for(const k in act)act[k]=false;}
+}
+const tapTada=()=>{if(tada&&tada.t>tada.skip)endTada();};
+tadaCv.addEventListener('click',tapTada);
+addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)tapTada();},true);
+
+const tadaWeapon=(kind,k)=>{
+ const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
+ return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:W0.name,text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
+  item:()=>{if(M)drawMelee(k,-M.len*.62,0,0,0,1.3);else{ctx.scale(1.7,1.7);drawRanged(k,-6,0,{x:1,y:0});}}};
+};
+const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-3,13)});
+const UPLOOK={hp:['#ff4d6d',()=>heart(0,-9,26,'#ff4d6d')],st:['#3ddc84',()=>bolt(0,-8,27,'#3ddc84')],pw:['#ffcf3b',()=>{star(0,-3,18,OUT,-1.571+T);star(0,-3,14.5,GOLD,-1.571+T);star(0,-3,7,'#fff7c2',-1.571+T);}]};
+function tadaUpgrade(k,was){
+ const now={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k],word={hp:'Health',st:'Stamina',pw:'Damage'}[k],pc=k==='pw'?'%':'';
+ return {kind:'upgrade',col:UPLOOK[k][0],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,item:UPLOOK[k][1]};
+}
+
+const popIn=(t,at,len)=>{const q=clamp((t-at)/len,0,1)-1;return t<at?0:1+2.7*q*q*q+1.7*q*q;};   // grows a bit too far, then settles
+function drawTada(dt){
+ if(tada.t===0||tadaCv.width!==W*DPR||tadaCv.height!==H*DPR){tadaCv.width=W*DPR;tadaCv.height=H*DPR;}
+ const o=tada,first=o.t===0;o.t+=dt;if(o.t>o.time){endTada();return;}
+ const t=o.t,side=W>H*1.3,game=ctx,g=tadaCv.getContext('2d'),HIT=.16;                   // HIT: when the lightning lands
+ const k=side?Math.min(H/98,W/190):Math.min(W/96,H/150),x=side?W*.31:W/2,y=side?H*.72:H*.5,ix=x,iy=y-44*k,big=Math.hypot(W,H);
+ ctx=g;g.setTransform(DPR,0,0,DPR,0,0);
+ const bg=g.createRadialGradient(ix,iy,10,ix,iy,big*.75);bg.addColorStop(0,mixCol(o.col,'#2a1250',.55));bg.addColorStop(.45,'#2a1250');bg.addColorStop(1,'#12081f');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ if(t>HIT){ // light rays
+  const open=Math.min(1,(t-HIT)*4);g.save();g.translate(ix,iy);g.rotate(calm?0:t*.35);
+  for(let i=0;i<14;i++){const a=i/14*6.283,w=(i%2?.1:.17)*open;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a-w)*big,Math.sin(a-w)*big);g.lineTo(Math.cos(a+w)*big,Math.sin(a+w)*big);g.closePath();g.fillStyle=i%2?o.col:'#fff4c4';g.globalAlpha=i%2?.3:.2;g.fill();}
+  g.restore();
+  for(const n of[0,.16]){const q=(t-HIT-n)/.6;if(q>0&&q<1){g.globalAlpha=1-q;g.lineWidth=(1-q)*16+2;g.strokeStyle=n?o.col:'#fff';g.beginPath();g.arc(ix,iy,q*big*.5,0,6.283);g.stroke();}}
+  g.globalAlpha=1;
+ }
+ // the sparkles: a big burst when it lands, then a few more all the time
+ const add=(n,speed)=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(.35+Math.random());o.bits.push({x:ix,y:iy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*.25,r:(4+Math.random()*8)*Math.max(1,k/4),t:.7+Math.random()*.9,rot:Math.random()*6,col:[o.col,GOLD,'#fff',LIME,'#ff9ad1'][i%5]});}};
+ if(!o.burst&&t>HIT){o.burst=true;add(calm?18:56,H*.95);}
+ if(o.burst&&Math.random()<dt*14)o.bits.push({x:ix+(Math.random()-.5)*k*70,y:iy+(Math.random()-.5)*k*46,vx:0,vy:-14,r:5+Math.random()*7,t:.6,rot:0,col:'#fff'});
+ for(const b of o.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-2.2*dt);b.vy=b.vy*Math.exp(-2.2*dt)+(b.vx?170*dt:0);b.t-=dt;b.rot+=dt*4;if(b.t>0){g.globalAlpha=Math.min(1,b.t*3);star(b.x,b.y,b.r*(.75+.25*Math.sin(b.t*22)),b.col,b.rot);}}
+ o.bits=o.bits.filter(b=>b.t>0);g.globalAlpha=1;
+ // Eli, arms up. He hops when it lands
+ const hop=t>HIT?Math.max(0,Math.sin(Math.min(1,(t-HIT)/.42)*Math.PI))*7:0;
+ g.save();g.translate(x,y-hop*k);g.scale(k,k);
+ oval(0,13+hop,15,4.6,'rgba(10,0,25,.4)');
+ const was={look:A.look,mv:A.mv,hurt:A.hurt,busy:A.busy,tired:A.tired,air:A.air,gunT:A.gunT,twist:A.twist,leanX:A.leanX,leanY:A.leanY,push:A.push},pw={iT:P.iT,rollT:P.rollT,swing:P.swing,charging:P.charging,healT:P.healT};
+ Object.assign(A,{look:{x:.02,y:1},mv:0,hurt:0,busy:0,tired:0,air:0,gunT:0,twist:0,leanX:0,leanY:0,push:0,tada:true});Object.assign(P,{iT:0,rollT:0,swing:null,charging:false,healT:0});
+ try{g.save();g.translate(-P.x,-P.y);drawEli();g.restore();}finally{Object.assign(A,was,{tada:false});Object.assign(P,pw);}
+ const pop=popIn(t,HIT,.38);
+ if(pop>0){g.save();g.translate(0,-37+Math.sin(t*3)*.8);glowAt(0,0,32,o.col,.75,true);g.scale(pop,pop);o.item();g.restore();}
+ g.restore();
+ // the words
+ const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.66,z=clamp(side?H/420:W/400,.85,1.7);
+ const word=(txt,yy,size,col,p)=>{if(p<=0)return;g.save();g.translate(cx,yy);g.scale(p,p);g.font=`${size}px 'Luckiest Guy',Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=size*.22;g.strokeStyle=OUT;g.strokeText(txt,0,0,cw);g.fillStyle=col;g.fillText(txt,0,0,cw);g.restore();};
+ const upg=o.kind==='upgrade';
+ word(o.top,cy,(upg?54:27)*z,upg?GOLD:'#fff',popIn(t,HIT+.08,.35));
+ word(o.name,cy+42*z,(upg?28:44)*z,upg?'#fff':GOLD,popIn(t,HIT+.22,.35));
+ if(t>HIT+.4){g.globalAlpha=Math.min(1,(t-HIT-.4)*4);g.font=`800 ${17*z}px Nunito,sans-serif`;g.textAlign='center';g.fillStyle='#fff';let line='',yy=cy+72*z;
+  for(const w of o.text.split(' ')){if(line&&g.measureText(line+w).width>Math.min(cw,430*z)){g.fillText(line,cx,yy);line='';yy+=23*z;}line+=w+' ';}
+  g.fillText(line,cx,yy);
+  if(!upg&&t>o.skip){g.globalAlpha=.65+.35*Math.sin(t*5);g.font=`800 ${15*z}px Nunito,sans-serif`;g.fillStyle=GOLD;g.fillText(isTouch?'Tap to keep going':'Press any key',cx,yy+36*z);}g.globalAlpha=1;}
+ // SHAZAM: lightning comes down, then one soft flash
+ if(t<HIT+.12){const end=iy;g.lineJoin='miter';g.beginPath();g.moveTo(ix+W*.1,-10);for(let i=1;i<6;i++)g.lineTo(ix+(i%2?-1:1)*k*(9-i),end*i/6*Math.min(1,t/HIT+.2));g.lineTo(ix,end*Math.min(1,t/HIT+.2));
+  for(const[w,c]of[[k*6,o.col],[k*2.6,'#fff']]){g.lineWidth=w;g.strokeStyle=c;g.stroke();}}
+ if(!calm&&t>HIT&&t<HIT+.4){g.globalAlpha=.8*(1-(t-HIT)/.4);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1;}
+ ctx=game;
+}
+
+/* ---------- enough goo for an upgrade ---------- */
+const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
+let upTold=false,upSince=-9;
+const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
+let upWas=false;
+function tellUpgrade(){
+ const can=canUpgrade();if(can&&!upWas)upSince=T;if(!can)upTold=false;upWas=can;
+ if(can&&!upTold&&T-upSince>.6&&allQuiet()){upTold=true;say('You can upgrade!','Rest at a campfire to spend your goo');}   // the sign below the health panel shows right away, this waits for the end of the fight
+}
+function drawUpgradeSign(x,y){ // part of the health panel
+ if(!canUpgrade())return;
+ const p=popIn(T,upSince,.4),beat=1+.035*Math.sin(T*5);if(p<=0)return;
+ ctx.save();ctx.font='800 14px Nunito,sans-serif';const w=ctx.measureText('Upgrade ready').width+42;ctx.translate(x+w/2,y);ctx.scale(p*beat,p*beat);
+ rr(ctx,-w/2,-14,w,28,14);ctx.fillStyle=LIME;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();
+ ctx.beginPath();for(const[a,b]of[[0,-8],[8,1],[3,1],[3,8],[-3,8],[-3,1],[-8,1]])ctx.lineTo(-w/2+18+a,b);ctx.closePath();ctx.fillStyle='#1d0f33';ctx.fill();
+ ctx.textAlign='left';ctx.fillText('Upgrade ready',-w/2+31,5);ctx.restore();
+}
+function updTada(dt){ // every frame
+ if(phase==='play'){if(tadaNext&&(tadaNext.wait=(tadaNext.wait||0)-dt)<=0){const o=tadaNext;tadaNext=null;showTada(o);}else tellUpgrade();}
+ if(tada)drawTada(dt);
+}
+
 
 /* ================================================================
    NEW VERSION: tells Eli when a newer game is out
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='e9a80789ed',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='b3b2c6518e',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -7557,8 +7667,7 @@ async function getNewer(){
 if(/^\?v=/.test(location.search))try{history.replaceState(null,'',page());}catch(e){}
 // while playing it says so once, and only when nothing is after Eli. The dot on the pause button stays
 function tellNewer(){
- if(!newer||toldNewer||phase!=='play'||B.active||banner.t>0||noteAt)return;
- if(enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900))return;
+ if(!newer||toldNewer||!allQuiet())return;
  toldNewer=true;say('New version!',isTouch?'Tap pause to get it':'Press M to get it');
 }
 checkVersion();setInterval(checkVersion,CHECK_EVERY*1000);setInterval(tellNewer,1000);
@@ -7748,12 +7857,13 @@ function drawEli(){
  const oh=gunOut?{x:lx+gf.x*(12-A.recoil*5),y:bob+gf.y*9+1-A.recoil}
   :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
   :{x:lx+f.y*8.5*(away?-1:1)*(away?-1:1)-sd*Math.abs(f.x)*3-f.x*Math.sin(w)*5.5*mv,y:bob+4.5-f.y*Math.sin(w)*2.5*mv+(1-mv)*1.2};
+ if(A.tada){Object.assign(wh,{x:lx+12.5,y:bob-27});Object.assign(oh,{x:lx-12.5,y:bob-27});}   // both arms up, see tada.js
  const arm=(h,sx)=>{const ax=lx+sx,ay=bob-1.5,ex=(ax+h.x)/2+sx*.35,ey=(ay+h.y)/2+2;ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=6.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ex,ey,h.x,h.y);ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.6;ctx.stroke();
   // the T-shirt sleeve
   const qx=ax+(ex-ax)*.8+(h.x-ax)*.06,qy=ay+(ey-ay)*.8+(h.y-ay)*.06;ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(qx,qy);ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.8;ctx.stroke();};
  const hand=h=>{ctx.beginPath();ctx.arc(h.x,h.y,3.2,0,6.283);inked(ELI.glove,1.8);circle(h.x+.5,h.y+.9,1.5,ELI.skin);};   // gloves with the fingers cut off
  const wSide=wh.x-lx>=0?1:-1,wBehind=busy?Math.sin(ang)<-.15:!away;
- const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
+ const weapon=()=>{if(A.tada)return;const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
   // see-through copies of the weapon where it just was
   if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
   ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:Math.cos(0)*3),wh.y,0,full?1:0,big);ctx.restore();
@@ -7806,7 +7916,7 @@ function drawEli(){
  if(A.tired>.3)for(let i=0;i<2;i++){const q=(T*1.6+i/2)%1;ctx.globalAlpha=(1-q)*A.tired;oval(x+(i?11:-11)*(1+q*.4),y-20+q*q*14,1.8,2.8,'#8fdcff');}ctx.globalAlpha=1;
  if(P.healT>0){const jx=x+f.x*5+7,jy=y-13;rr(ctx,jx-4,jy-5,9,12,2);inked('#ff6b8b',2);ctx.fillStyle='#fff';ctx.fillRect(jx-2,jy-1,5,3);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(jx-1,jy-5);ctx.lineTo(jx-4,jy-8);ctx.stroke();
   for(let i=0;i<3;i++){const p=(T*1.4+i/3)%1;ctx.globalAlpha=1-p;heart(x-10+i*10,y-26-p*16,6,'#7dff9b');}ctx.globalAlpha=1;}
- if(phase!=='title')label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
+ if(phase!=='title'&&!A.tada)label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
 }
 // Eli tucked into a ball. His hair, face, sneakers and backpack go around it the way he's rolling
 // a big Eli on the title screen, drawn with the same code as the small one

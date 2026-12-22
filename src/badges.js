@@ -40,7 +40,7 @@ function winBadge(c){
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
  if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
- say('You won the '+b.name+' badge!',b.good);banner.t=5;for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
+ tadaSoon({...tadaBadge(c.badge),wait:1.4});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;

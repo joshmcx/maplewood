@@ -33,6 +33,8 @@ input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
 .up small{display:block;color:#c9b6ef}
+.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
+#tada{position:absolute;left:0;top:0;width:100%;height:100%;display:none;z-index:50;touch-action:none}#tada.on{display:block}
 .goo{color:#b6ff3b;font-weight:800}
 details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;color:#ffcf3b;text-align:center;min-height:32px}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}

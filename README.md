@@ -17,6 +17,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `3-world.js` | the old town's layout, the big roads, bumping into things |
 | `4-paint.js`, `9-art.js` | how the ground and characters are drawn |
 | `5-game.js`, `6-ui.js` | Eli, monsters, Glord, screens and the map |
+| `tada.js` | the big moment when Eli gets an upgrade, a weapon or a badge, and the "Upgrade ready" sign |
 | `update.js` | the "new version" box: checks the website for a newer game and loads it |
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |

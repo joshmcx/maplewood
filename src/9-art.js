@@ -182,12 +182,13 @@ function drawEli(){
  const oh=gunOut?{x:lx+gf.x*(12-A.recoil*5),y:bob+gf.y*9+1-A.recoil}
   :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
   :{x:lx+f.y*8.5*(away?-1:1)*(away?-1:1)-sd*Math.abs(f.x)*3-f.x*Math.sin(w)*5.5*mv,y:bob+4.5-f.y*Math.sin(w)*2.5*mv+(1-mv)*1.2};
+ if(A.tada){Object.assign(wh,{x:lx+12.5,y:bob-27});Object.assign(oh,{x:lx-12.5,y:bob-27});}   // both arms up, see tada.js
  const arm=(h,sx)=>{const ax=lx+sx,ay=bob-1.5,ex=(ax+h.x)/2+sx*.35,ey=(ay+h.y)/2+2;ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=6.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ex,ey,h.x,h.y);ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.6;ctx.stroke();
   // the T-shirt sleeve
   const qx=ax+(ex-ax)*.8+(h.x-ax)*.06,qy=ay+(ey-ay)*.8+(h.y-ay)*.06;ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(qx,qy);ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.8;ctx.stroke();};
  const hand=h=>{ctx.beginPath();ctx.arc(h.x,h.y,3.2,0,6.283);inked(ELI.glove,1.8);circle(h.x+.5,h.y+.9,1.5,ELI.skin);};   // gloves with the fingers cut off
  const wSide=wh.x-lx>=0?1:-1,wBehind=busy?Math.sin(ang)<-.15:!away;
- const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
+ const weapon=()=>{if(A.tada)return;const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
   // see-through copies of the weapon where it just was
   if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
   ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:Math.cos(0)*3),wh.y,0,full?1:0,big);ctx.restore();
@@ -240,7 +241,7 @@ function drawEli(){
  if(A.tired>.3)for(let i=0;i<2;i++){const q=(T*1.6+i/2)%1;ctx.globalAlpha=(1-q)*A.tired;oval(x+(i?11:-11)*(1+q*.4),y-20+q*q*14,1.8,2.8,'#8fdcff');}ctx.globalAlpha=1;
  if(P.healT>0){const jx=x+f.x*5+7,jy=y-13;rr(ctx,jx-4,jy-5,9,12,2);inked('#ff6b8b',2);ctx.fillStyle='#fff';ctx.fillRect(jx-2,jy-1,5,3);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(jx-1,jy-5);ctx.lineTo(jx-4,jy-8);ctx.stroke();
   for(let i=0;i<3;i++){const p=(T*1.4+i/3)%1;ctx.globalAlpha=1-p;heart(x-10+i*10,y-26-p*16,6,'#7dff9b');}ctx.globalAlpha=1;}
- if(phase!=='title')label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
+ if(phase!=='title'&&!A.tada)label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
 }
 // Eli tucked into a ball. His hair, face, sneakers and backpack go around it the way he's rolling
 // a big Eli on the title screen, drawn with the same code as the small one

@@ -228,8 +228,9 @@ function respawn(){
 function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
  if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
- if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;const M=MELEE[ch.melee];say('You found the '+M.name+'!',M.job);}
- if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;const R=RANGED[ch.ranged];P.ammo=R.max;say('You found the '+R.name+'!',R.job+'. Melee hits reload it.');}
+ if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
+ if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=RANGED[ch.ranged].max;tadaSoon(tadaWeapon('ranged',ch.ranged));}
+ saveGame();
 }
 
 /* ================================================================
@@ -424,5 +425,5 @@ function loop(now){
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
  updFx(dt);
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
- updButtons();draw();if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
+ updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }

@@ -29,8 +29,7 @@ async function getNewer(){
 if(/^\?v=/.test(location.search))try{history.replaceState(null,'',page());}catch(e){}
 // while playing it says so once, and only when nothing is after Eli. The dot on the pause button stays
 function tellNewer(){
- if(!newer||toldNewer||phase!=='play'||B.active||banner.t>0||noteAt)return;
- if(enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900))return;
+ if(!newer||toldNewer||!allQuiet())return;
  toldNewer=true;say('New version!',isTouch?'Tap pause to get it':'Press M to get it');
 }
 checkVersion();setInterval(checkVersion,CHECK_EVERY*1000);setInterval(tellNewer,1000);

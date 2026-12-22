@@ -35,7 +35,7 @@ function wantsSweep(e){
 const sweeping=e=>e.move==='sweep'&&(e.state==='wind'||e.state==='sweep');
 function startSweep(e,m){e.thought=false;e.move=e.lastMove='sweep';e.state='wind';e.t=e.t0=windUp(e,MOVES.sweep.wind);e.dir={x:m.ux,y:m.uy};e.side=Math.random()<.5?1:-1;e.hitP=false;}
 function updSweep(e,m,dt){
- const W=MOVES.sweep;
+ const W=e.sweep||MOVES.sweep;
  if(e.state==='wind'){
   if(e.t>W.lock){faceEli(e,m,W.turn*dt);if(m.d>62){e.x+=m.ux*W.step*dt;e.y+=m.uy*W.step*dt;}}
   if(e.t<=0){e.state='sweep';e.t=W.time;dust(e.x,e.y+10,5);}
@@ -43,17 +43,20 @@ function updSweep(e,m,dt){
  }
  // the arms go around. They can only hit Eli at the moment they pass him
  const k=clamp(1-e.t/W.time,0,1),off=turn(Math.atan2(e.dir.y,e.dir.x),Math.atan2(m.uy,m.ux))*e.side;
- if(!e.hitP&&off<=-W.wide+2*W.wide*k){e.hitP=true;if(Math.abs(off)<=W.wide&&m.d<W.reach+P.r*.5)hurtEli(e.dmg*W.power,e);}
+ if(!e.hitP&&off<=-W.wide+2*W.wide*k){e.hitP=true;if(Math.abs(off)<=W.wide&&m.d<sweepReach(e)+P.r*.5)hurtEli(e.dmg*W.power,e);}
  if(e.t<=0){e.state='rec';e.t=W.rest;e.move='';e.sqv=(e.sqv||0)+8;}
 }
+const sweepReach=e=>e.brain?stanReach(e,'sweep'):MOVES.sweep.reach;
 // which way the arms point during a sweep
 function sweepAngle(e){
- const a=Math.atan2(e.dir.y,e.dir.x),W=MOVES.sweep;
+ if(e.state==='spin')return e.spinA;
+ const a=Math.atan2(e.dir.y,e.dir.x),W=e.sweep||MOVES.sweep;
  return a+e.side*(e.state==='sweep'?-W.wide+2*W.wide*clamp(1-e.t/W.time,0,1):-W.wide*Math.min(1,(e.t0-e.t)/.3));
 }
 function drawSweepFloor(e){
+ if(e.brain&&drawStanFloor(e))return;
  if(!sweeping(e))return;
- const W=MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=W.reach;
+ const W=e.sweep||MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=sweepReach(e);
  const slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-W.wide,a+W.wide);ctx.closePath();};
  slice(R);ctx.fillStyle=`rgba(255,60,80,${.1+p*.1})`;ctx.fill();
  if(e.state==='wind'){slice(R*p);ctx.fillStyle='rgba(255,60,80,.22)';ctx.fill();}

@@ -83,10 +83,11 @@ function animate(dt){
  for(const e of enemies){
   if(e.dead||Math.abs(e.x-P.x)>1100||Math.abs(e.y-P.y)>900)continue;
   if(e.sq===undefined)Object.assign(e,{sq:0,sqv:0,tilt:0,hitT:0,atkT:0,wk:e.wob,px:e.x,py:e.y,mv:0,up:0});
+  if(e.brain)poseStan(e);
   spring(e,dt);e.hitT=Math.max(0,e.hitT-dt);e.atkT=Math.max(0,e.atkT-dt);e.tilt=toward(e.tilt,0,9,dt);
   const m=Math.min(40,Math.hypot(e.x-e.px,e.y-e.py));e.px=e.x;e.py=e.y;e.mv=toward(e.mv,Math.min(1,m/dt/45),8,dt);
   e.wk+=e.type==='crit'?dt*(4+6*e.mv):m*.11+dt*.5;
-  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
+  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'&&e.move!=='flop'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
  }
  if(B.sq===undefined)Object.assign(B,{sq:0,sqv:0,tilt:0,hitT:0,slamT:0,up:0,wk:0,px:B.x,py:B.y});
  spring(B,dt);B.tilt=toward(B.tilt,0,9,dt);B.hitT=Math.max(0,B.hitT-dt);B.slamT=Math.max(0,B.slamT-dt);
@@ -103,7 +104,7 @@ function drawMoving(e){
  if(e.sq===undefined){drawEnemy(e);return;}
  const fy=e.y+e.r*.8,jx=stop>0&&e.hitT>.1?(Math.random()-.5)*5:0,s=clamp(e.sq,-.3,.35);
  const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:1;   // the tough ones with names are drawn bigger
- ctx.save();ctx.translate(e.x+jx,fy);ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
+ ctx.save();ctx.translate(e.x+jx,fy-(e.lift||0));ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
 }
 function drawFall(f){
  const e=f.e,p=f.t/f.dur,up=Math.sin(p*Math.PI)*34;

@@ -1004,7 +1004,8 @@ function hit(e,dmg,kb,crack,fromBullet){
   e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
- e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;
+ if(e.brain)dmg=stanHit(e,dmg,fromBullet);
+ e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)stanHurt(e);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
  let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
@@ -1025,6 +1026,7 @@ function beat(e,dx,dy,kb){
 function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
+  if(from&&from.brain)stanDodged();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0)return;
@@ -1077,10 +1079,11 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.state==='idle'||e.state==='home'){
-   if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
-   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;}}
+   if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
+   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
+  else if(e.brain)updStan(e,{d,ux,uy,step,S,home,dt},dt);   // the boss of Old Town: stan.js
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
    else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
@@ -1104,7 +1107,6 @@ function updMonsters(dt){
      lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
-     if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.5;}else e.again=false;   // Slowpoke Stan swings twice
     }
    }
   }
@@ -1114,7 +1116,7 @@ function updMonsters(dt){
    if(e.t<=0){e.state='rec';e.t=1;e.cd=1.4;e.sqv+=10;dust(e.x,e.y+8,4);}
   }
   else if(e.state==='rec'){if(e.t<=0)e.state='chase';}
-  collide(e);
+  if(!e.inAir)collide(e);
  }
  // monsters don't stack on top of each other
  const act2=enemies.filter(e=>!e.dead&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
@@ -1328,10 +1330,11 @@ function animate(dt){
  for(const e of enemies){
   if(e.dead||Math.abs(e.x-P.x)>1100||Math.abs(e.y-P.y)>900)continue;
   if(e.sq===undefined)Object.assign(e,{sq:0,sqv:0,tilt:0,hitT:0,atkT:0,wk:e.wob,px:e.x,py:e.y,mv:0,up:0});
+  if(e.brain)poseStan(e);
   spring(e,dt);e.hitT=Math.max(0,e.hitT-dt);e.atkT=Math.max(0,e.atkT-dt);e.tilt=toward(e.tilt,0,9,dt);
   const m=Math.min(40,Math.hypot(e.x-e.px,e.y-e.py));e.px=e.x;e.py=e.y;e.mv=toward(e.mv,Math.min(1,m/dt/45),8,dt);
   e.wk+=e.type==='crit'?dt*(4+6*e.mv):m*.11+dt*.5;
-  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
+  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'&&e.move!=='flop'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
  }
  if(B.sq===undefined)Object.assign(B,{sq:0,sqv:0,tilt:0,hitT:0,slamT:0,up:0,wk:0,px:B.x,py:B.y});
  spring(B,dt);B.tilt=toward(B.tilt,0,9,dt);B.hitT=Math.max(0,B.hitT-dt);B.slamT=Math.max(0,B.slamT-dt);
@@ -1348,7 +1351,7 @@ function drawMoving(e){
  if(e.sq===undefined){drawEnemy(e);return;}
  const fy=e.y+e.r*.8,jx=stop>0&&e.hitT>.1?(Math.random()-.5)*5:0,s=clamp(e.sq,-.3,.35);
  const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:1;   // the tough ones with names are drawn bigger
- ctx.save();ctx.translate(e.x+jx,fy);ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
+ ctx.save();ctx.translate(e.x+jx,fy-(e.lift||0));ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
 }
 function drawFall(f){
  const e=f.e,p=f.t/f.dur,up=Math.sin(p*Math.PI)*34;
@@ -1531,7 +1534,7 @@ function updKit(dt){
  thinkT-=dt;kitT-=dt;if(kitT>0)return;kitT=.12;
  been(P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town');
  let best=null,bd=1e9;
- for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=best;
+ for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=bossFight()?null:best;   // no signs to read in the middle of a boss fight
  for(const s of KIT.sights)if(!SAVE.sights[s.id]&&Math.hypot(P.x-s.x,P.y-s.y)<s.r){SAVE.sights[s.id]=1;say(s.name,s.line);poof(P.x,P.y-20,GOLD,10);saveGame();break;}
  if(thinkT<=0)for(const t of KIT.thinks)if(!SAVE.flags[t.id]&&Math.hypot(P.x-t.x,P.y-t.y)<t.r){SAVE.flags[t.id]=1;float(P.x,P.y-48,t.line,'#fff',3.2);thinkT=5;break;}
 }
@@ -1919,7 +1922,7 @@ function wantsSweep(e){
 const sweeping=e=>e.move==='sweep'&&(e.state==='wind'||e.state==='sweep');
 function startSweep(e,m){e.thought=false;e.move=e.lastMove='sweep';e.state='wind';e.t=e.t0=windUp(e,MOVES.sweep.wind);e.dir={x:m.ux,y:m.uy};e.side=Math.random()<.5?1:-1;e.hitP=false;}
 function updSweep(e,m,dt){
- const W=MOVES.sweep;
+ const W=e.sweep||MOVES.sweep;
  if(e.state==='wind'){
   if(e.t>W.lock){faceEli(e,m,W.turn*dt);if(m.d>62){e.x+=m.ux*W.step*dt;e.y+=m.uy*W.step*dt;}}
   if(e.t<=0){e.state='sweep';e.t=W.time;dust(e.x,e.y+10,5);}
@@ -1927,17 +1930,20 @@ function updSweep(e,m,dt){
  }
  // the arms go around. They can only hit Eli at the moment they pass him
  const k=clamp(1-e.t/W.time,0,1),off=turn(Math.atan2(e.dir.y,e.dir.x),Math.atan2(m.uy,m.ux))*e.side;
- if(!e.hitP&&off<=-W.wide+2*W.wide*k){e.hitP=true;if(Math.abs(off)<=W.wide&&m.d<W.reach+P.r*.5)hurtEli(e.dmg*W.power,e);}
+ if(!e.hitP&&off<=-W.wide+2*W.wide*k){e.hitP=true;if(Math.abs(off)<=W.wide&&m.d<sweepReach(e)+P.r*.5)hurtEli(e.dmg*W.power,e);}
  if(e.t<=0){e.state='rec';e.t=W.rest;e.move='';e.sqv=(e.sqv||0)+8;}
 }
+const sweepReach=e=>e.brain?stanReach(e,'sweep'):MOVES.sweep.reach;
 // which way the arms point during a sweep
 function sweepAngle(e){
- const a=Math.atan2(e.dir.y,e.dir.x),W=MOVES.sweep;
+ if(e.state==='spin')return e.spinA;
+ const a=Math.atan2(e.dir.y,e.dir.x),W=e.sweep||MOVES.sweep;
  return a+e.side*(e.state==='sweep'?-W.wide+2*W.wide*clamp(1-e.t/W.time,0,1):-W.wide*Math.min(1,(e.t0-e.t)/.3));
 }
 function drawSweepFloor(e){
+ if(e.brain&&drawStanFloor(e))return;
  if(!sweeping(e))return;
- const W=MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=W.reach;
+ const W=e.sweep||MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=sweepReach(e);
  const slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-W.wide,a+W.wide);ctx.closePath();};
  slice(R);ctx.fillStyle=`rgba(255,60,80,${.1+p*.1})`;ctx.fill();
  if(e.state==='wind'){slice(R*p);ctx.fillStyle='rgba(255,60,80,.22)';ctx.fill();}
@@ -1998,7 +2004,7 @@ const BADGES={
 };
 const BADGE_SLOTS=2;
 const CHAMPS=[
- {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2790,y:1850,hp:4,  dmg:1.1,size:1.5},   // swings twice in a row
+ {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2360,y:-610,hp:3.5,dmg:1,  size:1.5},   // pops into five
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:2960,y:4260,hp:3.5,dmg:1.1,size:1.4},   // turns around and charges again
 ];
@@ -2008,17 +2014,18 @@ const wears=id=>P.badges.on.includes(id);
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
- e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};return e;
+ e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(c.id==='stan')makeStan(e);return e;
 }
-const champsLeft=()=>CHAMPS.filter(c=>!P.badges.own.includes(c.badge));
-// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten
+const champsLeft=()=>CHAMPS.filter(c=>c.id==='stan'?!stanBeaten():!P.badges.own.includes(c.badge));   // Stan got new moves, so he comes back once in older saved games
+// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number)
 function giveRoom(list){
  const gone=new Set();
- for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(2).forEach(q=>gone.add(q[1]));
+ for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(c.room??2).forEach(q=>gone.add(q[1]));
  return list.filter(e=>!gone.has(e));
 }
 function winBadge(c){
- const b=BADGES[c.badge];if(P.badges.own.includes(c.badge))return;
+ const b=BADGES[c.badge];if(c.id==='stan')SAVE.flags.stanBeaten=1;
+ if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
  say('You won the '+b.name+' badge!',b.good);banner.t=5;for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
@@ -2043,6 +2050,7 @@ const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&
 const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
+ if(e.brain){e.bal+=12;return false;}   // you can't just stop a boss, but it rattles him
  e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
 }
 function bigStopGlord(){
@@ -2084,9 +2092,209 @@ function drawBadge(g,id,x,y,r){
  g.restore();
 }
 function drawChampName(e){
+ if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
 }
+
+/* ================================================================
+   SLOWPOKE STAN, the boss of Old Town
+   A fight to learn: lose, notice what he did, go straight back in.
+     ONE-TWO      Two quick slams. Don't relax after the first one.
+     THE SLOW ONE He yawns with his arms up and WAITS. Roll too early and it lands on you.
+     SWEEP        Both arms go around. Roll through him, not sideways.
+     BELLY FLOP   If Eli is far away, Stan jumps on him. Then he lies there: free hits!
+     SIGN SPIN    Only in the second half. Run, then hit him while he's dizzy.
+   BALANCE: the white bar under his health. Hits fill it, heavy hits fill it faster, and the first hit
+   after rolling through an attack fills it a lot. Full bar: he drops to a knee, and the next hit is huge.
+   At half health he hops over to the stop sign, rips it out of the ground and fights with that.
+   Red on the ground is exactly where he hits. Change the numbers and see what happens!
+   ================================================================ */
+const STAN={
+ see:300, speed:64, wakeSpeed:98,           // how close Eli has to be, how fast he walks, and how fast in the second half
+ think:[.55,1], wakeThink:[.25,.6],         // seconds between attacks: shortest, longest
+ slam:{reach:122,wide:.85,wind:.62,next:.5,rest:1.05,power:1},           // next = seconds until the slam after it
+ slow:{reach:132,wide:1.05,wind:1.4,rest:1.5,power:1.35},
+ sweep:{reach:142,wide:1.8,wind:.95,time:.32,power:1.15,turn:1.7,step:120,lock:.22,rest:1.35,back:.6},   // back = in the second half his arms come back the other way after this long
+ flop:{from:185,wind:.55,air:.75,size:88,rest:1.7,power:1.25,wait:4},    // wait = seconds before he may flop again
+ spin:{reach:138,wind:.9,time:2,speed:128,rest:2.1,power:.8,wait:7},
+ signReach:1.18,                            // the stop sign makes his slams and sweeps reach this much farther
+ lock:.2, turn:3.2, step:210,               // he stops turning this long before a slam. Until then he turns this fast, and steps in this fast
+ balance:120, quick:.6, heavy:.9, brave:24, shot:2,   // a hit fills the balance bar by its stamina cost times quick or heavy. brave = extra after rolling through an attack
+ braveTime:1.6, calm:2.5, calmDown:9,       // how long that bonus waits. After calm seconds without a hit the bar drains
+ kneel:3.4, huge:2.5,                       // seconds on his knee, and how much harder the next hit is
+};
+const SIGNPOST={x:2812,y:2012};             // where the stop sign stands before he takes it
+CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
+
+const stanBeaten=()=>!!SAVE.flags.stanBeaten;
+const bossFight=()=>enemies.some(e=>e.brain&&!e.dead&&e.state!=='idle'&&e.state!=='home');
+const theStan=()=>enemies.find(e=>e.brain&&!e.dead);
+function makeStan(e){Object.assign(e,{brain:true,sweep:STAN.sweep,bal:0,balT:-9,flopT:0,spinT:0,last:'',lift:0});e.stats.see=STAN.see;}
+
+/* ---------- getting hit ---------- */
+// Eli rolled through one of his attacks: the next hit rattles him
+function stanDodged(){P.brave=T+STAN.braveTime;}
+function stanHit(e,dmg,fromBullet){
+ const S=P.swing;
+ if(e.state==='kneel'){
+  if(fromBullet)return dmg;
+  e.state='rec';e.t=1.2;e.cd=.4;e.bal=0;e.tilt=0;P.brave=0;shake=14;stop=Math.max(stop,.16);kick(P.face.x,P.face.y,12);crack(e.x,e.y+12,70);dust(e.x,e.y+10,14,160);
+  float(e.x,e.y-e.r-60,'CRUNCH!','#fff',1.3);return dmg*STAN.huge;
+ }
+ if(e.state==='change'||e.inAir)return dmg;
+ let n=fromBullet||!S?STAN.shot:S.cost*(S.heavy?STAN.heavy:STAN.quick);
+ if(!fromBullet&&P.brave>T){P.brave=0;n+=STAN.brave;e.sqv=(e.sqv||0)+10;parts.push({x:e.x,y:e.y,vx:0,vy:0,t:.3,col:'#fff',r:20,ring:true});}
+ e.bal+=n;e.balT=T;
+ if(e.bal>=STAN.balance){
+  e.bal=STAN.balance;e.state='kneel';e.t=STAN.kneel;e.move='';e.again=0;shake=Math.max(shake,9);slow=Math.max(slow,.35);dust(e.x,e.y+16,12,120);
+ }
+ return dmg;
+}
+// called after his health went down
+function stanHurt(e){
+ if(e.half||e.hp>e.maxHp/2)return;
+ e.hp=e.maxHp/2;e.half=true;e.bal=0;e.move='';e.again=0;e.state='change';jump(e,SIGNPOST.x,SIGNPOST.y-24,.8);say('Stan is wide awake!');
+}
+
+/* ---------- what he does ---------- */
+function jump(e,x,y,air){e.inAir=true;e.t=e.air=air;e.x0=e.x;e.y0=e.y;e.tx=x;e.ty=y;e.vx=e.vy=0;e.sqv=(e.sqv||0)-9;dust(e.x,e.y+14,8,90);}
+// moves him along the jump. True when he lands
+function flying(e){
+ const k=clamp(1-e.t/e.air,0,1);e.x=e.x0+(e.tx-e.x0)*k;e.y=e.y0+(e.ty-e.y0)*k;e.lift=Math.sin(k*Math.PI)*95;
+ if(k<1)return false;e.inAir=false;e.lift=0;e.sqv=(e.sqv||0)+16;shake=Math.max(shake,10);crack(e.x,e.y+12,STAN.flop.size*.8);dust(e.x,e.y+12,14,150);return true;
+}
+function stanPick(e,m){
+ const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
+ if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a hedge won't help
+ if(!see||m.d>STAN.slam.reach+20)return'';
+ const can=['slam','slow','sweep'];if(e.sign&&e.spinT<=0)can.push('spin','spin');
+ const list=can.filter(k=>k!==e.last);return list[Math.floor(Math.random()*list.length)];   // never the same one twice in a row
+}
+function stanStart(e,m,k){
+ e.last=k;e.again=0;e.back=false;e.hitP=false;e.dir={x:m.ux,y:m.uy};
+ if(k==='sweep'){startSweep(e,m);e.t=e.t0=STAN.sweep.wind;return;}
+ e.move=k;e.state='wind';e.t=e.t0=STAN[k].wind;
+ if(k==='slow')float(e.x,e.y-e.r-62,'yaaawn...','#fff',1.1);
+ if(k==='flop'){e.flopT=STAN.flop.wait;e.tx=P.x;e.ty=P.y;}
+ if(k==='spin')e.spinT=STAN.spin.wait;
+}
+const stanReach=(e,k)=>STAN[k].reach*(e.sign&&k!=='spin'?STAN.signReach:1);
+// is Eli inside the red slice in front of him?
+function inSlice(e,m,k){return m.d<stanReach(e,k)+P.r*.4&&(m.d<e.r+P.r||Math.abs(turn(Math.atan2(e.dir.y,e.dir.x),Math.atan2(m.uy,m.ux)))<STAN[k].wide+.08);}
+function stanRest(e,secs){e.state='rec';e.move='';e.t=secs;const c=e.half?STAN.wakeThink:STAN.think;e.cd=secs+c[0]+Math.random()*(c[1]-c[0]);}
+function updStan(e,m,dt){
+ e.alert=6;e.flopT-=dt;e.spinT-=dt;
+ if(T-e.balT>STAN.calm&&e.state!=='kneel')e.bal=Math.max(0,e.bal-STAN.calmDown*dt);
+ if(e.state==='chase'){
+  if(phase!=='play'||m.d>720||m.home>850){e.state='home';return;}
+  if(e.cd<=0){const k=stanPick(e,m);if(k){stanStart(e,m,k);return;}}
+  if(m.d>62)m.step(m.ux,m.uy,(e.half?STAN.wakeSpeed:STAN.speed)/m.S.spd);
+ }
+ else if(e.state==='wind'){
+  if(e.move==='sweep'){updSweep(e,m,dt);return;}
+  if(e.move==='flop'){
+   e.tx=toward(e.tx,P.x+P.vx*.25,10,dt);e.ty=toward(e.ty,P.y+P.vy*.25,10,dt);faceEli(e,m,9*dt);
+   if(e.t<=0){e.state='flop';jump(e,e.tx,e.ty,STAN.flop.air);}return;
+  }
+  if(e.move==='spin'){if(e.t<=0){e.state='spin';e.t=STAN.spin.time;e.tick=0;}return;}
+  // the slams: turn and step toward Eli, then hold still for the last bit
+  if(e.t>STAN.lock){faceEli(e,m,STAN.turn*dt);if(m.d>74&&(e.t<.55||e.move==='slow')){const s=STAN.step*(e.move==='slow'?.45:1)*dt;e.x+=m.ux*s;e.y+=m.uy*s;}}
+  if(e.t<=0)stanSlam(e,m);
+ }
+ else if(e.state==='sweep'){
+  updSweep(e,m,dt);
+  if(e.state==='rec'){
+   if(e.half&&!e.back){e.back=true;const s=-e.side;startSweep(e,m);e.side=s;e.t=e.t0=STAN.sweep.back;}
+   else stanRest(e,STAN.sweep.rest);
+  }
+ }
+ else if(e.state==='flop'){
+  if(flying(e)){if(Math.hypot(P.x-e.x,P.y-e.y)<STAN.flop.size+P.r*.4)hurtEli(e.dmg*STAN.flop.power,e);stanRest(e,STAN.flop.rest);e.lying=e.dir.x<0?-1:1;}
+ }
+ else if(e.state==='spin'){
+  e.spinA=(e.spinA||0)+dt*13;e.tick-=dt;if(m.d>20){e.x+=m.ux*STAN.spin.speed*dt;e.y+=m.uy*STAN.spin.speed*dt;}
+  if(Math.random()<dt*30)dust(e.x+(Math.random()-.5)*60,e.y+18,1);
+  if(e.tick<=0&&m.d<STAN.spin.reach+P.r*.4){e.tick=TUNE.hurtTime;hurtEli(e.dmg*STAN.spin.power,e);}
+  if(e.t<=0){stanRest(e,STAN.spin.rest);e.dizzy=true;}
+ }
+ else if(e.state==='kneel'){if(e.t<=0){e.bal=0;stanRest(e,.5);}}
+ else if(e.state==='change'){
+  if(e.inAir){if(flying(e)){e.t=1.5;if(Math.hypot(P.x-e.x,P.y-e.y)<80)push(m.ux,m.uy,70);}}
+  else if(!e.sign&&e.t<.8){e.sign=true;shake=12;poof(SIGNPOST.x,SIGNPOST.y,'#c9cdd6',14);dust(SIGNPOST.x,SIGNPOST.y,14,140);float(e.x,e.y-e.r-62,'GRRRAAAH!','#ff8a3d',1.2);}
+  else if(e.t<=0){e.state='chase';e.cd=.4;e.last='';}
+ }
+ else if(e.state==='rec'){
+  if(e.lying&&e.t<.45)e.lying=0;
+  if(e.t<=0){e.state='chase';e.dizzy=false;}
+ }
+}
+function stanSlam(e,m){
+ const k=e.move;e.atkT=.4;e.sqv=(e.sqv||0)+9;
+ const r=stanReach(e,k)*.62,x=e.x+e.dir.x*r,y=e.y+e.dir.y*r;crack(x,y,k==='slow'?62:40);dust(x,y,k==='slow'?14:8,120);shake=Math.max(shake,k==='slow'?11:6);
+ if(inSlice(e,m,k))hurtEli(e.dmg*STAN[k].power,e);
+ // one-two. In the second half there is a third one, and it's the slow one
+ e.again++;
+ if(k==='slam'&&e.again<2){e.t=e.t0=STAN.slam.next;return;}
+ if(k==='slam'&&e.half){e.move='slow';e.t=e.t0=STAN.slow.wind*.75;return;}
+ stanRest(e,STAN[k].rest);
+}
+
+/* ---------- how it looks ---------- */
+const hitRed=a=>`rgba(255,60,80,${a})`;
+// the slow one's red grows, stops, and then snaps shut
+const stanFill=e=>e.move==='slow'?(e.t>.22?Math.min(.5,(e.t0-e.t)*1.6):1-e.t/.22*.5):clamp(1-e.t/e.t0,0,1);
+function drawStanFloor(e){ // true if he drew his own
+ if(e.move==='sweep')return false;
+ const ring=(x,y,R,p)=>{ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle=hitRed(.13);ctx.fill();ctx.strokeStyle=hitRed(.85);ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*70;ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,R*clamp(p,0,1),0,6.283);ctx.fillStyle=hitRed(.22);ctx.fill();};
+ if(e.move==='flop'&&(e.state==='wind'||e.state==='flop'))ring(e.tx,e.ty,STAN.flop.size,e.state==='flop'?1-e.t/e.air:0);
+ else if(e.move==='spin'&&(e.state==='wind'||e.state==='spin'))ring(e.x,e.y,STAN.spin.reach,e.state==='spin'?1:1-e.t/e.t0);
+ else if(e.state==='wind'){
+  const a=Math.atan2(e.dir.y,e.dir.x),R=stanReach(e,e.move),w=STAN[e.move].wide,slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-w,a+w);ctx.closePath();};
+  slice(R);ctx.fillStyle=hitRed(.14);ctx.fill();ctx.strokeStyle=hitRed(.85);ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.stroke();ctx.setLineDash([]);slice(R*stanFill(e));ctx.fillStyle=hitRed(.24);ctx.fill();
+ }
+ if(e.inAir)oval(e.x,e.y+16,30,11,'rgba(10,0,25,.35)');
+ return true;
+}
+// how he leans, before he gets drawn
+function poseStan(e){
+ const wob=Math.sin(T*2.2)*.03;let to=0,rate=.2;
+ if(e.lying)to=e.lying*1.35;
+ else if(e.state==='kneel')to=.2+wob;
+ else if(e.dizzy)to=Math.sin(T*6)*.16;
+ else if(e.state==='wind'&&e.move==='slow')to=-Math.sign(e.dir.x||1)*.2+Math.sin(T*3)*.04;
+ else if(e.state==='wind'&&e.move==='flop')e.sq=.24;
+ else if(e.inAir)to=(e.tx>e.x0?1:-1)*(e.state==='flop'?1.3*clamp(1.4-e.t/e.air*1.6,0,1):0);
+ else return;
+ e.tilt+=(to-e.tilt)*rate;if(e.state==='kneel')e.sq=Math.max(e.sq,.16);
+}
+// the stop sign. (x,y) is his hand, a is where the pole points
+function drawStopSign(g,x,y,a,s){
+ g.save();g.translate(x,y);g.rotate(a+1.571);g.scale(s,s);g.lineCap='round';
+ for(const[w,c]of[[8,OUT],[4.4,'#c9cdd6']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(0,12);g.lineTo(0,-34);g.stroke();}
+ g.beginPath();for(let i=0;i<8;i++){const q=.3927+i*.7854;g.lineTo(Math.cos(q)*17,-42+Math.sin(q)*17);}g.closePath();gInk(g,'#e83a4a',2.6);
+ g.beginPath();for(let i=0;i<8;i++){const q=.3927+i*.7854;g.lineTo(Math.cos(q)*14,-42+Math.sin(q)*14);}g.closePath();g.lineWidth=1.4;g.strokeStyle='#fff';g.stroke();gText(g,'STOP',0,-38.5,9.5,'#fff','900 ');
+ g.restore();
+}
+// which way he holds it: over his shoulder, up in the air, down on the ground, or out to the side
+function signAngle(e,lx,ly,up,down,out){
+ if(out!==null)return out;
+ const rest=-1.571-(lx<0?-1:1)*.5,d=Math.atan2(ly,lx);
+ const high=-1.571-(lx<0?-1:1)*.35*up;return down>.05?high+turn(high,d)*down:rest+(high-rest)*up;
+}
+function drawStanBars(e){
+ const y=e.y-e.r-58-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
+ rr(ctx,e.x-w/2-3,y-3,w+6,19,6);ctx.fillStyle=OUT;ctx.fill();
+ rr(ctx,e.x-w/2,y,Math.max(3,w*Math.max(0,e.hp)/e.maxHp),7,3);ctx.fillStyle=e.half?'#ff3b6b':'#ff5a78';ctx.fill();
+ const k=e.state==='kneel'?1:e.bal/STAN.balance;if(k>.02){rr(ctx,e.x-w/2,y+9,w*k,4,2);ctx.fillStyle=e.state==='kneel'&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();}
+ if(e.state==='kneel'||e.dizzy)dizzyStars(e.x,e.y-e.r-38,30,4);
+}
+// the sign on its corner. He takes it with him, and leaves it lying there once he's beaten
+live({x:SIGNPOST.x,y:SIGNPOST.y-30,w:170,h:150,sortY:SIGNPOST.y,draw(g){
+ const{x,y}=SIGNPOST,s=theStan();if(s&&s.sign)return;
+ if(stanBeaten()){drawStopSign(g,x-20,y+4,.12,1.3);return;}
+ oval(x,y,14,5,'rgba(10,0,25,.3)');drawStopSign(g,x,y-16,-1.571,1.45);
+}});
 
 /* ================================================================
    REGION 1: OLD TOWN
@@ -5750,7 +5958,7 @@ pack(2050,495,'sham sham crit');
 pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
 pack(2610,1470,'jelly');                       // the first Wobbler
 pack(2150,1945,'sham mow sham');
-pack(2795,1200,'sham sham sham crit');
+pack(2795,990,'sham sham sham crit');         // far enough from Playground Camp to let Eli rest
 pack(3400,495,'crit crit crit sham');
 pack(3830,1200,'jelly crit crit');             // holding Elm Bridge
 pack(3760,1800,'jelly sham sham');
@@ -6004,7 +6212,7 @@ function draw(){
 }
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
- if(!e.gone){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
+ if(!e.gone&&!e.inAir){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
  const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.type==='sham'||e.type==='armor')drawShambler(e,C,lx,ly);
  else if(e.type==='crit')drawCritter(e,C,lx,ly);
@@ -6021,7 +6229,7 @@ function drawEnemy(e){
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
- if(e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
+ if(!e.brain&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
@@ -6192,7 +6400,7 @@ requestAnimationFrame(loop);
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='5f86534c82',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='52287830e1',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -6494,8 +6702,8 @@ function hidesFace(ax,ay,mx,my,bx,by,w,fx,fy,rx,ry){
 }
 const SHIRTS=[['#6b5a9a','#544680','#8573b8'],['#3f7f8c','#2f616c','#5fa3ae'],['#a8663f','#824c2d','#c98a5f']];   // so a group isn't all twins
 function drawShambler(e,C,lx,ly){
- const sw=sweeping(e),swA=sw?sweepAngle(e):0;if(sw){lx=e.dir.x;ly=e.dir.y;}
- const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
+ const sw=sweeping(e)||e.state==='spin',swA=sw?sweepAngle(e):0;if(e.state==='spin'){lx=Math.cos(swA);ly=Math.sin(swA);}else if(sw||e.brain&&e.state==='wind'){lx=e.dir.x;ly=e.dir.y;}
+ const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec'||e.state==='kneel',seed=Math.floor(wob*7);
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
@@ -6518,7 +6726,7 @@ function drawShambler(e,C,lx,ly){
   const arc=atk>0?4*up*(1-up):0;
   hx+=(ux-hx)*up+arc*lx*26;hy+=(uy-hy)*up-arc*12;hx+=(dx-hx)*down;hy+=(dy-hy)*down;
   if(sw){ // both long arms out to one side, then all the way around
-   const L2=(e.state==='sweep'?92:44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
+   const L2=(e.state==='sweep'||e.state==='spin'?(e.sign?52:92):44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
   const mx=(sx+hx)/2+px*7*(1-down*.5),my=(sy+hy)/2+5*(1-up)+near*3;
   arms.push({sx,sy,mx,my,hx,hy,back:!front||(ly<0&&far>0)||hidesFace(sx,sy,mx,my,hx,hy,5,ex,ey+1,12,11)||hidesFace(hx,hy,hx,hy,hx,hy,8,ex,ey+1,12,11)});
  }
@@ -6558,6 +6766,7 @@ function drawShambler(e,C,lx,ly){
   ctx.fillStyle='#fffbe0';ctx.fillRect(ex-3.4,my-open+.6,2.6,Math.min(3,open));if(open>1.8)ctx.fillRect(ex+1.4,my+open-2.8,2.2,2.2);
  }
  for(const a of arms)if(!a.back)arm(a);
+ if(e.sign){const a=arms[1];drawStopSign(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,sw?swA:null),1);}   // Stan's stop sign
  // the streak of the slam, out past the body
  if(swipe>0){const a0=Math.atan2(ly,lx),R=43,n=10;ctx.fillStyle=`rgba(255,244,214,${swipe*.8})`;ctx.beginPath();
   for(let i=0;i<=n;i++){const a=a0-.95+1.9*i/n;ctx.lineTo(lx*4+Math.cos(a)*R,ly*4+Math.sin(a)*R*.85);}for(let i=n;i>=0;i--){const a=a0-.95+1.9*i/n,q=R-13*Math.sin(i/n*Math.PI)*swipe;ctx.lineTo(lx*4+Math.cos(a)*q,ly*4+Math.sin(a)*q*.85);}ctx.closePath();ctx.fill();}

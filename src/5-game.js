@@ -175,7 +175,8 @@ function hit(e,dmg,kb,crack,fromBullet){
   e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
- e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;
+ if(e.brain)dmg=stanHit(e,dmg,fromBullet);
+ e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)stanHurt(e);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
  let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
@@ -196,6 +197,7 @@ function beat(e,dx,dy,kb){
 function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
+  if(from&&from.brain)stanDodged();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0)return;
@@ -248,10 +250,11 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.state==='idle'||e.state==='home'){
-   if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
-   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;}}
+   if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
+   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
+  else if(e.brain)updStan(e,{d,ux,uy,step,S,home,dt},dt);   // the boss of Old Town: stan.js
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
    else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
@@ -275,7 +278,6 @@ function updMonsters(dt){
      lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
-     if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.5;}else e.again=false;   // Slowpoke Stan swings twice
     }
    }
   }
@@ -285,7 +287,7 @@ function updMonsters(dt){
    if(e.t<=0){e.state='rec';e.t=1;e.cd=1.4;e.sqv+=10;dust(e.x,e.y+8,4);}
   }
   else if(e.state==='rec'){if(e.t<=0)e.state='chase';}
-  collide(e);
+  if(!e.inAir)collide(e);
  }
  // monsters don't stack on top of each other
  const act2=enemies.filter(e=>!e.dead&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);

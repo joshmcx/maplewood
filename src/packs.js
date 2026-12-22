@@ -32,7 +32,7 @@ pack(2050,495,'sham sham crit');
 pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
 pack(2610,1470,'jelly');                       // the first Wobbler
 pack(2150,1945,'sham mow sham');
-pack(2795,1200,'sham sham sham crit');
+pack(2795,990,'sham sham sham crit');         // far enough from Playground Camp to let Eli rest
 pack(3400,495,'crit crit crit sham');
 pack(3830,1200,'jelly crit crit');             // holding Elm Bridge
 pack(3760,1800,'jelly sham sham');

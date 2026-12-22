@@ -16,7 +16,7 @@ const BADGES={
 };
 const BADGE_SLOTS=2;
 const CHAMPS=[
- {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2790,y:1850,hp:4,  dmg:1.1,size:1.5},   // swings twice in a row
+ {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2360,y:-610,hp:3.5,dmg:1,  size:1.5},   // pops into five
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:2960,y:4260,hp:3.5,dmg:1.1,size:1.4},   // turns around and charges again
 ];
@@ -26,17 +26,18 @@ const wears=id=>P.badges.on.includes(id);
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
- e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};return e;
+ e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(c.id==='stan')makeStan(e);return e;
 }
-const champsLeft=()=>CHAMPS.filter(c=>!P.badges.own.includes(c.badge));
-// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten
+const champsLeft=()=>CHAMPS.filter(c=>c.id==='stan'?!stanBeaten():!P.badges.own.includes(c.badge));   // Stan got new moves, so he comes back once in older saved games
+// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number)
 function giveRoom(list){
  const gone=new Set();
- for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(2).forEach(q=>gone.add(q[1]));
+ for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(c.room??2).forEach(q=>gone.add(q[1]));
  return list.filter(e=>!gone.has(e));
 }
 function winBadge(c){
- const b=BADGES[c.badge];if(P.badges.own.includes(c.badge))return;
+ const b=BADGES[c.badge];if(c.id==='stan')SAVE.flags.stanBeaten=1;
+ if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
  say('You won the '+b.name+' badge!',b.good);banner.t=5;for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
@@ -61,6 +62,7 @@ const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&
 const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
+ if(e.brain){e.bal+=12;return false;}   // you can't just stop a boss, but it rattles him
  e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
 }
 function bigStopGlord(){
@@ -102,6 +104,7 @@ function drawBadge(g,id,x,y,r){
  g.restore();
 }
 function drawChampName(e){
+ if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
 }

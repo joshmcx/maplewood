@@ -268,8 +268,8 @@ function hidesFace(ax,ay,mx,my,bx,by,w,fx,fy,rx,ry){
 }
 const SHIRTS=[['#6b5a9a','#544680','#8573b8'],['#3f7f8c','#2f616c','#5fa3ae'],['#a8663f','#824c2d','#c98a5f']];   // so a group isn't all twins
 function drawShambler(e,C,lx,ly){
- const sw=sweeping(e),swA=sw?sweepAngle(e):0;if(sw){lx=e.dir.x;ly=e.dir.y;}
- const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
+ const sw=sweeping(e)||e.state==='spin',swA=sw?sweepAngle(e):0;if(e.state==='spin'){lx=Math.cos(swA);ly=Math.sin(swA);}else if(sw||e.brain&&e.state==='wind'){lx=e.dir.x;ly=e.dir.y;}
+ const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec'||e.state==='kneel',seed=Math.floor(wob*7);
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
@@ -292,7 +292,7 @@ function drawShambler(e,C,lx,ly){
   const arc=atk>0?4*up*(1-up):0;
   hx+=(ux-hx)*up+arc*lx*26;hy+=(uy-hy)*up-arc*12;hx+=(dx-hx)*down;hy+=(dy-hy)*down;
   if(sw){ // both long arms out to one side, then all the way around
-   const L2=(e.state==='sweep'?92:44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
+   const L2=(e.state==='sweep'||e.state==='spin'?(e.sign?52:92):44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
   const mx=(sx+hx)/2+px*7*(1-down*.5),my=(sy+hy)/2+5*(1-up)+near*3;
   arms.push({sx,sy,mx,my,hx,hy,back:!front||(ly<0&&far>0)||hidesFace(sx,sy,mx,my,hx,hy,5,ex,ey+1,12,11)||hidesFace(hx,hy,hx,hy,hx,hy,8,ex,ey+1,12,11)});
  }
@@ -332,6 +332,7 @@ function drawShambler(e,C,lx,ly){
   ctx.fillStyle='#fffbe0';ctx.fillRect(ex-3.4,my-open+.6,2.6,Math.min(3,open));if(open>1.8)ctx.fillRect(ex+1.4,my+open-2.8,2.2,2.2);
  }
  for(const a of arms)if(!a.back)arm(a);
+ if(e.sign){const a=arms[1];drawStopSign(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,sw?swA:null),1);}   // Stan's stop sign
  // the streak of the slam, out past the body
  if(swipe>0){const a0=Math.atan2(ly,lx),R=43,n=10;ctx.fillStyle=`rgba(255,244,214,${swipe*.8})`;ctx.beginPath();
   for(let i=0;i<=n;i++){const a=a0-.95+1.9*i/n;ctx.lineTo(lx*4+Math.cos(a)*R,ly*4+Math.sin(a)*R*.85);}for(let i=n;i>=0;i--){const a=a0-.95+1.9*i/n,q=R-13*Math.sin(i/n*Math.PI)*swipe;ctx.lineTo(lx*4+Math.cos(a)*q,ly*4+Math.sin(a)*q*.85);}ctx.closePath();ctx.fill();}

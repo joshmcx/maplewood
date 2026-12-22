@@ -149,7 +149,7 @@ function updKit(dt){
  thinkT-=dt;kitT-=dt;if(kitT>0)return;kitT=.12;
  been(P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town');
  let best=null,bd=1e9;
- for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=best;
+ for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=bossFight()?null:best;   // no signs to read in the middle of a boss fight
  for(const s of KIT.sights)if(!SAVE.sights[s.id]&&Math.hypot(P.x-s.x,P.y-s.y)<s.r){SAVE.sights[s.id]=1;say(s.name,s.line);poof(P.x,P.y-20,GOLD,10);saveGame();break;}
  if(thinkT<=0)for(const t of KIT.thinks)if(!SAVE.flags[t.id]&&Math.hypot(P.x-t.x,P.y-t.y)<t.r){SAVE.flags[t.id]=1;float(P.x,P.y-48,t.line,'#fff',3.2);thinkT=5;break;}
 }

@@ -104,6 +104,8 @@ function drawBadge(g,id,x,y,r){
  g.restore();
 }
 function drawChampName(e){
+ // see-through when Eli is standing behind it, so he never gets lost in a fight
+ if(P.y<e.y-e.r*.4&&P.y>e.y-e.r-95&&Math.abs(P.x-e.x)<85&&!e.faint){e.faint=true;ctx.save();ctx.globalAlpha=.3;drawChampName(e);ctx.restore();e.faint=false;return;}
  if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();

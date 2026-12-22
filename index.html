@@ -2092,6 +2092,8 @@ function drawBadge(g,id,x,y,r){
  g.restore();
 }
 function drawChampName(e){
+ // see-through when Eli is standing behind it, so he never gets lost in a fight
+ if(P.y<e.y-e.r*.4&&P.y>e.y-e.r-95&&Math.abs(P.x-e.x)<85&&!e.faint){e.faint=true;ctx.save();ctx.globalAlpha=.3;drawChampName(e);ctx.restore();e.faint=false;return;}
  if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
@@ -2210,7 +2212,7 @@ function updStan(e,m,dt){
   }
  }
  else if(e.state==='flop'){
-  if(flying(e)){if(Math.hypot(P.x-e.x,P.y-e.y)<STAN.flop.size+P.r*.4)hurtEli(e.dmg*STAN.flop.power,e);stanRest(e,STAN.flop.rest);e.lying=e.dir.x<0?-1:1;}
+  if(flying(e)){if(Math.hypot(P.x-e.x,P.y-e.y)<STAN.flop.size+P.r*.4)hurtEli(e.dmg*STAN.flop.power,e);if(m.d<e.r+P.r)push(-e.dir.x,-e.dir.y,e.r+P.r+14-m.d);stanRest(e,STAN.flop.rest);e.lying=e.dir.x<0?-1:1;}
  }
  else if(e.state==='spin'){
   e.spinA=(e.spinA||0)+dt*13;e.tick-=dt;if(m.d>20){e.x+=m.ux*STAN.spin.speed*dt;e.y+=m.uy*STAN.spin.speed*dt;}
@@ -6400,7 +6402,7 @@ requestAnimationFrame(loop);
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='52287830e1',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='d790269a7c',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

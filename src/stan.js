@@ -111,7 +111,7 @@ function updStan(e,m,dt){
   }
  }
  else if(e.state==='flop'){
-  if(flying(e)){if(Math.hypot(P.x-e.x,P.y-e.y)<STAN.flop.size+P.r*.4)hurtEli(e.dmg*STAN.flop.power,e);stanRest(e,STAN.flop.rest);e.lying=e.dir.x<0?-1:1;}
+  if(flying(e)){if(Math.hypot(P.x-e.x,P.y-e.y)<STAN.flop.size+P.r*.4)hurtEli(e.dmg*STAN.flop.power,e);if(m.d<e.r+P.r)push(-e.dir.x,-e.dir.y,e.r+P.r+14-m.d);stanRest(e,STAN.flop.rest);e.lying=e.dir.x<0?-1:1;}
  }
  else if(e.state==='spin'){
   e.spinA=(e.spinA||0)+dt*13;e.tick-=dt;if(m.d>20){e.x+=m.ux*STAN.spin.speed*dt;e.y+=m.uy*STAN.spin.speed*dt;}

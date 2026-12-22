@@ -213,21 +213,39 @@ function drawGloomWall(L,R,U,D){
 }
 
 /* ---------- Minmin and Momo: lost somewhere in the world until Eli finds them ---------- */
+// dmg = damage of one pounce, rest = seconds between pounces. Minmin is quick, Momo hits like a sandbag
 const CATS={
- minmin:{name:'Minmin',col:'#9a7650',stripe:'#3f2c1c',r:8, spd:230,fat:false},
- momo:  {name:'Momo',  col:'#8b6a45',stripe:'#3a2817',r:12,spd:200,fat:true},
+ minmin:{name:'Minmin',col:'#9a7650',stripe:'#3f2c1c',r:6,  spd:230,fat:false,dmg:5, rest:1.3},
+ momo:  {name:'Momo',  col:'#8b6a45',stripe:'#3a2817',r:8.5,spd:200,fat:true, dmg:11,rest:2.8},
 };
 // catSpot('minmin',x,y,line): where a cat is hiding. Once Eli pets it, it follows him and sniffs out secrets.
 function catSpot(kind,x,y,line){
  const c={kind,x,y,hx:x,hy:y,line,state:'sit',face:{x:-1,y:0},walk:0,sniff:8,idle:0,go:null};KIT.cats.push(c);
  c.thing=thing({x,y,r:66,up:44,verb:'Pet '+CATS[kind].name,when:()=>!SAVE.cats[kind],act(){SAVE.cats[kind]=true;say('You found '+CATS[kind].name+'!',line||'Your cat follows you now.');for(let i=0;i<8;i++)float(c.x+(i-4)*9,c.y-20-(i%3)*10,'♥','#ff6b8b',1+i*.12);saveGame();}});
 }
-function resetCats(){for(const c of KIT.cats)if(SAVE.cats[c.kind]){c.x=P.x-24+KIT.cats.indexOf(c)*48;c.y=P.y+22;c.go=c.post=null;}}
+function resetCats(){for(const c of KIT.cats)if(SAVE.cats[c.kind]){c.x=P.x-24+KIT.cats.indexOf(c)*48;c.y=P.y+22;c.go=c.post=c.foe=null;c.swipeT=0;}}
+// the cats join in once a fight has started. They stay out of boss fights and never wake anybody up. Returns true while a cat is busy
+function catFight(c,S,dt){
+ c.rest=(c.rest||0)-dt;if(c.post){c.foe=null;c.swipeT=0;return false;}
+ if(c.swipeT>0){c.swipeT-=dt;c.atk=clamp(1-c.swipeT/.32,0,1);c.state='swipe';return true;}
+ let e=c.foe;const ok=q=>!q.dead&&!q.gone&&!q.brain&&!q.champ&&q.state!=='idle'&&q.state!=='home'&&Math.hypot(q.x-P.x,q.y-P.y)<230;
+ if(e&&!ok(e))e=c.foe=null;
+ if(!e){if(c.rest>0||B.active)return false;let bd=1e9;for(const q of enemies)if(ok(q)){const d=Math.hypot(q.x-c.x,q.y-c.y);if(d<bd){bd=d;e=q;}}if(!e)return false;c.foe=e;c.run=1.6;}
+ c.run-=dt;if(c.run<0){c.foe=null;c.rest=1;return false;}   // can't get there
+ const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1;c.face={x:dx/d,y:dy/d};c.idle=0;c.go=null;
+ if(d>e.r+S.r+6){c.x+=dx/d*S.spd*1.7*dt;c.y+=dy/d*S.spd*1.7*dt;c.walk+=dt*20;c.state='run';const o={x:c.x,y:c.y,r:S.r*.7};collide(o);c.x=o.x;c.y=o.y;return true;}
+ const dmg=S.dmg*(1+.1*(eliLevel()-1))*(e.armor>0?.3:1);
+ c.swipeT=.32;c.atk=0;c.state='swipe';c.rest=S.rest;c.foe=null;e.hp-=dmg;e.flash=.12;e.sqv=(e.sqv||0)+(S.fat?12:6);
+ for(let i=0;i<4;i++)parts.push({x:e.x-dx/d*e.r*.5,y:e.y-6,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,t:.22,col:'#fff',r:2.4,spark:true});
+ if(e.hp<=0)beat(e,dx/d,dy/d,.8);
+ return true;
+}
 function updCats(dt){
  KIT.cats.forEach((c,i)=>{
   if(!SAVE.cats[c.kind]){c.sniff-=dt;const d=Math.hypot(P.x-c.x,P.y-c.y);c.face.x=P.x<c.x?-1:1;if(c.sniff<0&&d<650&&d>70){c.sniff=4;float(c.x,c.y-34,c.kind==='momo'?'mrrrow':'mew!','#ffd9a8',2);}return;}
   const S=CATS[c.kind],r=S.r;let tx=P.x-P.face.x*(34+i*22)+(i?20:-14),ty=P.y-P.face.y*(30+i*20)+8;
   const dP=Math.hypot(P.x-c.x,P.y-c.y);if(dP>720&&!c.post){resetCats();return;}
+  if(catFight(c,S,dt))return;
   if(c.post){tx=c.post.x;ty=c.post.y;c.sniff=9;}   // a cat with a job stays where Eli sent it
   // once in a while a cat gets curious about something close by that Eli hasn't found. It never says so
   c.sniff-=dt;if(c.sniff<0&&!c.go&&P.rollT<=0){c.sniff=70+i*25;let best=null,bd=450;

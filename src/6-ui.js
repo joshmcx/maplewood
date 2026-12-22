@@ -103,7 +103,7 @@ function renderRest(){
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
 }
-$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;refill();renderRest();});
+$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=RANGED[P.ranged].max;}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});

@@ -169,6 +169,7 @@ function shoot(){
 }
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
+ if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
@@ -194,7 +195,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 // a monster is beaten: it goes flying and drops its goo
 function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
- if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)),e.x,e.y);
+ if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly')split(e);
  if(e.champ)winBadge(e.champ);
 }
@@ -212,9 +213,12 @@ function hurtEli(dmg,from){
  stop=Math.max(stop,.06);A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
 }
+const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
+ SAVE.flags.falls=(SAVE.flags.falls||0)+1;
  P.hp=0;phase='dead';deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
+ if(mercy()>1)$('deadTxt').textContent+=' Monsters are carrying extra goo until your next upgrade.';
  pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
 }
 function respawn(){

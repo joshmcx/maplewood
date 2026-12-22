@@ -81,6 +81,7 @@ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=fal
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 const UPS=[['hp','Health','+'+TUNE.healthPerLevel+' health'],['st','Stamina','+'+TUNE.staminaPerLevel+' stamina: more swings and rolls'],['pw','Power','+'+Math.round(TUNE.powerPerLevel*100)+'% damage with every weapon']];
 function renderRest(){
+ $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
  $('ups').innerHTML=UPS.map(([k,n,d])=>{const l=P.lvl[k],c=l<TUNE.maxUpgrade?upgradeCost():undefined;
   return `<div class="up"><div><b>${n}</b> level ${l}<small>${d}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: ${c} goo</button>`}</div>`;}).join('');
@@ -101,6 +102,8 @@ $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');i
 $('start').addEventListener('click',()=>{phase='play';show(null);if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
 $('leave').addEventListener('click',()=>{phase='play';show(null);});
+// sleeping skips the rest of the night. .985 is right after sunrise
+$('sleep').addEventListener('click',()=>{SAVE.clock=.985;wasNight=wasSunset=false;phase='play';show(null);say('Good morning!','The monsters calm down');saveGame();$('stage').animate([{opacity:0},{opacity:1}],1200);});
 $('keepOn').addEventListener('click',()=>{phase='play';show(null);saveGame();});
 $('again').addEventListener('click',()=>{wipeGame();location.reload();});
 

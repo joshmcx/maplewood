@@ -1,0 +1,26 @@
+# Eli vs. Glord
+
+Play it: https://joshmcx.github.io/maplewood/
+
+A top-down adventure game that runs in the browser, on phones, iPads and computers. The town of Maplewood has been swallowed by a goofy monster realm. Explore streets, woods, farms and a downtown, find two lost cats, solve puzzles, and take on Glord, King of the Gloom.
+
+It is plain JavaScript drawn on a canvas, with no libraries.
+
+## Change the game
+
+`index.html` is the finished game. Don't edit it by hand. Change a file in `src/`, then run `python3 build.py` to put the parts back together.
+
+| File in src/ | What's in it |
+|---|---|
+| `1-tune.js` | numbers that are easy to change: weapons, monsters, health. Start here |
+| `2-setup.js` | the canvas, screen size and landscape mode |
+| `3-world.js` | the old town's layout, the big roads, bumping into things |
+| `4-paint.js`, `9-art.js` | how the ground and characters are drawn |
+| `5-game.js`, `6-ui.js` | Eli, monsters, Glord, screens and the map |
+| `motion.js` | what makes moving and hitting feel good |
+| `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
+| `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
+| `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |
+| `r6-puzzles.js` | the ten puzzles |
+
+Progress is saved in the browser you play in, so each device has its own save.

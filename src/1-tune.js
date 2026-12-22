@@ -1,0 +1,91 @@
+/* ================================================================
+   ELI VS. GLORD (slim build)
+   The game is split into labeled parts:
+     TUNE      numbers that are easy to change
+     WEAPONS   what each weapon does
+     MONSTERS  how tough each monster is
+     WORLD     where the roads, houses, creek and school are
+     PAINT     how the ground of the world gets drawn
+     ELI       moving, swinging, shooting, rolling
+     MONSTER BRAINS, GLORD, SCREENS, DRAWING, GAME LOOP
+     ART       drawing code for characters (no rules in there)
+   ================================================================ */
+
+/* ================= TUNE: the easy-to-change numbers ================= */
+const TUNE={
+ eliSpeed:175,            // how fast Eli walks
+ rollSpeed:430,           // how fast a roll moves
+ rollTime:.36,            // how long a roll lasts (Eli can't be hurt while rolling)
+ rollCost:25,             // stamina for one roll
+ stamina:100,             // stamina at level 0 (swings AND rolls use it)
+ staminaRefill:60,        // stamina back per second...
+ staminaWait:.5,          // ...starting this many seconds after a roll, or as soon as a swing is over
+ health:100,              // health at level 0
+ juiceBoxes:2, juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
+ swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
+ chargeTime:.45,          // hold Swing this long for a heavy hit
+ staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
+ hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
+ perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
+ dayLength:240,           // seconds for a full day and night
+ toughOut:2.2,            // a monster that is winding up can't be shoved or stopped by a hit with less knockback (kb) than this
+ shoveAgain:.15,          // hitting the same monster again right away only shoves it this much, so tapping can't hold it off
+ shamStep:230,            // how fast a shambler steps in while it swings, so backing away isn't always enough
+ crowd:5, crowdNear:110, packRoom:330,   // a second group only joins a fight if that makes 5 monsters or fewer, or if Eli comes this close. Loners keep this far from packs
+ attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
+ nightPower:1.3,          // monsters hit this much harder at night
+ nightSpeed:1.15,         // and move this much faster
+ glordHealth:950, glordPower:1.35, glordSpeed:70,
+ // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
+ // level 1 near the treehouse, and one more for every 480 steps away from it (about 19 at the far corner).
+ // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
+ safeZone:900, levelEvery:480,
+ monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.12,   // .12 = 12% more for each level
+ maxUpgrade:8, upgradeCost:40, upgradeCostGrows:12,   // the first upgrade costs 40 goo, and each one after that costs 12 more
+ healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
+};
+
+/* ================= WEAPONS =================
+   dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
+   range = reach, arc = how wide the swing is, kb = knockback, armor = how much armor one hit cracks,
+   wind = pulling back before the hit, act = how long the hit itself takes, step = how far Eli steps in,
+   heavy = the hold-to-charge hit
+
+   KEEPING WEAPONS FAIR: stamina refills TUNE.staminaRefill per second, but not during a swing.
+   So over a long fight a weapon does   dmg / (cd + st/60)   damage every second.
+   The bat, stick and hammer all come out near 26. The broom is about 15, because it's a broom.
+   If you change dmg, cd or st, do that sum again. (For heavy hits, add .33 to cd for the charging.) */
+const MELEE={
+ broom: {name:'Broken Broom',short:'Broom', job:'Better than nothing. Barely.',
+  dmg:9, cd:.38,range:56,arc:1.9,st:14,kb:.8,armor:1,len:34,wind:.05,act:.12,step:10,trail:'255,236,190',
+  heavy:{dmg:22,cd:.5,arc:2.4,st:31}},
+ bat:   {name:'Nail Bat',short:'Bat', job:'All-rounder. Every 3rd swing in a row is a spin.',
+  dmg:18,cd:.42,range:62,arc:2.1,st:16,kb:1,  armor:2,len:37,wind:.06,act:.13,step:14,trail:'255,255,255',combo:true,
+  heavy:{dmg:42,cd:.55,arc:2.7,st:33,kb:2.2}},
+ stick: {name:'Hockey Stick',short:'Stick',job:'Longest reach and quick, small hits. Hold for a huge sweep that shoves everyone back',
+  dmg:13,cd:.3, range:92,arc:1.7,st:12,kb:1.7,armor:1,len:48,wind:.05,act:.11,step:6,trail:'170,225,255',
+  heavy:{dmg:34,cd:.5,arc:3.3,st:31,kb:3.5}},
+ hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
+  dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
+  heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands
+};
+const RANGED={
+ none:   {name:'No blaster',short:'None',job:'',max:0},
+ blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:20,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
+ spread: {name:'Spread Shot',short:'Spread',job:'Short-range burst that blasts crowds back',dmg:8,cd:.5,col:'#ffcf3b',max:6,speed:520,life:.26,shots:5,kb:1.4},
+};
+
+/* ================= MONSTERS =================
+   hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
+   see = how close Eli has to be before it notices him */
+const ETYPES={
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:4,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:2,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:3,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:8,see:300,reach:38,wind:.6,armor:10},
+ // the tricky ones. How they think is in monsters.js
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:8,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:2,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:1,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:5,see:400,wind:1.1},
+};

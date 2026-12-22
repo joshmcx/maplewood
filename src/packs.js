@@ -1,0 +1,111 @@
+/* ================================================================
+   PACKS: groups of monsters that hang around together.
+   pack(x, y, 'who is in it'). They stand in a little circle around x,y.
+   sham crit spit armor = the old gang    mow jelly horn = the tricky ones (monsters.js)
+   How tough they are comes from how far they are from the treehouse (see dangerAt in 3-world.js),
+   so the same pack is much scarier out in the Gloomlands.
+   Want a harder street? Add a name to a pack. Want a quiet one? Delete the line.
+   ================================================================ */
+const PACKS=[];
+function pack(x,y,who){
+ const list=who.split(' ');
+ list.forEach((type,i)=>{const a=i/list.length*6.283+x,r=list.length<2?0:22+list.length*9;PACKS.push([type,Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*.8),x+','+y]);});   // the last one is the group's name
+}
+// if somebody in a pack would stand inside a wall or a tree, find the nearest open spot instead
+let settled=false;
+function settlePacks(){
+ if(settled)return;settled=true;
+ // no loners right on top of a pack, or the two turn into one big crowd
+ const spots=[...new Set(PACKS.map(p=>p[3]))].map(k=>k.split(',').map(Number));
+ for(let i=SPAWNS.length;i--;)if(dangerAt(SPAWNS[i][1],SPAWNS[i][2])>2&&spots.some(([x,y])=>Math.hypot(x-SPAWNS[i][1],y-SPAWNS[i][2])<TUNE.packRoom))SPAWNS.splice(i,1);
+ // loners from SPAWNS that stand close together count as a group too
+ SPAWNS.forEach((s,i)=>{const pal=SPAWNS.slice(0,i).find(o=>Math.hypot(o[1]-s[1],o[2]-s[2])<140);s[3]=pal?pal[3]:'s'+i;});
+ const open=(x,y,r)=>{for(const w of nearby(x,y,r+4))if(w.w!==undefined?Math.hypot(x-clamp(x,w.x,w.x+w.w),y-clamp(y,w.y,w.y+w.h))<r:Math.hypot(x-w.x,y-w.y)<w.r+r)return false;return true;};
+ for(const p of PACKS){const r=ETYPES[p[0]].r+3,x=p[1],y=p[2];
+  look:for(let far=0;far<200;far+=14)for(let a=0;a<6.28;a+=.7){const u=x+Math.cos(a)*far,v=y+Math.sin(a)*far;if(open(u,v,r)){p[1]=Math.round(u);p[2]=Math.round(v);break look;}}}
+}
+// ---------- Old Town. Small groups first, and each tricky monster shows up alone or nearly alone
+pack(1180,1215,'sham crit');
+pack(760,1945,'sham sham');
+pack(1495,1215,'sham sham crit');
+pack(2050,495,'sham sham crit');
+pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
+pack(2610,1470,'jelly');                       // the first Wobbler
+pack(2150,1945,'sham mow sham');
+pack(2795,1200,'sham sham sham crit');
+pack(3400,495,'crit crit crit sham');
+pack(3830,1200,'jelly crit crit');             // holding Elm Bridge
+pack(3760,1800,'jelly sham sham');
+pack(4250,560,'horn sham sham');               // the first Hollerhorn
+pack(4270,1880,'crit crit crit spit');
+pack(4710,1200,'armor sham sham horn');        // just inside the school gate
+pack(5050,500,'crit crit crit horn');
+pack(5350,1200,'sham sham sham spit');
+pack(5000,2050,'mow mow');                     // they think the football field needs a trim
+pack(6095,400,'mow sham sham');
+pack(6095,1360,'armor horn sham sham');        // Glord's doorstep
+pack(6095,2100,'jelly jelly');
+pack(6500,2250,'sham sham crit crit');
+// ---------- Whisper Woods. Trees everywhere, so Mowbeasts bonk a lot
+pack(1495,-300,'sham sham crit');
+pack(1495,-760,'jelly crit crit');
+pack(1150,-1190,'crit crit crit crit');
+pack(400,-1720,'sham sham jelly');
+pack(1800,-1230,'sham sham horn');
+pack(2170,-850,'jelly sham');
+pack(2650,-400,'mow crit crit');
+pack(2950,-900,'crit crit spit');
+pack(3300,-420,'sham armor sham');
+pack(3450,-1820,'spit spit crit');
+pack(4370,-500,'jelly jelly crit');
+pack(4450,-1520,'horn armor crit crit');
+// ---------- Honeydew Farms
+pack(1495,2300,'sham sham crit');
+pack(1495,2800,'mow sham sham');
+pack(700,2640,'crit crit crit');
+pack(600,3450,'sham sham horn');
+pack(1050,4490,'sham sham sham horn');
+pack(2330,4200,'crit crit crit crit spit');    // rustling in the corn
+pack(3050,3920,'mow mow');                     // harvesting the wheat, badly
+pack(3380,3450,'sham sham armor horn');        // holding County Bridge
+pack(3350,2590,'mow sham');
+pack(3850,3170,'jelly jelly');
+pack(4290,3110,'sham sham crit');
+pack(4500,3450,'mow horn sham');
+pack(4190,4490,'crit crit horn sham');
+// ---------- Downtown
+pack(5050,3450,'sham sham crit crit');
+pack(5030,3010,'crit crit crit crit');
+pack(5700,3450,'armor sham horn');
+pack(6095,2880,'mow sham sham');
+pack(6095,4280,'crit crit crit');
+pack(6500,3060,'jelly crit crit');
+pack(7200,3450,'armor armor horn');
+pack(7170,3960,'sham sham sham spit spit');    // sightseeing in the square
+pack(7490,2590,'mow mow');
+pack(7900,3060,'crit crit crit horn');
+pack(7900,4400,'armor spit crit');
+pack(7000,4650,'sham sham armor');
+pack(8390,2700,'mow armor sham');
+pack(8390,3550,'sham sham horn');
+pack(8390,4570,'mow mow horn');
+pack(9010,3360,'horn jelly');
+pack(9300,4510,'jelly jelly crit');
+// ---------- the Gloomlands. The worst of everything
+pack(6095,40,'jelly jelly spit');
+pack(6095,-300,'armor horn crit crit');
+pack(5300,-930,'jelly crit crit spit');
+pack(5000,-1480,'crit crit crit horn');
+pack(6600,-770,'armor spit horn');
+pack(7150,-200,'crit crit crit spit');
+pack(7350,-760,'mow mow armor');
+pack(7300,-1520,'crit crit crit crit horn');
+pack(8400,-1130,'armor jelly horn');
+pack(8650,-750,'mow spit spit');
+pack(9250,-1340,'armor armor horn');
+pack(7750,240,'armor armor spit');
+pack(7740,1360,'jelly jelly crit');
+pack(8390,300,'mow mow sham');
+pack(8390,1290,'armor sham sham horn');
+pack(8700,1510,'mow horn crit crit');
+pack(9350,620,'armor jelly');

@@ -1,0 +1,260 @@
+/* ================================================================
+   WORLD KIT: the building blocks the region files (r1 to r5) use to
+   put places, things and secrets into the world. API.md explains each
+   one with examples.
+   ================================================================ */
+const KIT={paints:{ground:[],path:[],floor:[],water:[],object:[],top:[]},walls:[],solids:[],clear:[],groves:[],props:[],lives:[],
+ rooms:[],sights:[],things:[],thinks:[],lights:[],maps:[],treeKinds:{},cats:[]};
+const RED='#e84a4a';
+
+/* ---------- painting and bumping into things ---------- */
+// paint something onto the ground, once. layer: ground, path, floor, water, object or top
+function paint(layerName,x,y,w,h,fn){KIT.paints[layerName].push({x,y,w,h,fn});}
+function wall(x,y,w,h,kind){KIT.walls.push({x,y,w,h,kind:kind||'wall'});}   // kind 'water' or 'rail' lets shots fly over
+function solid(x,y,r){KIT.solids.push({x,y,r});}
+function keepClear(x,y,w,h){KIT.clear.push({x,y,w,h});}                     // no trees here
+function area(name,x,y,w,h){AREAS.unshift({name,x,y,w,h});}
+function mapArt(fn){KIT.maps.push(fn);}
+
+// a soft-edged patch of ground, so regions blend instead of ending in a straight line
+function softPatch(g,x,y,w,h,col,seed){
+ const R=seeded(seed||(x*3+y*7+w));g.fillStyle=col;g.beginPath();
+ const step=70,wob=()=>(R()-.5)*50,pts=[];
+ for(let a=0;a<w;a+=step)pts.push([x+a,y+wob()]);for(let b=0;b<h;b+=step)pts.push([x+w+wob(),y+b]);
+ for(let a=w;a>0;a-=step)pts.push([x+a,y+h+wob()]);for(let b=h;b>0;b-=step)pts.push([x+wob(),y+b]);
+ const n=pts.length;g.moveTo((pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2);
+ for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];g.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2);}g.fill();
+}
+// a winding footpath through a list of points
+function trail(pts,width,col,edge){
+ const w=width||28,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs)-w,y=Math.min(...ys)-w;
+ paint('path',x,y,Math.max(...xs)+w-x,Math.max(...ys)+w-y,g=>{
+  const line=()=>{g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(...pts[i],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);g.lineTo(...pts[pts.length-1]);g.stroke();};
+  g.lineCap=g.lineJoin='round';g.strokeStyle=edge||'#8a7550';g.lineWidth=w+7;line();g.strokeStyle=col||'#b89c6a';g.lineWidth=w;line();});
+ for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i],n=Math.ceil(Math.hypot(c-a,d-b)/60);for(let k=0;k<=n;k++)keepClear(a+(c-a)*k/n-w/2,b+(d-b)*k/n-w/2,w,w);}
+ mapArt(g=>{g.strokeStyle=col||'#b89c6a';g.lineWidth=w+14;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();});
+}
+
+/* ---------- props: things that stand up, so Eli can walk behind them ---------- */
+// a sprite is painted once onto a small hidden canvas, then copied each frame
+const sprites=new Map();let spritePx=0;
+function sprite(key,w,h,fn){
+ let s=sprites.get(key);if(s&&s.scale===tileScale){s.used=T;return s;}
+ if(s)spritePx-=s.c.width*s.c.height;
+ const c=document.createElement('canvas');c.width=Math.ceil(w*tileScale);c.height=Math.ceil(h*tileScale);const g=c.getContext('2d');g.scale(tileScale,tileScale);fn(g);
+ s={c,used:T,scale:tileScale};sprites.set(key,s);spritePx+=c.width*c.height;
+ while(spritePx>16e6&&sprites.size>1){let old=null;for(const e of sprites)if(e[1]!==s&&(!old||e[1].used<old[1].used))old=e;if(!old||old[1].used===T)break;spritePx-=old[1].c.width*old[1].c.height;sprites.delete(old[0]);}
+ return s;
+}
+/* prop({x,y,w,h,paint,r,box,key,down,fade}): (x,y) is where it touches the ground. paint(g) draws it with
+   (0,0) at that spot, going up to -h and sideways -w/2..w/2, plus "down" pixels below the spot (default 14). */
+let propN=0;
+function prop(o){
+ o.down=o.down??14;o.key=o.key||'prop'+propN++;KIT.props.push(o);
+ if(o.r)solid(o.x,o.y-(o.ry||0),o.r);
+ for(const b of o.box?(Array.isArray(o.box[0])?o.box:[o.box]):[])wall(o.x+b[0],o.y+b[1],b[2],b[3],b[4]);
+ keepClear(o.x-o.w*.4,o.y-Math.min(o.h,60),o.w*.8,Math.min(o.h,60)+o.down);
+ return o;
+}
+function drawProp(o){
+ const s=sprite(o.key,o.w,o.h+o.down,g=>{g.translate(o.w/2,o.h);o.paint(g);});
+ const hide=o.fade!==false&&o.h>60&&P.y<o.y-4&&P.y>o.y-o.h&&Math.abs(P.x-o.x)<o.w/2;
+ o.al=(o.al??1)+((hide?.4:1)-(o.al??1))*.15;ctx.globalAlpha=o.al;ctx.drawImage(s.c,o.x-o.w/2,o.y-o.h,o.w,o.h+o.down);ctx.globalAlpha=1;
+}
+/* live({x,y,w,h,z,draw,update}): something that moves. The box (centered on x,y) says when it's on screen.
+   z: 'under' = on the ground, 'sort' = stands among the characters (sorted by y), 'over' = above everyone,
+   'glow' = drawn after the night darkness, so it shines */
+function live(o){o.w=o.w||120;o.h=o.h||120;o.z=o.z||'sort';KIT.lives.push(o);return o;}
+const seenBox=(o,L,R,U,D)=>o.x+o.w/2>L&&o.x-o.w/2<R&&o.y+o.h/2>U&&o.y-o.h/2<D;
+function drawKit(z,L,R,U,D){for(const o of KIT.lives)if(o.z===z&&seenBox(o,L,R,U,D)){ctx.save();o.draw(ctx);ctx.restore();}}
+function sortKit(list,L,R,U,D,on){
+ for(const o of KIT.lives)if(o.z==='sort'&&seenBox(o,L,R,U,D))list.push([o.sortY??o.y,()=>{ctx.save();o.draw(ctx);ctx.restore();}]);
+ for(const o of KIT.props)if(o.x+o.w/2>L&&o.x-o.w/2<R&&o.y+o.down>U&&o.y-o.h<D)list.push([o.y,()=>drawProp(o)]);
+ for(const r of KIT.rooms)if(r.x+r.w+20>L&&r.x-20<R&&r.y+r.h+20>U&&r.y-r.up<D)list.push([r.y+r.h,()=>drawRoof(r)]);
+ for(const ch of CHESTS)if(ch.inside&&on(ch.x,ch.y))list.push([ch.y,()=>drawChest(ch,SAVE.chests[ch.id])]);
+ for(const c of KIT.cats)if(on(c.x,c.y))list.push([c.y,()=>drawCat(c)]);
+}
+
+/* ---------- rooms: buildings Eli can walk into. The roof fades away when he's inside ---------- */
+/* room({x,y,w,h,doors:[{side:'s',at:60,w:56}],floor(g),roof(g),wallCol,floorCol,roofCol,sign}) */
+const WT=18;   // how thick room walls are
+function room(o){
+ o.up=o.up||0;o.doors=o.doors||[{side:'s',at:o.w/2-30,w:60}];o.key='roof'+propN++;o.al=1;KIT.rooms.push(o);
+ const{x,y,w,h}=o,side=(s,len,put)=>{let a=0;for(const d of o.doors.filter(d=>d.side===s).sort((p,q)=>p.at-q.at)){if(d.at>a)put(a,d.at-a);a=d.at+d.w;}if(a<len)put(a,len-a);};
+ side('n',w,(a,l)=>wall(x+a,y,l,WT,'room'));side('s',w,(a,l)=>wall(x+a,y+h-WT,l,WT,'room'));
+ side('w',h,(a,l)=>wall(x,y+a,WT,l,'room'));side('e',h,(a,l)=>wall(x+w-WT,y+a,WT,l,'room'));
+ keepClear(x-30,y-30-o.up,w+60,h+100+o.up);
+ paint('object',x-24,y-10,w+50,h+40,g=>{
+  g.fillStyle='rgba(10,0,25,.3)';g.fillRect(x+12,y+14,w,h);
+  const wc=o.wallCol||'#e9dcc0';g.fillStyle=o.floorCol||'#b98a55';g.fillRect(x,y,w,h);
+  if(!o.plain){g.strokeStyle='rgba(60,30,10,.25)';g.lineWidth=1.5;for(let b=y+WT;b<y+h;b+=22){g.beginPath();g.moveTo(x+WT,b);g.lineTo(x+w-WT,b);g.stroke();}}
+  // the inside of the back wall, so the room has some height
+  g.fillStyle=darker(wc,.12);g.fillRect(x+WT,y+WT,w-WT*2,26);g.fillStyle='rgba(20,5,40,.25)';g.fillRect(x+WT,y+WT+26,w-WT*2,5);
+  for(const d of o.doors)if(d.side==='n'){g.fillStyle=o.floorCol||'#b98a55';g.fillRect(x+d.at,y,d.w,WT+31);}
+  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();if(o.floor)o.floor(g);g.restore();
+  const bar=(a,b,c,e)=>{g.fillStyle=wc;g.fillRect(a,b,c,e);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(a,b,c,3);g.lineWidth=2.5;g.strokeStyle=OUT;g.strokeRect(a,b,c,e);};
+  side('n',w,(a,l)=>bar(x+a,y,l,WT));side('w',h,(a,l)=>bar(x,y+a,WT,l));side('e',h,(a,l)=>bar(x+w-WT,y+a,WT,l));side('s',w,(a,l)=>bar(x+a,y+h-WT,l,WT));
+  for(const d of o.doors)if(d.side==='s'){g.fillStyle='#8a2f3a';rr(g,x+d.at+6,y+h+2,d.w-12,16,3);g.fill();g.lineWidth=2;g.strokeStyle=OUT;g.stroke();}
+ });
+ return o;
+}
+const inRoom=(o,r)=>o.x>r.x&&o.x<r.x+r.w&&o.y>r.y-4&&o.y<r.y+r.h+6;
+function drawRoof(r){
+ const inside=inRoom(P,r)&&phase!=='title';const behind=P.x>r.x&&P.x<r.x+r.w&&P.y<=r.y-4&&P.y>r.y-r.up;r.al+=((inside?0:behind?.4:1)-r.al)*.14;if(r.al<.02)return;
+ const s=sprite(r.key,r.w+40,r.h+r.up+24,g=>{g.translate(20-r.x,r.up+4-r.y);r.roof?r.roof(g):shopRoof(g,r);});
+ ctx.globalAlpha=r.al;ctx.drawImage(s.c,r.x-20,r.y-r.up-4,r.w+40,r.h+r.up+24);ctx.globalAlpha=1;
+}
+// the ordinary roof: flat top, a front wall with windows, a dark doorway and a sign
+function shopRoof(g,r){
+ const{x,y,w,h}=r,fh=46,col=r.roofCol||'#d38b3a',wc=r.wallCol||'#e9dcc0',fy=y+h-fh;
+ g.fillStyle=darker(col,.15);g.fillRect(x-4,y-2,w+8,h-fh+4);g.fillStyle=col;g.fillRect(x+6,y+8,w-12,h-fh-14);
+ const R=seeded(x*3+y);g.strokeStyle='rgba(20,5,40,.16)';g.lineWidth=1.5;for(let b=y+20;b<fy-6;b+=16){g.beginPath();g.moveTo(x+6,b);g.lineTo(x+w-6,b);g.stroke();}
+ for(let i=0;i<Math.floor(w*h/40000);i++){const a=x+24+R()*(w-90),b=y+18+R()*Math.max(1,h-fh-60);rr(g,a,b,34,24,3);gInk(g,'#c9c4d4',2);g.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<3;k++)g.fillRect(a+5,b+5+k*6,24,2.5);}
+ g.lineWidth=3;g.strokeStyle=OUT;g.strokeRect(x-4,y-2,w+8,h-fh+4);
+ g.fillStyle=wc;g.fillRect(x,fy,w,fh);g.fillStyle='rgba(20,5,40,.25)';g.fillRect(x,fy,w,7);g.fillStyle='rgba(20,5,40,.18)';g.fillRect(x,y+h-7,w,7);
+ const ds=r.doors.filter(d=>d.side==='s');
+ for(let a=x+16;a<x+w-34;a+=46){if(ds.some(d=>a+32>x+d.at-6&&a<x+d.at+d.w+6))continue;rr(g,a,fy+13,30,21,2);gInk(g,R()<.35?'#ffd66b':'#3b3a5c',2.2);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.beginPath();g.moveTo(a+6,fy+30);g.lineTo(a+16,fy+17);g.stroke();}
+ for(const d of ds){g.fillStyle='#1c1230';g.fillRect(x+d.at,fy+6,d.w,fh-6);g.lineWidth=3;g.strokeStyle=OUT;g.strokeRect(x+d.at,fy+6,d.w,fh-6);}
+ g.lineWidth=3;g.strokeStyle=OUT;g.strokeRect(x,fy,w,fh);
+ if(r.sign){g.font='900 18px Nunito,sans-serif';const tw=g.measureText(r.sign).width+28,sx=ds[0]?clamp(x+ds[0].at+ds[0].w/2,x+tw/2,x+w-tw/2):x+w/2;rr(g,sx-tw/2,fy-20,tw,28,5);gInk(g,r.signCol||'#fff6dc',2.5);gText(g,r.sign,sx,fy,18,r.signInk||'#2a1a10','900 ');}
+}
+
+/* ---------- discoveries, notes and things to do ---------- */
+// sight(x,y,r,name,line): a place worth finding. It counts on the pause screen.
+function sight(x,y,r,name,line){KIT.sights.push({x,y,r,name,line,id:name});}
+// thing({x,y,r,verb,title,text,act,when}): the button in the middle shows up near it. text can be a list to go through.
+function thing(o){o.r=o.r||62;o.verb=o.verb||'Look';o.n=0;KIT.things.push(o);return o;}
+// think(x,y,r,line): Eli says something out loud the first time he gets here
+function think(x,y,r,line){KIT.thinks.push({x,y,r,line,id:'think'+Math.round(x)+','+Math.round(y)});}
+// light(x,y,r,a,col): a light at night. col is an optional color it glows in.
+function light(x,y,r,a,col){KIT.lights.push({x,y,r,a:a||.7,col});}
+let nearThing=null,noteAt=null;
+function showNote(title,text){$('note').querySelector('b').textContent=title||'';$('note').querySelector('p').textContent=text||'';$('note').classList.add('on');noteAt={x:P.x,y:P.y,t:14};}
+function hideNote(){if(noteAt){noteAt=null;$('note').classList.remove('on');}}
+function useThing(o){
+ if(o.act)o.act(o);
+ if(o.text){const list=Array.isArray(o.text)?o.text:[o.text];showNote(o.title,list[o.n%list.length]);o.n++;}
+}
+function drawThingMark(){
+ if(phase!=='play'||!nearThing||B.active)return;const o=nearThing,y=o.y-(o.up||34)+Math.sin(T*5)*3;
+ ctx.beginPath();ctx.moveTo(o.x-8,y-8);ctx.lineTo(o.x+8,y-8);ctx.lineTo(o.x,y+3);ctx.closePath();inked(GOLD,2.4);
+ if(!isTouch)label('E: '+o.verb,o.x,y-14,'#fff',13);
+}
+let kitT=0,thinkT=0,saveT=0;const been=n=>{if(!SAVE.flags['been '+n])SAVE.flags['been '+n]=1;};
+function updKit(dt){
+ for(const o of KIT.lives)if(o.update&&Math.abs(o.x-P.x)<1400&&Math.abs(o.y-P.y)<1100)o.update(dt);
+ updCats(dt);
+ if(noteAt){noteAt.t-=dt;if(noteAt.t<0||Math.hypot(P.x-noteAt.x,P.y-noteAt.y)>110)hideNote();}
+ saveT+=dt;if(saveT>15){saveT=0;saveGame();}
+ thinkT-=dt;kitT-=dt;if(kitT>0)return;kitT=.12;
+ been(P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town');
+ let best=null,bd=1e9;
+ for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=best;
+ for(const s of KIT.sights)if(!SAVE.sights[s.id]&&Math.hypot(P.x-s.x,P.y-s.y)<s.r){SAVE.sights[s.id]=1;say(s.name,s.line);poof(P.x,P.y-20,GOLD,10);saveGame();break;}
+ if(thinkT<=0)for(const t of KIT.thinks)if(!SAVE.flags[t.id]&&Math.hypot(P.x-t.x,P.y-t.y)<t.r){SAVE.flags[t.id]=1;float(P.x,P.y-48,t.line,'#fff',3.2);thinkT=5;break;}
+}
+
+/* ---------- lots of trees ---------- */
+/* grove({x,y,w,h,n,kinds:['pine','leafy'],size:[24,36],gap:12,inside(x,y),seed}): scatter n trees in a box.
+   treeKind(name,w,h,paint,trunk): make a new kind of tree. paint(g,i) draws with (0,0) at the foot of the trunk, i = 0, 1 or 2 */
+function grove(o){KIT.groves.push(o);}
+function treeKind(name,w,h,paintFn,trunk){KIT.treeKinds[name]={w,h,paint:paintFn,trunk};}
+function plantGroves(bad){
+ const cell=new Map(),ck=(x,y)=>Math.floor(x/110)+','+Math.floor(y/110),put=t=>{const k=ck(t.x,t.y);cell.has(k)?cell.get(k).push(t):cell.set(k,[t]);};trees.forEach(put);
+ KIT.groves.forEach((o,gi)=>{const R=seeded(o.seed||gi*991+37),[s0,s1]=o.size||[24,36],gap=o.gap??12;let left=o.n;
+  for(let i=0;i<o.n*6&&left>0;i++){const x=o.x+R()*o.w,y=o.y+R()*o.h,r=s0+R()*(s1-s0),kind=o.kinds[Math.floor(R()*o.kinds.length)],tk=KIT.treeKinds[kind];
+   if(x<WORLD.x+20||y<WORLD.y+20||x>WORLD.x+WORLD.w-20||y>WORLD.y+WORLD.h-10||(o.inside&&!o.inside(x,y))||bad(x,y,r))continue;
+   let hit=false;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++)for(const t of cell.get(ck(x+a*110,y+b*110))||[])if(Math.hypot(x-t.x,y-t.y)<(r+t.r)*.9+gap){hit=true;break;}if(hit)continue;
+   const t={x,y,r,dead:kind==='dead',sprite:tk?kind:null,trunk:tk?.trunk};trees.push(t);put(t);left--;}});
+}
+function drawKitTree(t){
+ const k=KIT.treeKinds[t.sprite],i=Math.floor(Math.abs(t.x))%3,s=sprite('tree '+t.sprite+i,k.w,k.h+14,g=>{g.translate(k.w/2,k.h);k.paint(g,i);}),z=t.r/30;
+ const hide=Math.abs(P.x-t.x)<k.w*z*.45+8&&P.y<t.y+6&&P.y>t.y-k.h*z;
+ if(hide)ctx.globalAlpha=.5;ctx.drawImage(s.c,t.x-k.w*z/2+Math.sin(T*1.2+t.x*.013)*1.3,t.y-k.h*z+t.r*.4,k.w*z,(k.h+14)*z);ctx.globalAlpha=1;
+}
+
+/* ---------- small animals ---------- */
+// critters('crow'|'pigeon'|'butterfly'|'firefly'|'bunny'|'frog', x, y, spread, howMany)
+function critters(kind,x,y,spread,n){
+ const R=seeded(x*3+y*5+n),fly=kind==='crow'||kind==='pigeon',list=[];
+ for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread;list.push({hx:x+Math.cos(a)*d,hy:y+Math.sin(a)*d,x:0,y:0,w:R()*9,up:0,gone:0,vx:0,vy:0,c:['#ffd94a','#ff9ad1','#9fd8ff','#ff8a3d','#fff'][Math.floor(R()*5)]});}
+ for(const o of list){o.x=o.hx;o.y=o.hy;}
+ live({x,y,w:spread*2+500,h:spread*2+500,z:kind==='firefly'?'glow':fly||kind==='butterfly'?'over':'sort',
+  update(dt){for(const o of list){
+   if(kind==='butterfly'||kind==='firefly'){o.x=o.hx+Math.sin(T*.6+o.w)*40+Math.sin(T*1.7+o.w*3)*14;o.y=o.hy+Math.cos(T*.5+o.w*2)*30;continue;}
+   const d=Math.hypot(P.x-o.x,P.y-o.y);
+   if(o.gone>0){o.gone-=dt;if(fly){o.up=Math.min(1,o.up+dt*1.2);o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.gone<=0){o.x=o.hx;o.y=o.hy;}}else{o.x+=o.vx*dt;o.y+=o.vy*dt;}}
+   else{o.up=Math.max(0,o.up-dt);if(d<(P.rollT>0?170:105)){const a=Math.atan2(o.y-P.y,o.x-P.x)+(o.w%1-.5);const v=fly?260:kind==='frog'?90:170;o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v-(fly?80:0);o.gone=fly?9:.5;}}}},
+  draw(){for(const o of list){
+   if(kind==='firefly'){if(!night())continue;const a=.5+.5*Math.sin(T*2.4+o.w*4);if(a>.1){ctx.globalAlpha=a*.35;circle(o.x,o.y,9,'#d8ff6b');ctx.globalAlpha=a;circle(o.x,o.y,2.2,'#f4ffc0');ctx.globalAlpha=1;}continue;}
+   if(kind==='butterfly'){if(night())continue;const f=Math.abs(Math.sin(T*9+o.w));ctx.fillStyle=o.c;for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(o.x+s*3.4*f,o.y-14,3.6*f+.6,4.4,s*.4,0,6.283);ctx.fill();}ctx.fillStyle=OUT;ctx.fillRect(o.x-.7,o.y-18,1.4,8);continue;}
+   if(fly){if(o.gone>0&&o.gone<7.2)continue;const lift=o.up*90,col=kind==='crow'?'#2a2438':'#9aa0b8',dir=o.gone>0?(o.vx<0?-1:1):(o.w%2<1?-1:1);oval(o.x,o.y+5,7,2.6,'rgba(10,0,25,.25)');ctx.save();ctx.translate(o.x,o.y-lift+(o.gone>0?0:Math.max(0,Math.sin(T*3+o.w*5)-.8)*8));ctx.scale(dir,1);
+    ctx.beginPath();ctx.ellipse(0,0,7,4.6,-.2,0,6.283);inked(col,1.6);ctx.beginPath();ctx.arc(6,-4,3.4,0,6.283);inked(col,1.6);ctx.fillStyle='#ffb03b';ctx.beginPath();ctx.moveTo(9,-5);ctx.lineTo(13,-3.5);ctx.lineTo(9,-2.4);ctx.fill();circle(7,-4.6,.9,'#fff');
+    if(o.gone>0){const f=Math.sin(T*22+o.w);ctx.beginPath();ctx.moveTo(-3,-1);ctx.lineTo(-6,-14*f);ctx.lineTo(4,-1);ctx.closePath();inked(col,1.6);}ctx.restore();continue;}
+   const hop=o.gone>0?Math.abs(Math.sin(o.gone*12))*9:0;oval(o.x,o.y+5,6,2.4,'rgba(10,0,25,.25)');ctx.save();ctx.translate(o.x,o.y-hop);ctx.scale(o.vx<0?-1:1,1);
+   if(kind==='frog'){ctx.beginPath();ctx.ellipse(0,0,7,5,0,0,6.283);inked('#5fbf3a',1.8);for(const e of[-2,4]){circle(e,-5,2.4,'#5fbf3a');circle(e,-5,1.2,OUT);}}
+   else{ctx.beginPath();ctx.ellipse(0,0,7.5,5.5,0,0,6.283);inked('#c9a783',1.8);circle(-7,0,2.6,'#fff');for(const e of[4,7]){ctx.beginPath();ctx.ellipse(e,-10,1.9,5.5,.15,0,6.283);inked('#c9a783',1.5);}ctx.beginPath();ctx.arc(6,-4,4,0,6.283);inked('#c9a783',1.8);circle(7.5,-4.6,1,OUT);}
+   ctx.restore();}}});
+}
+
+/* ---------- lights at night, and the Gloom wall around the world ---------- */
+function drawLights(on){
+ const d=darkness();if(d<.05)return;
+ for(const l of KIT.lights)if(l.col&&on(l.x,l.y)){ctx.globalAlpha=d*.5;const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r*.6);g.addColorStop(0,l.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(l.x-l.r*.6,l.y-l.r*.6,l.r*1.2,l.r*1.2);ctx.globalAlpha=1;}
+}
+// the edge of the world is a wall of purple fog. Nobody gets in or out until Glord is gone.
+function drawGloomWall(L,R,U,D){
+ const X=WORLD.x,Y=WORLD.y,X2=X+WORLD.w,Y2=Y+WORLD.h,dp=150,side=(x0,y0,x1,y1,x,y,w,h)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(70,20,130,.95)');g.addColorStop(.35,'rgba(110,50,190,.6)');g.addColorStop(1,'rgba(157,77,255,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
+ if(L<X+dp)side(X,0,X+dp,0,X,U,dp,D-U);if(R>X2-dp)side(X2,0,X2-dp,0,X2-dp,U,dp,D-U);
+ if(U<Y+dp)side(0,Y,0,Y+dp,L,Y,R-L,dp);if(D>Y2-dp)side(0,Y2,0,Y2-dp,L,Y2-dp,R-L,dp);
+ const wisp=(x,y,i)=>{ctx.globalAlpha=.25+.2*Math.sin(T*1.3+i);circle(x,y,34+12*Math.sin(T+i*2),'#7a3bd6');ctx.globalAlpha=1;};
+ for(const x of[X,X2])if(x>L-90&&x<R+90)for(let y=Math.floor(U/90)*90;y<D;y+=90)wisp(x+(x===X?22:-22)+Math.sin(T*.8+y)*14,y,y);
+ for(const y of[Y,Y2])if(y>U-90&&y<D+90)for(let x=Math.floor(L/90)*90;x<R;x+=90)wisp(x,y+(y===Y?22:-22)+Math.sin(T*.8+x)*14,x);
+}
+
+/* ---------- Minmin and Momo: lost somewhere in the world until Eli finds them ---------- */
+const CATS={
+ minmin:{name:'Minmin',col:'#9a7650',stripe:'#3f2c1c',r:8, spd:230,fat:false},
+ momo:  {name:'Momo',  col:'#8b6a45',stripe:'#3a2817',r:12,spd:200,fat:true},
+};
+// catSpot('minmin',x,y,line): where a cat is hiding. Once Eli pets it, it follows him and sniffs out secrets.
+function catSpot(kind,x,y,line){
+ const c={kind,x,y,hx:x,hy:y,line,state:'sit',face:{x:-1,y:0},walk:0,sniff:8,idle:0,go:null};KIT.cats.push(c);
+ c.thing=thing({x,y,r:66,up:44,verb:'Pet '+CATS[kind].name,when:()=>!SAVE.cats[kind],act(){SAVE.cats[kind]=true;say('You found '+CATS[kind].name+'!',line||'Your cat follows you now.');for(let i=0;i<8;i++)float(c.x+(i-4)*9,c.y-20-(i%3)*10,'♥','#ff6b8b',1+i*.12);saveGame();}});
+}
+function resetCats(){for(const c of KIT.cats)if(SAVE.cats[c.kind]){c.x=P.x-24+KIT.cats.indexOf(c)*48;c.y=P.y+22;c.go=c.post=null;}}
+function updCats(dt){
+ KIT.cats.forEach((c,i)=>{
+  if(!SAVE.cats[c.kind]){c.sniff-=dt;const d=Math.hypot(P.x-c.x,P.y-c.y);c.face.x=P.x<c.x?-1:1;if(c.sniff<0&&d<650&&d>70){c.sniff=4;float(c.x,c.y-34,c.kind==='momo'?'mrrrow':'mew!','#ffd9a8',2);}return;}
+  const S=CATS[c.kind],r=S.r;let tx=P.x-P.face.x*(34+i*22)+(i?20:-14),ty=P.y-P.face.y*(30+i*20)+8;
+  const dP=Math.hypot(P.x-c.x,P.y-c.y);if(dP>720&&!c.post){resetCats();return;}
+  if(c.post){tx=c.post.x;ty=c.post.y;c.sniff=9;}   // a cat with a job stays where Eli sent it
+  // once in a while a cat gets curious about something close by that Eli hasn't found. It never says so
+  c.sniff-=dt;if(c.sniff<0&&!c.go&&P.rollT<=0){c.sniff=70+i*25;let best=null,bd=450;
+   for(const s of KIT.sights)if(!SAVE.sights[s.id]){const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){best=s;bd=d;}}
+   for(const s of CHESTS)if(!SAVE.chests[s.id]){const d=Math.hypot(s.x-P.x,s.y-P.y)*.8;if(d<bd){best=s;bd=d;}}
+   if(best){const d=Math.hypot(best.x-P.x,best.y-P.y)||1;c.go={dx:(best.x-P.x)/d,dy:(best.y-P.y)/d,t:2.6};}}
+  if(c.go){c.go.t-=dt;tx=P.x+c.go.dx*105;ty=P.y+c.go.dy*105;if(c.go.t<=0)c.go=null;}
+  const dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy);
+  if(d>(c.post?6:c.state==='sit'?40:10)){const v=Math.min(d*4,S.spd*(d>160?1.5:1));c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.face={x:dx/d,y:dy/d};c.walk+=dt*(v>150?16:9);c.state=v>150?'run':'walk';c.idle=0;const o={x:c.x,y:c.y,r:r*.7};if(dP<260){collide(o);c.x=o.x;c.y=o.y;}}
+  else{c.idle+=dt;c.state=c.idle>1.6?'sit':'walk';if(c.go)c.face={x:c.go.dx,y:c.go.dy};}
+ });
+}
+
+/* ---------- saving: the world is big, so the game remembers it ---------- */
+const SAVEKEY='eli-vs-glord-world-1';let hasSave=false;
+function saveGame(){
+ if(phase==='title')return;
+ try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
+  p:{goo:P.goo,pile,badges:P.badges,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
+}
+function loadGame(){
+ try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;
+  for(const k of['gates','chests','sights','cats','flags','deaths','time','clock'])SAVE[k]=s[k]??SAVE[k];
+  SAVE.seen=Uint8Array.from({length:96*68},(_,i)=>+(s.seen?.[i]||0));SAVE.camps={0:true};CAMPS.forEach((c,i)=>{if(s.camps.includes(c.name))SAVE.camps[i]=true;});
+  pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
+  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);B.dead=!!SAVE.flags.glordBeaten;refill();buildWorld();resetCats();hasSave=true;$('start').textContent='Keep exploring';$('wipe').style.display='';
+ }catch(e){}
+}
+function wipeGame(){phase='title';try{localStorage.removeItem(SAVEKEY);}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});

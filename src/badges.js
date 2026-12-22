@@ -1,0 +1,107 @@
+/* ================================================================
+   BADGES: what makes one Eli fight differently from another.
+   Every badge is good at one thing and costs him something else. He can wear two,
+   and swap them at any campfire. They never stack and never level up.
+   Each badge is held by a tough monster with a name (CHAMPS). Beat it and the badge is his for good.
+   Want to change one? The numbers are right here. Want a new one? Add it to BADGES, give it a
+   champ, and ask wears('its name') wherever it should change the rules.
+   ================================================================ */
+const BADGES={
+ slippery:{name:'Slippery',col:'#7fd8ff',good:'A perfect roll makes your next swing hit 3 times as hard',bad:'Other swings are a quarter weaker',
+  hit:3, other:.75, window:.28, lasts:4},        // window = how early in a roll still counts as perfect. lasts = seconds to use the big hit
+ big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',bad:'Quick taps cost more stamina',
+  tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
+ bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
+  bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
+};
+const BADGE_SLOTS=2;
+const CHAMPS=[
+ {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2790,y:1850,hp:4,  dmg:1.1,size:1.5},   // swings twice in a row
+ {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2360,y:-610,hp:3.5,dmg:1,  size:1.5},   // pops into five
+ {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:2960,y:4260,hp:3.5,dmg:1.1,size:1.4},   // turns around and charges again
+];
+const wears=id=>P.badges.on.includes(id);
+
+/* ---------- the monsters that hold them ---------- */
+function makeChamp(c){
+ const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
+ e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
+ e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};return e;
+}
+const champsLeft=()=>CHAMPS.filter(c=>!P.badges.own.includes(c.badge));
+// a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten
+function giveRoom(list){
+ const gone=new Set();
+ for(const c of champsLeft())list.map(e=>[Math.hypot(e.x-c.x,e.y-c.y),e]).filter(q=>q[0]<620).sort((a,b)=>a[0]-b[0]).slice(2).forEach(q=>gone.add(q[1]));
+ return list.filter(e=>!gone.has(e));
+}
+function winBadge(c){
+ const b=BADGES[c.badge];if(P.badges.own.includes(c.badge))return;
+ P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
+ say('You won the '+b.name+' badge!',b.good);banner.t=5;for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
+}
+function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
+ const on=P.badges.on;if(!P.badges.own.includes(id))return;
+ if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
+ P.slick=0;
+}
+
+/* ---------- what they do ---------- */
+// how hard a swing hits, before it starts
+function badgeSwing(){
+ if(!wears('slippery'))return 1;
+ if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);return BADGES.slippery.hit;}
+ return BADGES.slippery.other;
+}
+const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
+const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWindow;
+function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
+const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
+// a heavy hit with Big Swing stops whatever the monster was doing
+const BUSY={wind:1,lunge:1,charge:1,hop:1};
+function bigStop(e){
+ if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
+ e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
+}
+function bigStopGlord(){
+ if(!wears('big')||!P.swing||!P.swing.heavy||!(B.state==='slamW'||B.state==='chargeW'||B.state==='charge')||B.bigT>T)return;
+ B.bigT=T+BADGES.big.glordRest;B.state='rec';B.t=.4;B.stun=BADGES.big.dizzy;shake=12;float(B.x,B.y-B.r-34,'STOPPED!',BADGES.big.col,1.4);
+}
+// with Bowling, a hit sends the monster off like a bowling ball if there is somebody to hit behind it
+function bowlShove(e,ux,uy,dmg,shove){
+ if(!wears('bowling')||e.champ)return shove;
+ for(const o of enemies)if(o!==e&&!o.dead){const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);if(d<150&&d>0&&(dx*ux+dy*uy)/d>.55){if(e.state!=='wind')shove=Math.max(shove,BADGES.bowling.shove);e.roll={t:.4,dmg:dmg*BADGES.bowling.bump,hit:new Set([e])};break;}}
+ return shove;
+}
+function bump(o,x,y,roll){
+ roll.hit.add(o);const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+ o.hp-=roll.dmg*(o.armor>0?.3:1);o.flash=.12;o.sqv=(o.sqv||0)+12;if(!o.champ&&o.state!=='wind'){o.vx+=ux*260;o.vy+=uy*260;}
+ float(o.x,o.y-o.r-22,'Bonk! '+Math.round(roll.dmg),BADGES.bowling.col);parts.push({x:(o.x+x)/2,y:(o.y+y)/2,vx:0,vy:0,t:.16,life:.16,col:BADGES.bowling.col,r:18,pow:true,rot:Math.random()*6});
+ if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
+}
+function updBadges(dt){
+ if(P.slick>T&&Math.random()<dt*40)parts.push({x:P.x+(Math.random()-.5)*26,y:P.y-6+(Math.random()-.5)*30,vx:0,vy:-50,t:.4,col:BADGES.slippery.col,r:3});
+ for(const e of [...enemies]){
+  if(e.champ&&!e.dead&&!e.met&&e.state!=='idle'&&e.state!=='home'){e.met=true;say(e.champ.name);}
+  if(!e.roll)continue;e.roll.t-=dt;if(e.roll.t<=0||e.dead){e.roll=null;continue;}
+  for(const o of [...enemies])if(e.roll&&!o.dead&&!e.roll.hit.has(o)&&Math.hypot(o.x-e.x,o.y-e.y)<o.r+e.r+7)bump(o,e.x,e.y,e.roll);
+ }
+ // beaten monsters fly too, and bowl over whoever they land on
+ if(wears('bowling'))for(const f of [...falls]){if(!f.roll)f.roll={dmg:(f.e.lastDmg||12)*BADGES.bowling.bump,hit:new Set()};
+  for(const o of [...enemies])if(!o.dead&&!f.roll.hit.has(o)&&Math.hypot(o.x-f.e.x,o.y-f.e.y)<o.r+f.e.r+6)bump(o,f.e.x,f.e.y,f.roll);}
+}
+
+/* ---------- how they look ---------- */
+function drawBadge(g,id,x,y,r){
+ const b=BADGES[id];g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
+ g.beginPath();for(let i=0;i<24;i++){const a=i/24*6.283,q=r*(i%2?.9:1.02);g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}g.closePath();g.fillStyle=b.col;g.fill();g.lineWidth=r*.16;g.strokeStyle=OUT;g.stroke();
+ g.strokeStyle=OUT;g.fillStyle=OUT;g.lineWidth=r*.2;g.beginPath();
+ if(id==='slippery'){g.arc(0,0,r*.45,-.4,4.4);g.stroke();g.beginPath();g.moveTo(r*.2,-r*.45);g.lineTo(r*.62,-r*.28);g.lineTo(r*.3,r*.05);g.closePath();g.fill();}
+ else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
+ else{g.arc(-r*.08,0,r*.5,0,6.283);g.fill();g.fillStyle=b.col;for(const[a,c]of[[.02,-.24],[-.24,-.16],[-.02,.02]]){g.beginPath();g.arc(r*a,r*c,r*.09,0,6.283);g.fill();}}
+ g.restore();
+}
+function drawChampName(e){
+ const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
+ const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
+}

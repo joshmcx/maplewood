@@ -13,12 +13,15 @@ const BADGES={
   tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
  bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
   bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
+ trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'Your blaster only holds 3 shots',
+  max:3, dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
 };
 const BADGE_SLOTS=2;
 const CHAMPS=[
  {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
+ {id:'bogey',badge:'trick',type:'sham',name:'Big Bogey',    where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.5,room:0},   // the boss of Downtown: bogey.js
 ];
 const wears=id=>P.badges.on.includes(id);
 
@@ -28,7 +31,7 @@ function makeChamp(c){
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
-const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty};   // the ones with their own fight
+const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey};   // the ones with their own fight
 const champsLeft=()=>CHAMPS.filter(c=>BOSSES[c.id]?!SAVE.flags[c.id+'Beaten']:!P.badges.own.includes(c.badge));   // a boss who got new moves comes back once in older saved games
 // a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number)
 function giveRoom(list){
@@ -45,8 +48,9 @@ function winBadge(c){
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.slick=0;
+ P.slick=0;P.ammo=maxAmmo();
 }
+const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
 
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
@@ -65,6 +69,17 @@ function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
  if(e.brain){e.bal+=12;return false;}   // you can't just stop a boss, but it rattles him
  e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
+}
+// Trick Shot: a shot that lands while a monster winds up
+function trickShot(e){
+ const K=BADGES.trick;if(!wears('trick')||e.stun>0)return;
+ if(e===B){
+  if(!(B.state==='slamW'||B.state==='chargeW')||B.bigT>T)return;
+  B.bigT=T+K.glordRest;B.state='rec';B.t=.4;
+ }else if(e.state!=='wind')return;
+ else if(e.brain){if(e.trickT>T)return;e.trickT=T+.6;e.bal+=K.bar;e.balT=T;float(e.x,e.y-e.r-96,'Trick shot!',K.col);return;}
+ else{e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);}
+ e.stun=K.dizzy;shake=Math.max(shake,5);float(e.x,e.y-e.r-34,'TRICK SHOT!',K.col,1.2);
 }
 function bigStopGlord(){
  if(!wears('big')||!P.swing||!P.swing.heavy||!(B.state==='slamW'||B.state==='chargeW'||B.state==='charge')||B.bigT>T)return;
@@ -101,6 +116,7 @@ function drawBadge(g,id,x,y,r){
  g.strokeStyle=OUT;g.fillStyle=OUT;g.lineWidth=r*.2;g.beginPath();
  if(id==='slippery'){g.arc(0,0,r*.45,-.4,4.4);g.stroke();g.beginPath();g.moveTo(r*.2,-r*.45);g.lineTo(r*.62,-r*.28);g.lineTo(r*.3,r*.05);g.closePath();g.fill();}
  else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
+ else if(id==='trick'){g.lineWidth=r*.15;g.arc(0,0,r*.42,0,6.283);g.stroke();for(let i=0;i<4;i++){const a=i*1.571;g.beginPath();g.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);g.lineTo(Math.cos(a)*r*.68,Math.sin(a)*r*.68);g.stroke();}g.beginPath();g.arc(0,0,r*.13,0,6.283);g.fill();}
  else{g.arc(-r*.08,0,r*.5,0,6.283);g.fill();g.fillStyle=b.col;for(const[a,c]of[[.02,-.24],[-.24,-.16],[-.02,.02]]){g.beginPath();g.arc(r*a,r*c,r*.09,0,6.283);g.fill();}}
  g.restore();
 }

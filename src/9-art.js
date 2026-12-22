@@ -294,7 +294,7 @@ function drawShambler(e,C,lx,ly){
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
- const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=SHIRTS[seed%3].map(C);
+ const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=(e.golf?['#ff7ab8','#d94f92','#ffe08a']:SHIRTS[seed%3]).map(C);
  ctx.save();ctx.translate(e.x+quake,e.y);
  // feet in torn trousers
  for(const o of[-1,1]){const ph=wk+(o>0?Math.PI:0),x=o*7+lx*Math.sin(ph)*5*mv,y=15+ly*Math.sin(ph)*3*mv-Math.max(0,Math.cos(ph))*4*mv;
@@ -339,7 +339,7 @@ function drawShambler(e,C,lx,ly){
  if(!front){circle(-6,-11,2.6,skinD);circle(4,-15,1.9,skinD);circle(7,-7,2.2,skinD);}else circle(-lx*11-(Math.abs(lx)<.4?12:0),-4,2,skinD);
  ctx.restore();
  // a gloom mushroom growing on its head
- {const mx=seed%2?9:-9,sz=.8+(seed%3)*.12;ctx.save();ctx.translate(mx-lx*4,-19);ctx.rotate(mx*.05);ctx.scale(sz,sz);rr(ctx,-2,-5,4,7,1.5);inked(C('#efe3ff'),1.6);ctx.beginPath();ctx.ellipse(0,-5,6,4.4,0,Math.PI,0);ctx.closePath();inked(C('#b26bff'),1.8);circle(-2,-7,1.1,'#fff');circle(2.2,-6.4,.9,'#fff');ctx.restore();}
+ if(!e.golf){const mx=seed%2?9:-9,sz=.8+(seed%3)*.12;ctx.save();ctx.translate(mx-lx*4,-19);ctx.rotate(mx*.05);ctx.scale(sz,sz);rr(ctx,-2,-5,4,7,1.5);inked(C('#efe3ff'),1.6);ctx.beginPath();ctx.ellipse(0,-5,6,4.4,0,Math.PI,0);ctx.closePath();inked(C('#b26bff'),1.8);circle(-2,-7,1.1,'#fff');circle(2.2,-6.4,.9,'#fff');ctx.restore();}
  if(front){ // googly eyes with sleepy lids, and a jaw with two teeth
   const lid=wind?0:down>.2||rest?.5:(T*.31+wob)%1<.03?1:.24;
   for(const[ox,oy,r,pr]of[[-6,0,6,2.6],[6,1,4.6,2]]){const x=ex+ox,y=ey+oy;ctx.beginPath();ctx.arc(x,y,r,0,6.283);inked('#fffbe0',1.8);
@@ -352,7 +352,9 @@ function drawShambler(e,C,lx,ly){
   if(open>3.6)oval(ex,my+open*.45,3.4,1.7,'#e0708a');
   ctx.fillStyle='#fffbe0';ctx.fillRect(ex-3.4,my-open+.6,2.6,Math.min(3,open));if(open>1.8)ctx.fillRect(ex+1.4,my+open-2.8,2.2,2.2);
  }
+ if(e.golf)drawVisor(ex*.6,ey-6,lx,C);
  for(const a of arms)if(!a.back)arm(a);
+ if(e.golf){const a=arms[1];drawPutter(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,null));}   // Big Bogey's putter
  if(e.sign){const a=arms[1];drawStopSign(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,sw?swA:null),1);}   // Stan's stop sign
  // the streak of the slam, out past the body
  if(swipe>0){const a0=Math.atan2(ly,lx),R=43,n=10;ctx.fillStyle=`rgba(255,244,214,${swipe*.8})`;ctx.beginPath();

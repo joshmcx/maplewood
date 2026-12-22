@@ -33,11 +33,11 @@ function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
 const upgradeCost=()=>TUNE.upgradeCost+TUNE.upgradeCostGrows*(eliLevel()-1);
 function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
-function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=RANGED[P.ranged].max;}
+function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
 // hitting things up close puts shots back in the blaster
-function reload(st){if(P.ranged==='none'||P.ammo>=RANGED[P.ranged].max)return;P.load+=st;if(P.load>=TUNE.staminaPerAmmo){P.load-=TUNE.staminaPerAmmo;P.ammo++;float(P.x,P.y-34,'+1 ammo','#7fd8ff');}}
+function reload(st){if(P.ranged==='none'||P.ammo>=maxAmmo())return;P.load+=st;if(P.load>=TUNE.staminaPerAmmo){P.load-=TUNE.staminaPerAmmo;P.ammo++;float(P.x,P.y-34,'+1 ammo','#7fd8ff');}}
 
 /* ================================================================
    ELI: moving, swinging, shooting, rolling, drinking juice
@@ -170,6 +170,7 @@ function shoot(){
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
+ if(fromBullet&&!fromBullet.golf&&!e.dead)trickShot(e);
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
@@ -229,7 +230,7 @@ function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
  if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
  if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
- if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=RANGED[ch.ranged].max;tadaSoon(tadaWeapon('ranged',ch.ranged));}
+ if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}
  saveGame();
 }
 

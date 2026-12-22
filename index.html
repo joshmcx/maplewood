@@ -1014,15 +1014,15 @@ function hit(e,dmg,kb,crack,fromBullet){
   e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
- if(e.brain)dmg=stanHit(e,dmg,fromBullet);
+ dmg=e.brain?stanHit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, stance.js
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)stanHurt(e);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
- let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
+ let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&(kb<TUNE.toughOut||stanceMax(e))?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
  e.vx+=dx/d*170*shove;e.vy+=dy/d*170*shove;
  hitFx(e,dx/d,dy/d,dmg,kb,fromBullet);
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
- if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
+ if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
@@ -1036,7 +1036,7 @@ function beat(e,dx,dy,kb){
 function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
-  if(from&&from.brain)stanDodged();
+  if(from)dodgedThrough();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0)return;
@@ -1079,7 +1079,7 @@ function updMonsters(dt){
   const dP=Math.hypot(P.x-e.x,P.y-e.y);if(dP>(e.state==='idle'?1000:1500)&&!e.minion)continue;   // far away monsters wait
   const S=e.stats||ETYPES[e.type],spd=S.spd*(nt?TUNE.nightSpeed:1)*(e.hype>0?1.4:1);
   if(e.hype>0)e.hype-=dt;if(e.alert>0)e.alert-=dt;
-  e.flash=Math.max(0,e.flash-dt);e.t-=dt;e.cd-=dt;
+  e.flash=Math.max(0,e.flash-dt);e.t-=dt;e.cd-=dt;if(!e.brain)updStance(e,dt);
   // sliding from knockback
   e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.004,dt);e.vy*=Math.pow(.004,dt);
   if(e.stun>0){e.stun-=dt;collide(e);continue;}
@@ -1090,9 +1090,10 @@ function updMonsters(dt){
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
-   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
+   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
+  else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
   else if(e.brain)updStan(e,{d,ux,uy,step,S,home,dt},dt);   // the boss of Old Town: stan.js
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
@@ -1144,13 +1145,13 @@ const inArena=o=>o.x>ARENA.x&&o.x<ARENA.x+ARENA.w&&o.y>ARENA.y&&o.y<ARENA.y+AREN
    GLORD, King of the Gloom
    ================================================================ */
 function resetBoss(){
- Object.assign(B,{x:6520,y:1200,hp:TUNE.glordHealth,maxHp:TUNE.glordHealth,state:'rec',t:1.2,active:false,phase2:false,flash:0,stun:0,n:0});
+ Object.assign(B,{stance:0,x:6520,y:1200,hp:TUNE.glordHealth,maxHp:TUNE.glordHealth,state:'rec',t:1.2,active:false,phase2:false,flash:0,stun:0,n:0});
  doorClosed=false;enemies=enemies.filter(e=>!e.minion);
 }
 function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
  if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
- if(B.stun>0)dmg*=1.5;   // hit him while he's dizzy for extra damage
+ if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
@@ -1162,6 +1163,7 @@ function updBoss(dt){
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
  const sp=B.phase2?1.35:1,dx=P.x-B.x,dy=P.y-B.y,d=Math.hypot(dx,dy)||1;
  B.flash=Math.max(0,B.flash-dt);B.t-=dt;B.touchT-=dt;
+ updStance(B,dt);if(kneeling(B))return;
  if(B.stun>0){B.stun-=dt;return;}
  if(d<B.r+P.r&&B.touchT<=0){B.touchT=.8;hurtEli(18*TUNE.glordPower,B);}
  if(B.state==='rec'){
@@ -1368,7 +1370,7 @@ function animate(dt){
  for(const e of enemies){
   if(e.dead||Math.abs(e.x-P.x)>1100||Math.abs(e.y-P.y)>900)continue;
   if(e.sq===undefined)Object.assign(e,{sq:0,sqv:0,tilt:0,hitT:0,atkT:0,wk:e.wob,px:e.x,py:e.y,mv:0,up:0});
-  if(e.brain)poseStan(e);
+  if(e.brain)poseStan(e);else poseKneel(e);
   spring(e,dt);e.hitT=Math.max(0,e.hitT-dt);e.atkT=Math.max(0,e.atkT-dt);e.tilt=toward(e.tilt,0,9,dt);
   const m=Math.min(40,Math.hypot(e.x-e.px,e.y-e.py));e.px=e.x;e.py=e.y;e.mv=toward(e.mv,Math.min(1,m/dt/45),8,dt);
   e.wk+=e.type==='crit'?dt*(4+6*e.mv):m*.11+dt*.5;
@@ -1846,6 +1848,7 @@ function bowlOver(o,by){
 }
 // a Mowbeast's front is metal. Hits there barely count, unless it's dizzy or the hit is a real slammer
 function mowGuard(e,dmg,crackN,fromX,fromY){
+ if(kneeling(e))return dmg;   // on its knee it can't guard
  if(e.stun>0)return dmg*1.5;
  const dx=fromX-e.x,dy=fromY-e.y,d=Math.hypot(dx,dy)||1;
  if((dx*e.dir.x+dy*e.dir.y)/d<.25||crackN>=5)return dmg;
@@ -2104,8 +2107,8 @@ function wearBadge(id){ // tap to wear, tap again to take off. A third one takes
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
 function badgeSwing(){
- if(!wears('slippery'))return 1;
- if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);return BADGES.slippery.hit;}
+ P.boost=1;if(!wears('slippery'))return 1;
+ if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit;}
  return BADGES.slippery.other;
 }
 const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
@@ -2163,6 +2166,74 @@ function drawChampName(e){
  if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
+ stanceBar(e.x,y+9,w,e);
+}
+
+/* ================================================================
+   STANCE: how to knock a big monster off its feet
+   Heavy hits, and hits right after rolling through an attack, wear down a monster's stance.
+   The white bar under its health shows how close it is. When it breaks, the monster drops to a knee
+   and stops whatever it was doing. The next hit up close is a CRITICAL hit.
+   Quick taps barely count, and the bar drains if Eli leaves the monster alone.
+   Little monsters have no stance: they fall over anyway. Slowpoke Stan has his own numbers in stan.js.
+   ================================================================ */
+const STANCE={
+ max:{sham:30,armor:40,mow:42,jelly:38},    // how much each kind can take. Not in the list = no stance
+ named:1.8,                                 // the ones with names can take this much more
+ glord:110,                                 // and so can the King of the Gloom
+ quick:.15, heavy:.9,                       // a hit wears it down by its stamina cost times this
+ dodge:26, dodgeTime:1.6,                   // extra for the first hit after rolling through an attack, and how long Eli has to land it
+ calm:2.5, bigCalm:6, drain:14,             // after this many seconds without a hit it recovers, this much a second. Glord and the named ones wait longer
+ kneel:2.6, glordKneel:3.2,                 // seconds on its knee
+ crit:2.5, slickCrit:1.35,                  // how much harder a critical hit is. The small one is for a Slippery hit, which is already 3 times as hard
+};
+const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ?STANCE.named:1);
+const kneeling=e=>e.state==='kneel';
+// Eli rolled through an attack: his next hit rattles whoever he hits
+function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
+// the crash of a critical hit. Returns how much harder it is
+function critHit(e){
+ const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,x=e.x-dx/d*e.r*.5,y=e.y-dy/d*e.r*.5-6;
+ P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
+ parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
+ for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
+ texts.push({x:e.x,y:e.y-e.r-44,txt:'CRITICAL!',col:GOLD,t:1.1,size:26});
+ return P.boost>1?STANCE.slickCrit:STANCE.crit;
+}
+// a hit up close or a shot. Returns the damage, bigger for a critical hit
+function stanceHit(e,dmg,fromBullet){
+ const max=stanceMax(e),S=P.swing;if(!max||fromBullet||!S)return dmg;
+ if(kneeling(e)){
+  const k=critHit(e);e.stance=0;e.state='rec';e.t=.9;e.cd=Math.max(e.cd||0,1.4);
+  if(e.armor>0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);}   // there goes the helmet
+  return dmg*k;
+ }
+ if(e.state==='hop'||e.state==='charge')return dmg;          // too fast to trip
+ let n=S.cost*(S.heavy?STANCE.heavy:STANCE.quick);
+ if(P.brave>T){P.brave=0;n+=STANCE.dodge;parts.push({x:e.x,y:e.y,vx:0,vy:0,t:.3,col:'#fff',r:e.r*.7,ring:true});}
+ e.stance=(e.stance||0)+n;e.stanceT=T;
+ if(e.stance>=max&&e.hp>dmg){                                // it breaks
+  e.stance=max;e.state='kneel';e.t=e===B?STANCE.glordKneel:STANCE.kneel;e.move='';e.fake=e.again=e.thought=false;e.stun=0;e.vx=e.vy=0;
+  shake=Math.max(shake,8);stop=Math.max(stop,.08);dust(e.x,e.y+e.r*.7,10,120);parts.push({x:e.x,y:e.y,vx:0,vy:0,t:.4,col:'#fff',r:e.r,ring:true});
+ }
+ return dmg;
+}
+function updStance(e,dt){
+ if(kneeling(e)){if(e.t<=0){e.stance=0;e.state='rec';e.t=.35;}}
+ else if(e.stance>0&&T-e.stanceT>(e===B||e.champ?STANCE.bigCalm:STANCE.calm))e.stance=Math.max(0,e.stance-STANCE.drain*dt);
+}
+
+/* ---------- how it looks ---------- */
+// sagging to one side with its head down
+function poseKneel(e){
+ if(!kneeling(e))return;
+ e.tilt+=((e.type==='jelly'?.1:.24)*(Math.sin(e.wob||0)<0?-1:1)+Math.sin(T*2.4)*.03-e.tilt)*.2;e.sq=Math.max(e.sq,e.type==='jelly'?.34:.2);
+}
+// the white bar. It only shows once the stance is hurt
+function stanceBar(x,y,w,e){
+ const k=kneeling(e)?1:clamp((e.stance||0)/stanceMax(e),0,1);if(!(k>.02))return;
+ rr(ctx,x-w/2-1.5,y-1.5,w+3,6,3);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();
+ rr(ctx,x-w/2,y,Math.max(3,w*k),3,1.5);ctx.fillStyle=kneeling(e)&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();
 }
 
 /* ================================================================
@@ -2189,8 +2260,8 @@ const STAN={
  signReach:1.18,                            // the stop sign makes his slams and sweeps reach this much farther
  lock:.2, turn:3.2, step:210,               // he stops turning this long before a slam. Until then he turns this fast, and steps in this fast
  balance:120, quick:.6, heavy:.9, brave:24, shot:2,   // a hit fills the balance bar by its stamina cost times quick or heavy. brave = extra after rolling through an attack
- braveTime:1.6, calm:2.5, calmDown:9,       // how long that bonus waits. After calm seconds without a hit the bar drains
- kneel:3.4, huge:2.5,                       // seconds on his knee, and how much harder the next hit is
+ calm:2.5, calmDown:9,                      // after calm seconds without a hit the bar drains
+ kneel:3.4,                                 // seconds on his knee. The critical hit is in stance.js
 };
 const SIGNPOST={x:2812,y:2012};             // where the stop sign stands before he takes it
 CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
@@ -2201,14 +2272,11 @@ const theStan=()=>enemies.find(e=>e.brain&&!e.dead);
 function makeStan(e){Object.assign(e,{brain:true,sweep:STAN.sweep,bal:0,balT:-9,flopT:0,spinT:0,last:'',lift:0});e.stats.see=STAN.see;}
 
 /* ---------- getting hit ---------- */
-// Eli rolled through one of his attacks: the next hit rattles him
-function stanDodged(){P.brave=T+STAN.braveTime;}
 function stanHit(e,dmg,fromBullet){
  const S=P.swing;
  if(e.state==='kneel'){
   if(fromBullet)return dmg;
-  e.state='rec';e.t=1.2;e.cd=.4;e.bal=0;e.tilt=0;P.brave=0;shake=14;stop=Math.max(stop,.16);kick(P.face.x,P.face.y,12);crack(e.x,e.y+12,70);dust(e.x,e.y+10,14,160);
-  float(e.x,e.y-e.r-60,'CRUNCH!','#fff',1.3);return dmg*STAN.huge;
+  e.state='rec';e.t=1.2;e.cd=.4;e.bal=0;e.tilt=0;return dmg*critHit(e);
  }
  if(e.state==='change'||e.inAir)return dmg;
  let n=fromBullet||!S?STAN.shot:S.cost*(S.heavy?STAN.heavy:STAN.quick);
@@ -6393,6 +6461,8 @@ function drawEnemy(e){
  if(e.hype>0&&!e.gone)drawHype(e,top);
  if(e.stun>0)dizzyStars(e.x,e.y-e.r-top+6,e.r*.8+4);
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));
+ if(!e.champ&&!e.gone)stanceBar(e.x,e.y-e.r-top+5,33,e);
+ if(kneeling(e)&&!e.brain&&!e.gone)dizzyStars(e.x,e.y-e.r-6,e.r*.9+4,3);
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
  if(!e.brain&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
@@ -6518,7 +6588,7 @@ function drawHUD(){
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
   rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);
-  rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();}
+  rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
  if(banner.t>0){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
   if(banner.sub){ctx.font='800 16px Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeText(banner.sub,W/2,bannerY()+28,W-30);ctx.fillStyle='#fff';ctx.fillText(banner.sub,W/2,bannerY()+28,W-30);}ctx.globalAlpha=1;}
  if(hintI>=0&&hintI<HINTS.length&&phase==='play'&&!B.active&&banner.t<=0){
@@ -6571,7 +6641,7 @@ requestAnimationFrame(loop);
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='f84822778e',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='945cfc56f0',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -6998,7 +7068,7 @@ function lungeLine(e,len){ // dashed red arrow that shows where a monster is abo
 function drawGlord(b){
  b=b||B;if(b.dead)return;
  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,r=b.r,fl=b.flash>0,C=c=>fl?'#fff':c,mad=b.phase2,sp=mad?1.35:1;
- const dizzy=b.stun>0||(b.state==='rec'&&b.hitWall&&b.t>0);
+ const dizzy=b.stun>0||kneeling(b)||(b.state==='rec'&&b.hitWall&&b.t>0);
  // warnings painted on the floor
  if(b.active&&b.state==='slamW'){const pr=clamp(1-b.t/(.95/sp),0,1);
   ctx.fillStyle=`rgba(255,40,60,${.12+pr*.28})`;ctx.beginPath();ctx.arc(b.x,b.y,150,0,6.283);ctx.fill();
@@ -7011,7 +7081,7 @@ function drawGlord(b){
  if(mad&&b.active)glowAt(b.x,b.y,r*2.3+Math.sin(T*9)*6,'#ff2b5b',.4,true);
  ctx.fillStyle='rgba(10,0,25,.38)';ctx.beginPath();ctx.ellipse(b.x,b.y+r*.8,r*1.15,r*.42,0,0,6.283);ctx.fill();
  const up=b.up||0,sl=(b.slamT||0)/.4,moving=b.active&&(b.state==='rec'||b.state==='charge'),wad=moving?Math.sin(b.wk||0):0;
- const asleep=!b.active,breathe=Math.sin(T*(asleep?1.6:3))*2.2,sq=b.state==='slamW'?.88:b.state==='roar'?1.08:b.state==='charge'?.92:1+breathe*.006;
+ const asleep=!b.active,breathe=Math.sin(T*(asleep?1.6:3))*2.2,sq=kneeling(b)?.8:b.state==='slamW'?.88:b.state==='roar'?1.08:b.state==='charge'?.92:1+breathe*.006;
  const body=C(mad?'#8a1d52':'#55208c'),bodyD=C(mad?'#5c0f36':'#36105e'),bodyL=C(mad?'#c04a80':'#7c3fc0');
  ctx.save();ctx.translate(b.x+(stop>0&&b.hitT>.1?(Math.random()-.5)*4:0),b.y+r*.8);ctx.rotate(wad*.05+(b.tilt||0)*.35+(b.state==='chargeW'?-b.dir.x*.12:b.state==='charge'?b.dir.x*.16:0));{const s=clamp(b.sq||0,-.2,.25)*.7;ctx.scale(1+s,1-s);}ctx.translate(0,-r*.8-Math.abs(wad)*5);
  // big fists

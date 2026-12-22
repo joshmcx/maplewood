@@ -50,8 +50,8 @@ function wearBadge(id){ // tap to wear, tap again to take off. A third one takes
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
 function badgeSwing(){
- if(!wears('slippery'))return 1;
- if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);return BADGES.slippery.hit;}
+ P.boost=1;if(!wears('slippery'))return 1;
+ if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit;}
  return BADGES.slippery.other;
 }
 const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
@@ -109,4 +109,5 @@ function drawChampName(e){
  if(e.brain){drawStanBars(e);return;}
  const y=e.y-e.r*(e.type==='jelly'?2.5:1)-(e.type==='jelly'?16:46);label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,15);
  const w=90;rr(ctx,e.x-w/2-2,y-3,w+4,10,5);ctx.fillStyle=OUT;ctx.fill();rr(ctx,e.x-w/2,y-1,Math.max(3,w*e.hp/e.maxHp),6,3);ctx.fillStyle='#ff5a78';ctx.fill();
+ stanceBar(e.x,y+9,w,e);
 }

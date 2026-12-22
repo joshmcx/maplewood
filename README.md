@@ -21,6 +21,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
+| `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |
 | `r6-puzzles.js` | the ten puzzles |

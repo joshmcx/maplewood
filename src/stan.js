@@ -22,8 +22,8 @@ const STAN={
  signReach:1.18,                            // the stop sign makes his slams and sweeps reach this much farther
  lock:.2, turn:3.2, step:210,               // he stops turning this long before a slam. Until then he turns this fast, and steps in this fast
  balance:120, quick:.6, heavy:.9, brave:24, shot:2,   // a hit fills the balance bar by its stamina cost times quick or heavy. brave = extra after rolling through an attack
- braveTime:1.6, calm:2.5, calmDown:9,       // how long that bonus waits. After calm seconds without a hit the bar drains
- kneel:3.4, huge:2.5,                       // seconds on his knee, and how much harder the next hit is
+ calm:2.5, calmDown:9,                      // after calm seconds without a hit the bar drains
+ kneel:3.4,                                 // seconds on his knee. The critical hit is in stance.js
 };
 const SIGNPOST={x:2812,y:2012};             // where the stop sign stands before he takes it
 CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
@@ -34,14 +34,11 @@ const theStan=()=>enemies.find(e=>e.brain&&!e.dead);
 function makeStan(e){Object.assign(e,{brain:true,sweep:STAN.sweep,bal:0,balT:-9,flopT:0,spinT:0,last:'',lift:0});e.stats.see=STAN.see;}
 
 /* ---------- getting hit ---------- */
-// Eli rolled through one of his attacks: the next hit rattles him
-function stanDodged(){P.brave=T+STAN.braveTime;}
 function stanHit(e,dmg,fromBullet){
  const S=P.swing;
  if(e.state==='kneel'){
   if(fromBullet)return dmg;
-  e.state='rec';e.t=1.2;e.cd=.4;e.bal=0;e.tilt=0;P.brave=0;shake=14;stop=Math.max(stop,.16);kick(P.face.x,P.face.y,12);crack(e.x,e.y+12,70);dust(e.x,e.y+10,14,160);
-  float(e.x,e.y-e.r-60,'CRUNCH!','#fff',1.3);return dmg*STAN.huge;
+  e.state='rec';e.t=1.2;e.cd=.4;e.bal=0;e.tilt=0;return dmg*critHit(e);
  }
  if(e.state==='change'||e.inAir)return dmg;
  let n=fromBullet||!S?STAN.shot:S.cost*(S.heavy?STAN.heavy:STAN.quick);

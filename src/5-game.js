@@ -179,15 +179,15 @@ function hit(e,dmg,kb,crack,fromBullet){
   e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
- if(e.brain)dmg=stanHit(e,dmg,fromBullet);
+ dmg=e.brain?stanHit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, stance.js
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)stanHurt(e);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
- let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
+ let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&(kb<TUNE.toughOut||stanceMax(e))?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
  e.vx+=dx/d*170*shove;e.vy+=dy/d*170*shove;
  hitFx(e,dx/d,dy/d,dmg,kb,fromBullet);
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
- if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
+ if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
@@ -201,7 +201,7 @@ function beat(e,dx,dy,kb){
 function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
-  if(from&&from.brain)stanDodged();
+  if(from)dodgedThrough();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0)return;
@@ -244,7 +244,7 @@ function updMonsters(dt){
   const dP=Math.hypot(P.x-e.x,P.y-e.y);if(dP>(e.state==='idle'?1000:1500)&&!e.minion)continue;   // far away monsters wait
   const S=e.stats||ETYPES[e.type],spd=S.spd*(nt?TUNE.nightSpeed:1)*(e.hype>0?1.4:1);
   if(e.hype>0)e.hype-=dt;if(e.alert>0)e.alert-=dt;
-  e.flash=Math.max(0,e.flash-dt);e.t-=dt;e.cd-=dt;
+  e.flash=Math.max(0,e.flash-dt);e.t-=dt;e.cd-=dt;if(!e.brain)updStance(e,dt);
   // sliding from knockback
   e.x+=e.vx*dt;e.y+=e.vy*dt;e.vx*=Math.pow(.004,dt);e.vy*=Math.pow(.004,dt);
   if(e.stun>0){e.stun-=dt;collide(e);continue;}
@@ -255,9 +255,10 @@ function updMonsters(dt){
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
-   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
+   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
+  else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
   else if(e.brain)updStan(e,{d,ux,uy,step,S,home,dt},dt);   // the boss of Old Town: stan.js
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
@@ -309,13 +310,13 @@ const inArena=o=>o.x>ARENA.x&&o.x<ARENA.x+ARENA.w&&o.y>ARENA.y&&o.y<ARENA.y+AREN
    GLORD, King of the Gloom
    ================================================================ */
 function resetBoss(){
- Object.assign(B,{x:6520,y:1200,hp:TUNE.glordHealth,maxHp:TUNE.glordHealth,state:'rec',t:1.2,active:false,phase2:false,flash:0,stun:0,n:0});
+ Object.assign(B,{stance:0,x:6520,y:1200,hp:TUNE.glordHealth,maxHp:TUNE.glordHealth,state:'rec',t:1.2,active:false,phase2:false,flash:0,stun:0,n:0});
  doorClosed=false;enemies=enemies.filter(e=>!e.minion);
 }
 function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
  if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
- if(B.stun>0)dmg*=1.5;   // hit him while he's dizzy for extra damage
+ if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
@@ -327,6 +328,7 @@ function updBoss(dt){
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
  const sp=B.phase2?1.35:1,dx=P.x-B.x,dy=P.y-B.y,d=Math.hypot(dx,dy)||1;
  B.flash=Math.max(0,B.flash-dt);B.t-=dt;B.touchT-=dt;
+ updStance(B,dt);if(kneeling(B))return;
  if(B.stun>0){B.stun-=dt;return;}
  if(d<B.r+P.r&&B.touchT<=0){B.touchT=.8;hurtEli(18*TUNE.glordPower,B);}
  if(B.state==='rec'){

@@ -393,7 +393,7 @@ function lungeLine(e,len){ // dashed red arrow that shows where a monster is abo
 function drawGlord(b){
  b=b||B;if(b.dead)return;
  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,r=b.r,fl=b.flash>0,C=c=>fl?'#fff':c,mad=b.phase2,sp=mad?1.35:1;
- const dizzy=b.stun>0||(b.state==='rec'&&b.hitWall&&b.t>0);
+ const dizzy=b.stun>0||kneeling(b)||(b.state==='rec'&&b.hitWall&&b.t>0);
  // warnings painted on the floor
  if(b.active&&b.state==='slamW'){const pr=clamp(1-b.t/(.95/sp),0,1);
   ctx.fillStyle=`rgba(255,40,60,${.12+pr*.28})`;ctx.beginPath();ctx.arc(b.x,b.y,150,0,6.283);ctx.fill();
@@ -406,7 +406,7 @@ function drawGlord(b){
  if(mad&&b.active)glowAt(b.x,b.y,r*2.3+Math.sin(T*9)*6,'#ff2b5b',.4,true);
  ctx.fillStyle='rgba(10,0,25,.38)';ctx.beginPath();ctx.ellipse(b.x,b.y+r*.8,r*1.15,r*.42,0,0,6.283);ctx.fill();
  const up=b.up||0,sl=(b.slamT||0)/.4,moving=b.active&&(b.state==='rec'||b.state==='charge'),wad=moving?Math.sin(b.wk||0):0;
- const asleep=!b.active,breathe=Math.sin(T*(asleep?1.6:3))*2.2,sq=b.state==='slamW'?.88:b.state==='roar'?1.08:b.state==='charge'?.92:1+breathe*.006;
+ const asleep=!b.active,breathe=Math.sin(T*(asleep?1.6:3))*2.2,sq=kneeling(b)?.8:b.state==='slamW'?.88:b.state==='roar'?1.08:b.state==='charge'?.92:1+breathe*.006;
  const body=C(mad?'#8a1d52':'#55208c'),bodyD=C(mad?'#5c0f36':'#36105e'),bodyL=C(mad?'#c04a80':'#7c3fc0');
  ctx.save();ctx.translate(b.x+(stop>0&&b.hitT>.1?(Math.random()-.5)*4:0),b.y+r*.8);ctx.rotate(wad*.05+(b.tilt||0)*.35+(b.state==='chargeW'?-b.dir.x*.12:b.state==='charge'?b.dir.x*.16:0));{const s=clamp(b.sq||0,-.2,.25)*.7;ctx.scale(1+s,1-s);}ctx.translate(0,-r*.8-Math.abs(wad)*5);
  // big fists

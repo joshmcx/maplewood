@@ -134,6 +134,7 @@ function bowlOver(o,by){
 }
 // a Mowbeast's front is metal. Hits there barely count, unless it's dizzy or the hit is a real slammer
 function mowGuard(e,dmg,crackN,fromX,fromY){
+ if(kneeling(e))return dmg;   // on its knee it can't guard
  if(e.stun>0)return dmg*1.5;
  const dx=fromX-e.x,dy=fromY-e.y,d=Math.hypot(dx,dy)||1;
  if((dx*e.dir.x+dy*e.dir.y)/d<.25||crackN>=5)return dmg;

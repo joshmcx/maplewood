@@ -147,7 +147,7 @@ function updSwing(dt){
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
   if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
+ if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
 }
 // the sledgehammer comes down
@@ -376,7 +376,7 @@ function updWorld(dt){
  // shortcuts open when Eli walks up to them from the far side
  for(const g of GATES)if(!SAVE.gates[g.id]&&Math.hypot(P.x-g.openFrom.x,P.y-g.openFrom.y)<110){SAVE.gates[g.id]=true;walls=walls.filter(w=>w.gate!==g);buildGrid();shake=8;poof(g.x+g.w/2,g.y+g.h/2,'#a8743f',16);say('Shortcut opened!',g.name==='Fallen tree'?'You rolled the fallen tree off the bridge':'You unlocked the school gate');}
  // walking into a chest opens it
- CHESTS.forEach(ch=>{if(!SAVE.chests[ch.id]&&Math.hypot(ch.x-P.x,ch.y-P.y)<40)openChest(ch);});
+ CHESTS.forEach(ch=>{if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<40)openChest(ch);});
  // getting your goo back
  if(pile&&phase==='play'&&Math.hypot(pile.x-P.x,pile.y-P.y)<30){addGoo(pile.amt,pile.x,pile.y);say('Got your goo back!');pile=null;saveGame();}
  // a new area

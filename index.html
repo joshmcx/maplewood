@@ -248,7 +248,8 @@ const TUNE={
  safeZone:900, levelEvery:480,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
- maxUpgrade:8, upgradeCost:30, upgradeCostGrows:13,   // the first upgrade costs 30 goo, and each one after that costs 13 more
+ maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
+ weaponCost:{bat:150,blaster:200,stick:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -286,15 +287,15 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:6,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:3,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:5,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:9,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:9,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:5,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:8,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:14,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:9,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:4,see:300,wind:.65},
- mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:1,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:6,see:400,wind:1.1},
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:14,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:6,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:2,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:9,see:400,wind:1.1},
 };
 
 
@@ -990,7 +991,7 @@ function updSwing(dt){
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
   if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
+ if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
 }
 // the sledgehammer comes down
@@ -1219,7 +1220,7 @@ function updWorld(dt){
  // shortcuts open when Eli walks up to them from the far side
  for(const g of GATES)if(!SAVE.gates[g.id]&&Math.hypot(P.x-g.openFrom.x,P.y-g.openFrom.y)<110){SAVE.gates[g.id]=true;walls=walls.filter(w=>w.gate!==g);buildGrid();shake=8;poof(g.x+g.w/2,g.y+g.h/2,'#a8743f',16);say('Shortcut opened!',g.name==='Fallen tree'?'You rolled the fallen tree off the bridge':'You unlocked the school gate');}
  // walking into a chest opens it
- CHESTS.forEach(ch=>{if(!SAVE.chests[ch.id]&&Math.hypot(ch.x-P.x,ch.y-P.y)<40)openChest(ch);});
+ CHESTS.forEach(ch=>{if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<40)openChest(ch);});
  // getting your goo back
  if(pile&&phase==='play'&&Math.hypot(pile.x-P.x,pile.y-P.y)<30){addGoo(pile.amt,pile.x,pile.y);say('Got your goo back!');pile=null;saveGame();}
  // a new area
@@ -7858,6 +7859,20 @@ function drawTada(dt){
  ctx=game;
 }
 
+/* ---------- weapon chests are glued shut, and only goo opens them ---------- */
+// what each one costs is in TUNE.weaponCost. Goo chests are free and open by themselves
+for(const ch of CHESTS){
+ ch.cost=TUNE.weaponCost[ch.melee||ch.ranged]||0;if(!ch.cost)continue;
+ const shut=()=>!SAVE.chests[ch.id];
+ thing({x:ch.x,y:ch.y+6,r:62,up:62,verb:'Open: '+ch.cost+' goo',when:shut,act(){
+  if(P.goo<ch.cost){float(ch.x,ch.y-66,'Needs '+(ch.cost-P.goo)+' more goo',LIME,1.6);A.sqv+=4;return;}
+  P.goo-=ch.cost;poof(ch.x,ch.y-8,LIME,22);openChest(ch);}});
+ live({x:ch.x,y:ch.y,w:120,h:120,z:'over',draw(){if(!shut())return; // the price tag
+  const y=ch.y-34+Math.sin(T*2.4)*1.5,ok=P.goo>=ch.cost;ctx.font='800 13px Nunito,sans-serif';const w=ctx.measureText(ch.cost).width+32;
+  rr(ctx,ch.x-w/2,y-11,w,22,11);ctx.fillStyle=ok?LIME:'rgba(18,8,32,.85)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=ok?OUT:LIME;ctx.stroke();
+  gooDrop(ctx,ch.x-w/2+13,y+3,4.5,OUT,1.2);ctx.textAlign='left';ctx.fillStyle=ok?'#1d0f33':'#fff';ctx.fillText(ch.cost,ch.x-w/2+22,y+4.8);}});
+}
+
 /* ---------- enough goo for an upgrade ---------- */
 const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
 let upTold=false,upSince=-9;
@@ -7886,7 +7901,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='c32ef0f417',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='e54a72ab96',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

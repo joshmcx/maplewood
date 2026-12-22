@@ -81,6 +81,20 @@ function drawTada(dt){
  ctx=game;
 }
 
+/* ---------- weapon chests are glued shut, and only goo opens them ---------- */
+// what each one costs is in TUNE.weaponCost. Goo chests are free and open by themselves
+for(const ch of CHESTS){
+ ch.cost=TUNE.weaponCost[ch.melee||ch.ranged]||0;if(!ch.cost)continue;
+ const shut=()=>!SAVE.chests[ch.id];
+ thing({x:ch.x,y:ch.y+6,r:62,up:62,verb:'Open: '+ch.cost+' goo',when:shut,act(){
+  if(P.goo<ch.cost){float(ch.x,ch.y-66,'Needs '+(ch.cost-P.goo)+' more goo',LIME,1.6);A.sqv+=4;return;}
+  P.goo-=ch.cost;poof(ch.x,ch.y-8,LIME,22);openChest(ch);}});
+ live({x:ch.x,y:ch.y,w:120,h:120,z:'over',draw(){if(!shut())return; // the price tag
+  const y=ch.y-34+Math.sin(T*2.4)*1.5,ok=P.goo>=ch.cost;ctx.font='800 13px Nunito,sans-serif';const w=ctx.measureText(ch.cost).width+32;
+  rr(ctx,ch.x-w/2,y-11,w,22,11);ctx.fillStyle=ok?LIME:'rgba(18,8,32,.85)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=ok?OUT:LIME;ctx.stroke();
+  gooDrop(ctx,ch.x-w/2+13,y+3,4.5,OUT,1.2);ctx.textAlign='left';ctx.fillStyle=ok?'#1d0f33':'#fff';ctx.fillText(ch.cost,ch.x-w/2+22,y+4.8);}});
+}
+
 /* ---------- enough goo for an upgrade ---------- */
 const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
 let upTold=false,upSince=-9;

@@ -43,7 +43,8 @@ const TUNE={
  safeZone:900, levelEvery:480,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
- maxUpgrade:8, upgradeCost:30, upgradeCostGrows:13,   // the first upgrade costs 30 goo, and each one after that costs 13 more
+ maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
+ weaponCost:{bat:150,blaster:200,stick:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -81,13 +82,13 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:6,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:3,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:5,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:9,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:9,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:5,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:8,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:14,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:9,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:4,see:300,wind:.65},
- mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:1,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:6,see:400,wind:1.1},
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:14,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:6,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:2,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:9,see:400,wind:1.1},
 };

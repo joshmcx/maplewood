@@ -65,7 +65,9 @@ body.playing #pauseBtn{display:flex}
 .ctl{display:grid;grid-template-columns:44px 1fr;gap:8px 12px;text-align:left;align-items:center;margin:14px auto;max-width:420px;font-size:15px}
 .ctl em{font-style:normal;width:40px;height:40px;border-radius:50%;border:3px solid var(--c);display:flex;align-items:center;justify-content:center}
 .ctl svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.short:not(.narrow) #bRest{top:calc(10px + var(--st));height:48px;font-size:15px;padding:0 18px}
+/* a phone held sideways: Rest, Read and Open sit just left of Roll, by the right thumb */
+.short:not(.narrow) #bRest{top:auto;left:auto;right:calc(244px + var(--sr));bottom:calc(30px + var(--sb));transform:none;height:56px;font-size:16px;padding:0 18px;white-space:nowrap}
+.short:not(.narrow) #bRest.down{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .lo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 8px}
 .lo button{font-size:14px;padding:8px 12px;margin:0;background:#3a2558;color:#fff;border:2px solid #5a3a8a;text-align:left;max-width:220px}

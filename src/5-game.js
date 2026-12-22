@@ -168,6 +168,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
+ if(blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
@@ -253,8 +254,9 @@ function updMonsters(dt){
   }
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
-   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
-   else if(e.type==='crit'){if(d<180&&e.cd<=0&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind);e.dir={x:ux,y:uy};}else step(ux,uy,d<180?.3:1);}
+   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
+    else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
+   else if(e.type==='crit')updCritter(e,{d,ux,uy,step,S});
    else if(e.type==='spit'){
     if(d<170)step(-ux,-uy,1.2);else if(d>300)step(ux,uy);else step(-uy*Math.sin(e.wob),ux*Math.sin(e.wob),.6);
     if(e.cd<=0&&d<360){e.state='wind';e.t=windUp(e,S.wind);}
@@ -272,7 +274,7 @@ function updMonsters(dt){
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
      lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
-     e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;
+     e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
      if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.5;}else e.again=false;   // Slowpoke Stan swings twice
     }
    }

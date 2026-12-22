@@ -175,6 +175,7 @@ function draw(){
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
  if(!e.gone){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
+ const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.type==='sham'||e.type==='armor')drawShambler(e,C,lx,ly);
  else if(e.type==='crit')drawCritter(e,C,lx,ly);
  else if(e.type==='spit')drawSpitter(e,C,lx,ly);
@@ -182,6 +183,7 @@ function drawEnemy(e){
  else if(e.type==='jelly'||e.type==='mini')drawJelly(e,C,lx,ly);
  else if(e.type==='horn')drawHorn(e,C,lx,ly);
  if(e.type==='armor'&&e.armor>0)drawHelmet(e,C);
+ if(lid&&ly>=-.45)drawLid(e,C,lx,ly);
  if(fl&&!e.gone){const k=e.flash/.12;ctx.globalAlpha=Math.min(1,k);star(e.x-lx*e.r*.6,e.y-ly*e.r*.6-4,(1.6-k)*e.r*.9+6,'#fff',e.wob);ctx.globalAlpha=1;}
  const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:24;
  if(e.hype>0&&!e.gone)drawHype(e,top);

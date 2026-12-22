@@ -993,6 +993,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
+ if(blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
@@ -1078,8 +1079,9 @@ function updMonsters(dt){
   }
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
-   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
-   else if(e.type==='crit'){if(d<180&&e.cd<=0&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind);e.dir={x:ux,y:uy};}else step(ux,uy,d<180?.3:1);}
+   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
+    else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
+   else if(e.type==='crit')updCritter(e,{d,ux,uy,step,S});
    else if(e.type==='spit'){
     if(d<170)step(-ux,-uy,1.2);else if(d>300)step(ux,uy);else step(-uy*Math.sin(e.wob),ux*Math.sin(e.wob),.6);
     if(e.cd<=0&&d<360){e.state='wind';e.t=windUp(e,S.wind);}
@@ -1097,7 +1099,7 @@ function updMonsters(dt){
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
      lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
-     e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;
+     e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
      if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.5;}else e.again=false;   // Slowpoke Stan swings twice
     }
    }
@@ -1707,11 +1709,12 @@ const BRAINS={
    faceEli(e,m,2.4*dt);
    if(m.d>250||!clearLine(e.x,e.y,P.x,P.y))m.step(m.ux,m.uy);   // too far away, or something is in the way
    else if(m.d<120)m.step(-m.ux,-m.uy,.8);
-   if(e.cd<=0&&m.d<330&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,m.S.wind);}
+   if(e.cd<=0&&m.d<330&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';const f=MOVES.fake;e.fake=!e.champ&&!e.faked&&e.level>=f.fromLevel&&Math.random()<f.chance;e.faked=e.fake;e.t=e.t0=windUp(e,e.fake?f.time:m.S.wind);}
   }else if(e.state==='wind'){ // rev the engine. It stops turning just before it goes, and that's the moment to roll
    if(e.t>.25)faceEli(e,m,3.5*dt);
    if(Math.random()<dt*20)dust(e.x-e.dir.x*22,e.y-e.dir.y*16+8,1);
-   if(e.t<=0){e.state='charge';e.t=1.05;e.hitP=false;e.bowled=new Set();}
+   if(e.t<=0&&e.fake){e.fake=false;e.t=e.t0=windUp(e,MOVES.fake.then);e.vx+=e.dir.x*190;e.vy+=e.dir.y*190;e.sqv=(e.sqv||0)+9;dust(e.x-e.dir.x*20,e.y+8,7);float(e.x,e.y-e.r-26,'putt putt','#ffcf3b');}   // that was only the fake start: see moves.js
+   else if(e.t<=0){e.state='charge';e.t=1.05;e.hitP=false;e.bowled=new Set();}
   }else if(e.state==='charge'){
    e.x+=e.dir.x*430*dt;e.y+=e.dir.y*430*dt;
    if(Math.random()<dt*30)dust(e.x-e.dir.x*20,e.y+10,1);
@@ -1788,12 +1791,14 @@ function split(e){
    ================================================================ */
 // a lawnmower that grew teeth. It turns, so you can always see which end is the dangerous one
 function drawMow(e,C,lx,ly){
- const wind=e.state==='wind',go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
+ const fake=e.state==='wind'&&e.fake,wind=e.state==='wind'&&!fake,go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
  const q=wind?Math.sin(T*70)*1.6:go?Math.sin(T*50)*1.1:Math.sin(T*22)*.5;
  if(wind){ // the lane it will charge down
-  const p=clamp(1-e.t/ETYPES.mow.wind,0,1);ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);
+  const p=clamp(1-e.t/(e.t0||ETYPES.mow.wind),0,1);ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);
   ctx.fillStyle=`rgba(255,60,80,${.1+p*.16})`;ctx.fillRect(18,-20,380,40);ctx.fillStyle='rgba(255,60,80,.28)';ctx.fillRect(18,-20,380*p,40);
   ctx.strokeStyle='rgba(255,60,80,.8)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*90;ctx.beginPath();ctx.moveTo(18,-20);ctx.lineTo(398,-20);ctx.moveTo(18,20);ctx.lineTo(398,20);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+ if(fake){ // only coughing: a short yellow lane, and no exclamation mark
+  ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);ctx.fillStyle='rgba(255,207,59,.2)';ctx.fillRect(18,-20,92,40);ctx.strokeStyle='rgba(255,207,59,.9)';ctx.lineWidth=3;ctx.setLineDash([5,10]);ctx.strokeRect(18,-20,92,40);ctx.setLineDash([]);ctx.restore();}
  // at(forward,sideways,up): a spot on the mower, whichever way it is facing
  const at=(f,w,u)=>[e.x+q+c*f-s*w,e.y+6+(s*f+c*w)*K-(u||0)];
  const shape=(pts,col,lw)=>{ctx.beginPath();for(const p of pts)ctx.lineTo(...at(...p));ctx.closePath();inked(col,lw);};
@@ -1878,6 +1883,12 @@ function drawHype(e,top){
      Shambler   SWEEP. It pulls both arms back and a red half circle grows in
                 front of it. Rolling sideways isn't enough: roll THROUGH it to
                 get behind, or roll back out of the red.
+     Mowbeast   FAKE START. If the lane on the ground is short and yellow, the
+                engine is only coughing. Wait for the long red one, then roll.
+     Critters   TAKE TURNS. They run circles around Eli and jump one by one.
+                Watch for the one that turns pink.
+     Helmet     BLOCK. It holds a trash can lid in front. Quick taps bounce off.
+     shambler   A heavy hit knocks the lid aside, or hit it right after it swings.
    Every move warns first, and the red on the ground is exactly where it hits.
    ================================================================ */
 const MOVES={
@@ -1891,6 +1902,9 @@ const MOVES={
   time:.3,          // seconds for the arms to go around
   turn:1.7, step:120, lock:.22,   // while it winds up it turns and walks toward Eli, then holds still for the last bit
   rest:1.25},       // how long it is worn out afterwards: a good time to hit it
+ fake:{chance:.45,fromLevel:5,time:.65,then:.75},   // Mowbeast: seconds of coughing, then seconds of real warning
+ circle:{far:112,speed:.8,gap:.55},                 // critters: how wide they circle, how fast, and the seconds between two jumps
+ block:{far:190,hold:1.1,dizzy:1.3,crack:3},        // helmet shambler: how close Eli is when the lid goes up, how long it hides behind it between swings, how long a broken block leaves it dizzy, extra armor cracked
 };
 // does this shambler sweep this time? It makes up its mind once before every attack. Only one of them sweeps at a time, so there is always a way out
 function wantsSweep(e){
@@ -1926,6 +1940,40 @@ function drawSweepFloor(e){
  slice(R);ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*70*e.side;ctx.stroke();ctx.setLineDash([]);
  if(e.state==='sweep'){ // the streak behind the arms
   const to=sweepAngle(e),from=a-e.side*W.wide;for(let i=0;i<4;i++){const f=from+(to-from)*i/4;ctx.fillStyle=`rgba(255,244,214,${.14+i*.06})`;ctx.beginPath();ctx.arc(e.x,e.y,R,f,to,e.side<0);ctx.arc(e.x,e.y,R*.55,to,f,e.side>0);ctx.closePath();ctx.fill();}}
+}
+
+/* ---------- critters take turns ---------- */
+let critNext=0;
+function updCritter(e,m){
+ const C=MOVES.circle;if(critNext>T+3)critNext=0;
+ if(e.minion){if(m.d<180&&e.cd<=0&&mayAttack(e)){e.state='wind';e.t=windUp(e,m.S.wind);e.dir={x:m.ux,y:m.uy};}else m.step(m.ux,m.uy,m.d<180?.3:1);return;}   // Glord's helpers just go for it
+ if(m.d<190&&e.cd<=0&&T>=critNext&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){critNext=T+C.gap;e.state='wind';e.t=windUp(e,m.S.wind);e.dir={x:m.ux,y:m.uy};return;}
+ if(m.d>C.far+50||!clearLine(e.x,e.y,P.x,P.y)){m.step(m.ux,m.uy);return;}
+ const way=Math.sin(e.wob)>0?1:-1,pull=clamp((m.d-C.far)/40,-1,1),x=-m.uy*way+m.ux*pull,y=m.ux*way+m.uy*pull,l=Math.hypot(x,y)||1;
+ const x0=e.x,y0=e.y;m.step(x/l,y/l,C.speed);if(blocked(e.x+x/l*14,e.y+y/l*14)){e.x=x0;e.y=y0;e.wob+=Math.PI;}   // turn around at a wall
+}
+
+/* ---------- the helmet shambler's block ---------- */
+const blocking=e=>e.type==='armor'&&e.armor>0&&e.state==='chase'&&!(e.stun>0)&&Math.hypot(P.x-e.x,P.y-e.y)<MOVES.block.far;
+// returns true if the hit bounced off
+function blockHit(e,crackN,fromBullet){
+ if(!blocking(e))return false;
+ const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,x=e.x+dx/d*18,y=e.y+dy/d*14+4;
+ if(!fromBullet&&(P.swing&&P.swing.heavy||crackN>=5)){ // a slammer
+  e.stun=MOVES.block.dizzy;e.armor=Math.max(1,e.armor-MOVES.block.crack);shake=Math.max(shake,7);float(e.x,e.y-e.r-44,'Block broken!','#ffcf3b',1.2);dust(x,y,8,120);return false;
+ }
+ e.lidT=.18;parts.push({x,y,vx:0,vy:0,t:.14,life:.14,col:'#e8eefc',r:15,pow:true,rot:Math.random()*6});
+ float(x,y-26,'clang!','#c9cdd6');if(!fromBullet)push(dx/d,dy/d,9);return true;
+}
+function drawLid(e,C,lx,ly){
+ e.lidUp=toward(e.lidUp||0,blocking(e)?1:0,12,1/60);if(e.lidT>0)e.lidT-=1/60;
+ const u=e.lidUp,k=e.lidT>0?e.lidT/.18:0,side=lx>=0?-1:1,bob=-Math.abs(Math.sin(e.wk||0))*2*(e.mv||0);
+ const x=e.x+(lx*19)*u+side*17*(1-u)-lx*k*6,y=e.y+(9+ly*7)*u+10*(1-u)+bob-ly*k*5;
+ ctx.save();ctx.translate(x,y);ctx.rotate(k*Math.sin(T*70)*.12);
+ const w=(8+Math.abs(ly)*7)*u+7*(1-u),h=13*u+10*(1-u);
+ ctx.beginPath();ctx.ellipse(0,0,w,h,0,0,6.283);inked(k>0?'#fff':C('#9aa3b5'),2.4);
+ ctx.beginPath();ctx.ellipse(-lx*1.5,-1,w*.68,h*.68,0,0,6.283);ctx.fillStyle=C('#c9d1e0');ctx.fill();
+ rr(ctx,-3+lx*2,-4,6,8,2);inked(C('#6f7787'),1.6);ctx.restore();
 }
 
 /* ================================================================
@@ -5953,6 +6001,7 @@ function draw(){
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
  if(!e.gone){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
+ const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.type==='sham'||e.type==='armor')drawShambler(e,C,lx,ly);
  else if(e.type==='crit')drawCritter(e,C,lx,ly);
  else if(e.type==='spit')drawSpitter(e,C,lx,ly);
@@ -5960,6 +6009,7 @@ function drawEnemy(e){
  else if(e.type==='jelly'||e.type==='mini')drawJelly(e,C,lx,ly);
  else if(e.type==='horn')drawHorn(e,C,lx,ly);
  if(e.type==='armor'&&e.armor>0)drawHelmet(e,C);
+ if(lid&&ly>=-.45)drawLid(e,C,lx,ly);
  if(fl&&!e.gone){const k=e.flash/.12;ctx.globalAlpha=Math.min(1,k);star(e.x-lx*e.r*.6,e.y-ly*e.r*.6-4,(1.6-k)*e.r*.9+6,'#fff',e.wob);ctx.globalAlpha=1;}
  const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:24;
  if(e.hype>0&&!e.gone)drawHype(e,top);

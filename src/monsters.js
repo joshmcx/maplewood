@@ -70,11 +70,12 @@ const BRAINS={
    faceEli(e,m,2.4*dt);
    if(m.d>250||!clearLine(e.x,e.y,P.x,P.y))m.step(m.ux,m.uy);   // too far away, or something is in the way
    else if(m.d<120)m.step(-m.ux,-m.uy,.8);
-   if(e.cd<=0&&m.d<330&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,m.S.wind);}
+   if(e.cd<=0&&m.d<330&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';const f=MOVES.fake;e.fake=!e.champ&&!e.faked&&e.level>=f.fromLevel&&Math.random()<f.chance;e.faked=e.fake;e.t=e.t0=windUp(e,e.fake?f.time:m.S.wind);}
   }else if(e.state==='wind'){ // rev the engine. It stops turning just before it goes, and that's the moment to roll
    if(e.t>.25)faceEli(e,m,3.5*dt);
    if(Math.random()<dt*20)dust(e.x-e.dir.x*22,e.y-e.dir.y*16+8,1);
-   if(e.t<=0){e.state='charge';e.t=1.05;e.hitP=false;e.bowled=new Set();}
+   if(e.t<=0&&e.fake){e.fake=false;e.t=e.t0=windUp(e,MOVES.fake.then);e.vx+=e.dir.x*190;e.vy+=e.dir.y*190;e.sqv=(e.sqv||0)+9;dust(e.x-e.dir.x*20,e.y+8,7);float(e.x,e.y-e.r-26,'putt putt','#ffcf3b');}   // that was only the fake start: see moves.js
+   else if(e.t<=0){e.state='charge';e.t=1.05;e.hitP=false;e.bowled=new Set();}
   }else if(e.state==='charge'){
    e.x+=e.dir.x*430*dt;e.y+=e.dir.y*430*dt;
    if(Math.random()<dt*30)dust(e.x-e.dir.x*20,e.y+10,1);
@@ -151,12 +152,14 @@ function split(e){
    ================================================================ */
 // a lawnmower that grew teeth. It turns, so you can always see which end is the dangerous one
 function drawMow(e,C,lx,ly){
- const wind=e.state==='wind',go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
+ const fake=e.state==='wind'&&e.fake,wind=e.state==='wind'&&!fake,go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
  const q=wind?Math.sin(T*70)*1.6:go?Math.sin(T*50)*1.1:Math.sin(T*22)*.5;
  if(wind){ // the lane it will charge down
-  const p=clamp(1-e.t/ETYPES.mow.wind,0,1);ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);
+  const p=clamp(1-e.t/(e.t0||ETYPES.mow.wind),0,1);ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);
   ctx.fillStyle=`rgba(255,60,80,${.1+p*.16})`;ctx.fillRect(18,-20,380,40);ctx.fillStyle='rgba(255,60,80,.28)';ctx.fillRect(18,-20,380*p,40);
   ctx.strokeStyle='rgba(255,60,80,.8)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*90;ctx.beginPath();ctx.moveTo(18,-20);ctx.lineTo(398,-20);ctx.moveTo(18,20);ctx.lineTo(398,20);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+ if(fake){ // only coughing: a short yellow lane, and no exclamation mark
+  ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);ctx.fillStyle='rgba(255,207,59,.2)';ctx.fillRect(18,-20,92,40);ctx.strokeStyle='rgba(255,207,59,.9)';ctx.lineWidth=3;ctx.setLineDash([5,10]);ctx.strokeRect(18,-20,92,40);ctx.setLineDash([]);ctx.restore();}
  // at(forward,sideways,up): a spot on the mower, whichever way it is facing
  const at=(f,w,u)=>[e.x+q+c*f-s*w,e.y+6+(s*f+c*w)*K-(u||0)];
  const shape=(pts,col,lw)=>{ctx.beginPath();for(const p of pts)ctx.lineTo(...at(...p));ctx.closePath();inked(col,lw);};

@@ -7,7 +7,7 @@ out=sys.argv[1] if len(sys.argv)>1 else os.path.join(here,'index.html')
 only=sys.argv[2:]
 regions=[os.path.basename(p) for p in sorted(glob.glob(os.path.join(d,'r[0-9]*.js')))]
 if only: regions=[r for r in regions if any(r.startswith(o) for o in only)]
-parts=['page-head.html','page-body.html','1-tune.js','2-setup.js','3-world.js','4-paint.js','5-game.js','motion.js','kit.js']+['monsters.js','badges.js']+regions+['packs.js','6-ui.js','9-art.js']
+parts=['page-head.html','page-body.html','1-tune.js','2-setup.js','3-world.js','4-paint.js','5-game.js','motion.js','kit.js']+['monsters.js','moves.js','badges.js']+regions+['packs.js','6-ui.js','9-art.js']
 html=''.join(open(os.path.join(d,p)).read()+'\n' for p in parts)+'}\n</script>\n</body></html>\n'
 open(out,'w').write(html)
 print(out,len(html.splitlines()),'lines',len(html)//1024,'KB',regions)

@@ -147,6 +147,7 @@ function draw(){
  drawPile();
  for(const l of lobs)drawLob(l);
  // characters, sorted so the ones lower on screen stand in front
+ for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
@@ -188,7 +189,7 @@ function drawEnemy(e){
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
- if(e.state!=='idle'&&e.state!=='wind'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
+ if(e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.

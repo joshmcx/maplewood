@@ -58,7 +58,7 @@ const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWin
 function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
-const BUSY={wind:1,lunge:1,charge:1,hop:1};
+const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
  e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
@@ -70,7 +70,7 @@ function bigStopGlord(){
 // with Bowling, a hit sends the monster off like a bowling ball if there is somebody to hit behind it
 function bowlShove(e,ux,uy,dmg,shove){
  if(!wears('bowling')||e.champ)return shove;
- for(const o of enemies)if(o!==e&&!o.dead){const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);if(d<150&&d>0&&(dx*ux+dy*uy)/d>.55){if(e.state!=='wind')shove=Math.max(shove,BADGES.bowling.shove);e.roll={t:.4,dmg:dmg*BADGES.bowling.bump,hit:new Set([e])};break;}}
+ for(const o of enemies)if(o!==e&&!o.dead){const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);if(d<150&&d>0&&(dx*ux+dy*uy)/d>.55){if(e.state!=='wind'&&e.state!=='sweep')shove=Math.max(shove,BADGES.bowling.shove);e.roll={t:.4,dmg:dmg*BADGES.bowling.bump,hit:new Set([e])};break;}}
  return shove;
 }
 function bump(o,x,y,roll){

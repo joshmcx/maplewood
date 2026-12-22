@@ -1001,12 +1001,12 @@ function hit(e,dmg,kb,crack,fromBullet){
  }
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
- let shove=e.champ?kb*.2:!big?kb:e.state==='wind'&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
+ let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
  e.vx+=dx/d*170*shove;e.vy+=dy/d*170*shove;
  hitFx(e,dx/d,dy/d,dmg,kb,fromBullet);
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
- if(e.state==='wind'&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
+ if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
@@ -1078,7 +1078,7 @@ function updMonsters(dt){
   }
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
-   else if(e.type==='sham'||e.type==='armor'){if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
+   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
    else if(e.type==='crit'){if(d<180&&e.cd<=0&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind);e.dir={x:ux,y:uy};}else step(ux,uy,d<180?.3:1);}
    else if(e.type==='spit'){
     if(d<170)step(-ux,-uy,1.2);else if(d>300)step(ux,uy);else step(-uy*Math.sin(e.wob),ux*Math.sin(e.wob),.6);
@@ -1087,6 +1087,7 @@ function updMonsters(dt){
    else BRAINS[e.type](e,{d,ux,uy,step,S,dt},dt);
   }
   else if(BRAINS[e.type]&&e.state!=='rec')BRAINS[e.type](e,{d,ux,uy,step,S,dt},dt);   // the tricky ones: monsters.js
+  else if(sweeping(e))updSweep(e,{d,ux,uy},dt);
   else if(e.state==='wind'){
    if((e.type==='sham'||e.type==='armor')&&e.t<.3&&d>S.reach){e.x+=ux*TUNE.shamStep*dt;e.y+=uy*TUNE.shamStep*dt;}   // stepping into the swing
    if(e.type==='crit')e.dir={x:e.dir.x*.9+ux*.1,y:e.dir.y*.9+uy*.1};
@@ -1324,7 +1325,7 @@ function animate(dt){
   spring(e,dt);e.hitT=Math.max(0,e.hitT-dt);e.atkT=Math.max(0,e.atkT-dt);e.tilt=toward(e.tilt,0,9,dt);
   const m=Math.min(40,Math.hypot(e.x-e.px,e.y-e.py));e.px=e.x;e.py=e.y;e.mv=toward(e.mv,Math.min(1,m/dt/45),8,dt);
   e.wk+=e.type==='crit'?dt*(4+6*e.mv):m*.11+dt*.5;
-  e.up=toward(e.up,e.state==='wind'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
+  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
  }
  if(B.sq===undefined)Object.assign(B,{sq:0,sqv:0,tilt:0,hitT:0,slamT:0,up:0,wk:0,px:B.x,py:B.y});
  spring(B,dt);B.tilt=toward(B.tilt,0,9,dt);B.hitT=Math.max(0,B.hitT-dt);B.slamT=Math.max(0,B.slamT-dt);
@@ -1648,7 +1649,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();
 
 /* ---------- fighting in groups ---------- */
 // only a few monsters may attack at the same moment. The rest circle and wait, so a big group is hard but fair
-const ATTACKING={wind:1,lunge:1,charge:1,hop:1};
+const ATTACKING={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 let attackersNow=0;
 let chasersNow=0;
 function countAttackers(){attackersNow=chasersNow=0;for(const e of enemies)if(!e.dead&&!e.minion){if(e.type!=='horn'&&ATTACKING[e.state])attackersNow++;if(e.type!=='mini'&&e.state!=='idle'&&e.state!=='home')chasersNow++;}}
@@ -1873,6 +1874,61 @@ function drawHype(e,top){
 }
 
 /* ================================================================
+   MONSTER MOVES: tricks that stop one dodge from beating everything
+     Shambler   SWEEP. It pulls both arms back and a red half circle grows in
+                front of it. Rolling sideways isn't enough: roll THROUGH it to
+                get behind, or roll back out of the red.
+   Every move warns first, and the red on the ground is exactly where it hits.
+   ================================================================ */
+const MOVES={
+ fromLevel:3,       // the shamblers on the first streets don't know these tricks
+ sweep:{chance:.6,  // how often a shambler sweeps instead of slamming (never twice in a row)
+  from:125,         // it can start this far away, and walks in while it winds up
+  power:1.25,       // it hits this much harder than a slam
+  wind:.95,         // seconds of warning
+  reach:124,        // how far the long arms go
+  wide:1.8,         // how far around to each side (1.57 would be exactly a half circle)
+  time:.3,          // seconds for the arms to go around
+  turn:1.7, step:120, lock:.22,   // while it winds up it turns and walks toward Eli, then holds still for the last bit
+  rest:1.25},       // how long it is worn out afterwards: a good time to hit it
+};
+// does this shambler sweep this time? It makes up its mind once before every attack. Only one of them sweeps at a time, so there is always a way out
+function wantsSweep(e){
+ if(e.type!=='sham'||e.champ||e.minion||e.level<MOVES.fromLevel||e.thought||e.stun>0)return false;
+ if(enemies.some(o=>o!==e&&!o.dead&&sweeping(o)&&Math.hypot(o.x-e.x,o.y-e.y)<400))return false;
+ e.thought=true;return e.lastMove!=='sweep'&&Math.random()<MOVES.sweep.chance;
+}
+const sweeping=e=>e.move==='sweep'&&(e.state==='wind'||e.state==='sweep');
+function startSweep(e,m){e.thought=false;e.move=e.lastMove='sweep';e.state='wind';e.t=e.t0=windUp(e,MOVES.sweep.wind);e.dir={x:m.ux,y:m.uy};e.side=Math.random()<.5?1:-1;e.hitP=false;}
+function updSweep(e,m,dt){
+ const W=MOVES.sweep;
+ if(e.state==='wind'){
+  if(e.t>W.lock){faceEli(e,m,W.turn*dt);if(m.d>62){e.x+=m.ux*W.step*dt;e.y+=m.uy*W.step*dt;}}
+  if(e.t<=0){e.state='sweep';e.t=W.time;dust(e.x,e.y+10,5);}
+  return;
+ }
+ // the arms go around. They can only hit Eli at the moment they pass him
+ const k=clamp(1-e.t/W.time,0,1),off=turn(Math.atan2(e.dir.y,e.dir.x),Math.atan2(m.uy,m.ux))*e.side;
+ if(!e.hitP&&off<=-W.wide+2*W.wide*k){e.hitP=true;if(Math.abs(off)<=W.wide&&m.d<W.reach+P.r*.5)hurtEli(e.dmg*W.power,e);}
+ if(e.t<=0){e.state='rec';e.t=W.rest;e.move='';e.sqv=(e.sqv||0)+8;}
+}
+// which way the arms point during a sweep
+function sweepAngle(e){
+ const a=Math.atan2(e.dir.y,e.dir.x),W=MOVES.sweep;
+ return a+e.side*(e.state==='sweep'?-W.wide+2*W.wide*clamp(1-e.t/W.time,0,1):-W.wide*Math.min(1,(e.t0-e.t)/.3));
+}
+function drawSweepFloor(e){
+ if(!sweeping(e))return;
+ const W=MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=W.reach;
+ const slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-W.wide,a+W.wide);ctx.closePath();};
+ slice(R);ctx.fillStyle=`rgba(255,60,80,${.1+p*.1})`;ctx.fill();
+ if(e.state==='wind'){slice(R*p);ctx.fillStyle='rgba(255,60,80,.22)';ctx.fill();}
+ slice(R);ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*70*e.side;ctx.stroke();ctx.setLineDash([]);
+ if(e.state==='sweep'){ // the streak behind the arms
+  const to=sweepAngle(e),from=a-e.side*W.wide;for(let i=0;i<4;i++){const f=from+(to-from)*i/4;ctx.fillStyle=`rgba(255,244,214,${.14+i*.06})`;ctx.beginPath();ctx.arc(e.x,e.y,R,f,to,e.side<0);ctx.arc(e.x,e.y,R*.55,to,f,e.side>0);ctx.closePath();ctx.fill();}}
+}
+
+/* ================================================================
    BADGES: what makes one Eli fight differently from another.
    Every badge is good at one thing and costs him something else. He can wear two,
    and swap them at any campfire. They never stack and never level up.
@@ -1932,7 +1988,7 @@ const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWin
 function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
-const BUSY={wind:1,lunge:1,charge:1,hop:1};
+const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
  e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);e.stun=BADGES.big.dizzy;shake=Math.max(shake,7);float(e.x,e.y-e.r-34,'STOPPED!',BADGES.big.col,1.2);return true;
@@ -1944,7 +2000,7 @@ function bigStopGlord(){
 // with Bowling, a hit sends the monster off like a bowling ball if there is somebody to hit behind it
 function bowlShove(e,ux,uy,dmg,shove){
  if(!wears('bowling')||e.champ)return shove;
- for(const o of enemies)if(o!==e&&!o.dead){const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);if(d<150&&d>0&&(dx*ux+dy*uy)/d>.55){if(e.state!=='wind')shove=Math.max(shove,BADGES.bowling.shove);e.roll={t:.4,dmg:dmg*BADGES.bowling.bump,hit:new Set([e])};break;}}
+ for(const o of enemies)if(o!==e&&!o.dead){const dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);if(d<150&&d>0&&(dx*ux+dy*uy)/d>.55){if(e.state!=='wind'&&e.state!=='sweep')shove=Math.max(shove,BADGES.bowling.shove);e.roll={t:.4,dmg:dmg*BADGES.bowling.bump,hit:new Set([e])};break;}}
  return shove;
 }
 function bump(o,x,y,roll){
@@ -5869,6 +5925,7 @@ function draw(){
  drawPile();
  for(const l of lobs)drawLob(l);
  // characters, sorted so the ones lower on screen stand in front
+ for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
@@ -5910,7 +5967,7 @@ function drawEnemy(e){
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
- if(e.state!=='idle'&&e.state!=='wind'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
+ if(e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
@@ -6345,7 +6402,8 @@ function hidesFace(ax,ay,mx,my,bx,by,w,fx,fy,rx,ry){
 }
 const SHIRTS=[['#6b5a9a','#544680','#8573b8'],['#3f7f8c','#2f616c','#5fa3ae'],['#a8663f','#824c2d','#c98a5f']];   // so a group isn't all twins
 function drawShambler(e,C,lx,ly){
- const wind=e.state==='wind',wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
+ const sw=sweeping(e),swA=sw?sweepAngle(e):0;if(sw){lx=e.dir.x;ly=e.dir.y;}
+ const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
@@ -6367,6 +6425,8 @@ function drawShambler(e,C,lx,ly){
   sx+=(px*15-lx*13*near-sx)*up*.9;sy+=(-3-sy)*up*.7;
   const arc=atk>0?4*up*(1-up):0;
   hx+=(ux-hx)*up+arc*lx*26;hy+=(uy-hy)*up-arc*12;hx+=(dx-hx)*down;hy+=(dy-hy)*down;
+  if(sw){ // both long arms out to one side, then all the way around
+   const L2=(e.state==='sweep'?92:44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
   const mx=(sx+hx)/2+px*7*(1-down*.5),my=(sy+hy)/2+5*(1-up)+near*3;
   arms.push({sx,sy,mx,my,hx,hy,back:!front||(ly<0&&far>0)||hidesFace(sx,sy,mx,my,hx,hy,5,ex,ey+1,12,11)||hidesFace(hx,hy,hx,hy,hx,hy,8,ex,ey+1,12,11)});
  }

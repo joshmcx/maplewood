@@ -176,12 +176,12 @@ function hit(e,dmg,kb,crack,fromBullet){
  }
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
- let shove=e.champ?kb*.2:!big?kb:e.state==='wind'&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
+ let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&kb<TUNE.toughOut?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
  e.vx+=dx/d*170*shove;e.vy+=dy/d*170*shove;
  hitFx(e,dx/d,dy/d,dmg,kb,fromBullet);
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
- if(e.state==='wind'&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
+ if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
@@ -253,7 +253,7 @@ function updMonsters(dt){
   }
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
-   else if(e.type==='sham'||e.type==='armor'){if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
+   else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
    else if(e.type==='crit'){if(d<180&&e.cd<=0&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=windUp(e,S.wind);e.dir={x:ux,y:uy};}else step(ux,uy,d<180?.3:1);}
    else if(e.type==='spit'){
     if(d<170)step(-ux,-uy,1.2);else if(d>300)step(ux,uy);else step(-uy*Math.sin(e.wob),ux*Math.sin(e.wob),.6);
@@ -262,6 +262,7 @@ function updMonsters(dt){
    else BRAINS[e.type](e,{d,ux,uy,step,S,dt},dt);
   }
   else if(BRAINS[e.type]&&e.state!=='rec')BRAINS[e.type](e,{d,ux,uy,step,S,dt},dt);   // the tricky ones: monsters.js
+  else if(sweeping(e))updSweep(e,{d,ux,uy},dt);
   else if(e.state==='wind'){
    if((e.type==='sham'||e.type==='armor')&&e.t<.3&&d>S.reach){e.x+=ux*TUNE.shamStep*dt;e.y+=uy*TUNE.shamStep*dt;}   // stepping into the swing
    if(e.type==='crit')e.dir={x:e.dir.x*.9+ux*.1,y:e.dir.y*.9+uy*.1};

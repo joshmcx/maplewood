@@ -12,7 +12,7 @@
 
 /* ---------- fighting in groups ---------- */
 // only a few monsters may attack at the same moment. The rest circle and wait, so a big group is hard but fair
-const ATTACKING={wind:1,lunge:1,charge:1,hop:1};
+const ATTACKING={wind:1,sweep:1,lunge:1,charge:1,hop:1};
 let attackersNow=0;
 let chasersNow=0;
 function countAttackers(){attackersNow=chasersNow=0;for(const e of enemies)if(!e.dead&&!e.minion){if(e.type!=='horn'&&ATTACKING[e.state])attackersNow++;if(e.type!=='mini'&&e.state!=='idle'&&e.state!=='home')chasersNow++;}}

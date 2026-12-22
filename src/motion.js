@@ -86,7 +86,7 @@ function animate(dt){
   spring(e,dt);e.hitT=Math.max(0,e.hitT-dt);e.atkT=Math.max(0,e.atkT-dt);e.tilt=toward(e.tilt,0,9,dt);
   const m=Math.min(40,Math.hypot(e.x-e.px,e.y-e.py));e.px=e.x;e.py=e.y;e.mv=toward(e.mv,Math.min(1,m/dt/45),8,dt);
   e.wk+=e.type==='crit'?dt*(4+6*e.mv):m*.11+dt*.5;
-  e.up=toward(e.up,e.state==='wind'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
+  e.up=toward(e.up,e.state==='wind'&&e.move!=='sweep'?1:0,e.state==='wind'?14:26,dt);   // arms going up before a hit
  }
  if(B.sq===undefined)Object.assign(B,{sq:0,sqv:0,tilt:0,hitT:0,slamT:0,up:0,wk:0,px:B.x,py:B.y});
  spring(B,dt);B.tilt=toward(B.tilt,0,9,dt);B.hitT=Math.max(0,B.hitT-dt);B.slamT=Math.max(0,B.slamT-dt);

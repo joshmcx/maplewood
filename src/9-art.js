@@ -268,7 +268,8 @@ function hidesFace(ax,ay,mx,my,bx,by,w,fx,fy,rx,ry){
 }
 const SHIRTS=[['#6b5a9a','#544680','#8573b8'],['#3f7f8c','#2f616c','#5fa3ae'],['#a8663f','#824c2d','#c98a5f']];   // so a group isn't all twins
 function drawShambler(e,C,lx,ly){
- const wind=e.state==='wind',wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
+ const sw=sweeping(e),swA=sw?sweepAngle(e):0;if(sw){lx=e.dir.x;ly=e.dir.y;}
+ const wind=e.state==='wind'||sw,wob=e.wob||0,wk=e.wk||0,mv=e.mv||0,up=e.up||0,atk=e.atkT||0,rest=e.state==='rec',seed=Math.floor(wob*7);
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
@@ -290,6 +291,8 @@ function drawShambler(e,C,lx,ly){
   sx+=(px*15-lx*13*near-sx)*up*.9;sy+=(-3-sy)*up*.7;
   const arc=atk>0?4*up*(1-up):0;
   hx+=(ux-hx)*up+arc*lx*26;hy+=(uy-hy)*up-arc*12;hx+=(dx-hx)*down;hy+=(dy-hy)*down;
+  if(sw){ // both long arms out to one side, then all the way around
+   const L2=(e.state==='sweep'?92:44)+o*5,qx=-Math.sin(swA),qy=Math.cos(swA);sx=Math.cos(swA)*9+qx*o*5;sy=-2+Math.sin(swA)*6;hx=Math.cos(swA)*L2+qx*o*7;hy=Math.sin(swA)*L2+qy*o*6;}
   const mx=(sx+hx)/2+px*7*(1-down*.5),my=(sy+hy)/2+5*(1-up)+near*3;
   arms.push({sx,sy,mx,my,hx,hy,back:!front||(ly<0&&far>0)||hidesFace(sx,sy,mx,my,hx,hy,5,ex,ey+1,12,11)||hidesFace(hx,hy,hx,hy,hx,hy,8,ex,ey+1,12,11)});
  }

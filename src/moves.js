@@ -54,7 +54,7 @@ function sweepAngle(e){
  return a+e.side*(e.state==='sweep'?-W.wide+2*W.wide*clamp(1-e.t/W.time,0,1):-W.wide*Math.min(1,(e.t0-e.t)/.3));
 }
 function drawSweepFloor(e){
- if(e.brain&&drawStanFloor(e))return;
+ if(e.brain&&e.brain.floor(e))return;
  if(!sweeping(e))return;
  const W=e.sweep||MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=sweepReach(e);
  const slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-W.wide,a+W.wide);ctx.closePath();};

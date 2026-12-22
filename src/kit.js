@@ -228,7 +228,7 @@ function resetCats(){for(const c of KIT.cats)if(SAVE.cats[c.kind]){c.x=P.x-24+KI
 function catFight(c,S,dt){
  c.rest=(c.rest||0)-dt;if(c.post){c.foe=null;c.swipeT=0;return false;}
  if(c.swipeT>0){c.swipeT-=dt;c.atk=clamp(1-c.swipeT/.32,0,1);c.state='swipe';return true;}
- let e=c.foe;const ok=q=>!q.dead&&!q.gone&&!q.brain&&!q.champ&&q.state!=='idle'&&q.state!=='home'&&Math.hypot(q.x-P.x,q.y-P.y)<230;
+ let e=c.foe;const ok=q=>!q.dead&&!q.gone&&!q.brain&&!q.champ&&!q.baby&&q.state!=='idle'&&q.state!=='home'&&Math.hypot(q.x-P.x,q.y-P.y)<230;
  if(e&&!ok(e))e=c.foe=null;
  if(!e){if(c.rest>0||B.active)return false;let bd=1e9;for(const q of enemies)if(ok(q)){const d=Math.hypot(q.x-c.x,q.y-c.y);if(d<bd){bd=d;e=q;}}if(!e)return false;c.foe=e;c.run=1.6;}
  c.run-=dt;if(c.run<0){c.foe=null;c.rest=1;return false;}   // can't get there

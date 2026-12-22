@@ -180,8 +180,8 @@ function hit(e,dmg,kb,crack,fromBullet){
   e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
- dmg=e.brain?stanHit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, stance.js
- e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)stanHurt(e);
+ dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
+ e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)e.brain.hurt(e,dmg);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
  let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&(kb<TUNE.toughOut||stanceMax(e))?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
  const again=big&&e.shoved>T-1.2;e.shoved=T;if(!fromBullet)shove=bowlShove(e,dx/d,dy/d,dmg,shove);
@@ -196,7 +196,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
- if(e.type==='jelly')split(e);
+ if(e.type==='jelly'&&!e.brain)split(e);
  if(e.champ)winBadge(e.champ);
 }
 function hurtEli(dmg,from){
@@ -259,11 +259,12 @@ function updMonsters(dt){
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
-   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}}
+   else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)e.brain.reset(e);}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
   else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
-  else if(e.brain)updStan(e,{d,ux,uy,step,S,home,dt},dt);   // the boss of Old Town: stan.js
+  else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
+  else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
   else if(e.state==='chase'){
    if(!sees||(home>800&&!e.minion)){e.state='home';}
    else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js

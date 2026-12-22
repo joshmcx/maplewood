@@ -30,8 +30,12 @@ CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
 
 const stanBeaten=()=>!!SAVE.flags.stanBeaten;
 const bossFight=()=>enemies.some(e=>e.brain&&!e.dead&&e.state!=='idle'&&e.state!=='home');
-const theStan=()=>enemies.find(e=>e.brain&&!e.dead);
-function makeStan(e){Object.assign(e,{brain:true,sweep:STAN.sweep,bal:0,balT:-9,flopT:0,spinT:0,last:'',lift:0});e.stats.see=STAN.see;}
+const theStan=()=>enemies.find(e=>e.champ&&e.champ.id==='stan'&&!e.dead);
+// what makes a monster a boss. Every boss has one of these: upd = what it does, hit = how much a hit hurts, hurt = after a hit,
+// floor = the red on the ground, pose = how it leans, reset = when Eli ran away
+const STANBRAIN={upd:updStan,hit:stanHit,hurt:stanHurt,floor:drawStanFloor,pose:poseStan,balance:STAN.balance,
+ reset(e){Object.assign(e,{half:false,sign:false,bal:0,met:false,dizzy:false,lying:0,move:''});}};
+function makeStan(e){Object.assign(e,{brain:STANBRAIN,sweep:STAN.sweep,bal:0,balT:-9,flopT:0,spinT:0,last:'',lift:0});e.stats.see=STAN.see;}
 
 /* ---------- getting hit ---------- */
 function stanHit(e,dmg,fromBullet){
@@ -58,9 +62,9 @@ function stanHurt(e){
 /* ---------- what he does ---------- */
 function jump(e,x,y,air){e.inAir=true;e.t=e.air=air;e.x0=e.x;e.y0=e.y;e.tx=x;e.ty=y;e.vx=e.vy=0;e.sqv=(e.sqv||0)-9;dust(e.x,e.y+14,8,90);}
 // moves him along the jump. True when he lands
-function flying(e){
+function flying(e,size){
  const k=clamp(1-e.t/e.air,0,1);e.x=e.x0+(e.tx-e.x0)*k;e.y=e.y0+(e.ty-e.y0)*k;e.lift=Math.sin(k*Math.PI)*95;
- if(k<1)return false;e.inAir=false;e.lift=0;e.sqv=(e.sqv||0)+16;shake=Math.max(shake,10);crack(e.x,e.y+12,STAN.flop.size*.8);dust(e.x,e.y+12,14,150);return true;
+ if(k<1)return false;e.inAir=false;e.lift=0;e.sqv=(e.sqv||0)+16;shake=Math.max(shake,10);crack(e.x,e.y+12,(size||STAN.flop.size)*.8);dust(e.x,e.y+12,14,150);return true;
 }
 function stanPick(e,m){
  const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
@@ -180,12 +184,13 @@ function signAngle(e,lx,ly,up,down,out){
  const rest=-1.571-(lx<0?-1:1)*.5,d=Math.atan2(ly,lx);
  const high=-1.571-(lx<0?-1:1)*.35*up;return down>.05?high+turn(high,d)*down:rest+(high-rest)*up;
 }
-function drawStanBars(e){
- const y=e.y-e.r-58-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
+function drawBossBars(e){
+ if(e.brain.top)e.brain.top(e);
+ const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
  rr(ctx,e.x-w/2-3,y-3,w+6,19,6);ctx.fillStyle=OUT;ctx.fill();
  rr(ctx,e.x-w/2,y,Math.max(3,w*Math.max(0,e.hp)/e.maxHp),7,3);ctx.fillStyle=e.half?'#ff3b6b':'#ff5a78';ctx.fill();
- const k=e.state==='kneel'?1:e.bal/STAN.balance;if(k>.02){rr(ctx,e.x-w/2,y+9,w*k,4,2);ctx.fillStyle=e.state==='kneel'&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();}
- if(e.state==='kneel'||e.dizzy)dizzyStars(e.x,e.y-e.r-38,30,4);
+ const k=e.state==='kneel'?1:e.bal/e.brain.balance;if(k>.02){rr(ctx,e.x-w/2,y+9,w*k,4,2);ctx.fillStyle=e.state==='kneel'&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();}
+ if(e.state==='kneel'||e.dizzy)dizzyStars(e.x,e.y-e.r-(e.type==='jelly'?e.r*.6:38),30,4);
 }
 // the sign on its corner. He takes it with him, and leaves it lying there once he's beaten
 live({x:SIGNPOST.x,y:SIGNPOST.y-30,w:170,h:150,sortY:SIGNPOST.y,draw(g){

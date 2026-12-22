@@ -188,20 +188,20 @@ function drawMow(e,C,lx,ly){
 // a big see-through jelly. Look inside: that's three little ones waiting to pop out (and a sock)
 function drawJelly(e,C,lx,ly){
  const big=e.type==='jelly',r=e.r,wind=e.state==='wind',hop=e.state==='hop',k=hop?1-e.t/e.air:0,up=hop?Math.sin(k*Math.PI)*(big?70:34):0,wb=Math.sin(T*4+e.wob);
- if(wind||hop){const R=(e.champ?84:big?56:28),p=wind?clamp(1-e.t/ETYPES[e.type].wind,0,1)*.5:.5+k*.5;ctx.strokeStyle='rgba(255,60,80,.8)';ctx.lineWidth=2.5;ctx.setLineDash([7,6]);ctx.beginPath();ctx.ellipse(e.tx,e.ty+6,R,R*.8,0,0,6.283);ctx.stroke();ctx.setLineDash([]);
+ if((wind||hop)&&!e.brain){const R=(e.champ?84:big?56:28),p=wind?clamp(1-e.t/ETYPES[e.type].wind,0,1)*.5:.5+k*.5;ctx.strokeStyle='rgba(255,60,80,.8)';ctx.lineWidth=2.5;ctx.setLineDash([7,6]);ctx.beginPath();ctx.ellipse(e.tx,e.ty+6,R,R*.8,0,0,6.283);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='rgba(255,60,80,.24)';ctx.beginPath();ctx.ellipse(e.tx,e.ty+6,R*p,R*.8*p,0,0,6.283);ctx.fill();}
- const walk=Math.abs(Math.sin(e.wk||0))*(e.mv||0),sq=wind?.28:hop?-.16:wb*.045+walk*.12-(e.state==='rec'?-.1:0);
+ const walk=Math.abs(Math.sin(e.wk||0))*(e.mv||0),sq=e.flat?.72:e.brain?wb*.045+walk*.1:wind?.28:hop?-.16:wb*.045+walk*.12-(e.state==='rec'?-.1:0);
  ctx.save();ctx.translate(e.x,e.y+r*.75-up);ctx.scale(1+sq*.8,1-sq);
  const dome=()=>{ctx.beginPath();ctx.moveTo(-r*1.08,-r*.25);ctx.bezierCurveTo(-r*1.1,-r*2.1,r*1.1,-r*2.1,r*1.08,-r*.25);ctx.bezierCurveTo(r*1.05,r*.16,r*.5,r*.02,r*.36,r*.1);ctx.bezierCurveTo(r*.1,r*.22,-r*.2,r*.02,-r*.4,r*.1);ctx.bezierCurveTo(-r*.7,r*.18,-r*1.05,r*.12,-r*1.08,-r*.25);ctx.closePath();};
  dome();ctx.fillStyle=C(wind?'rgba(255,140,170,.86)':'rgba(70,205,210,.82)');ctx.fill();
  if(big&&!(e.flash>0)){
-  for(let i=0;i<3;i++){const a=T*.7+i*2.094+e.wob,x=Math.cos(a)*r*.52,y=-r*.62+Math.sin(a)*r*.22;circle(x,y,5.6,'rgba(18,120,140,.75)');circle(x-1.8,y-1,1.2,'#eaffff');circle(x+1.8,y-1,1.2,'#eaffff');}
+  const n=e.brain?Math.max(1,Math.round(e.hp/e.maxHp*9)):3;for(let i=0;i<n;i++){const a=T*.7+i*6.283/n+e.wob,x=Math.cos(a)*r*.52,y=-r*.62+Math.sin(a)*r*.22;circle(x,y,5.6,'rgba(18,120,140,.75)');circle(x-1.8,y-1,1.2,'#eaffff');circle(x+1.8,y-1,1.2,'#eaffff');}
   ctx.save();ctx.translate(r*.42,-r*1.12+wb*1.5);ctx.rotate(.5+wb*.1);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-2.5,-6,5,9);ctx.fillRect(-2.5,1,9,4.5);ctx.fillStyle='#e84a4a';ctx.fillRect(-2.5,-5,5,2);ctx.restore();}
  dome();ctx.lineWidth=big?2.6:2;ctx.strokeStyle=OUT;ctx.stroke();
  oval(-r*.45,-r*1.15,r*.26,r*.13,'rgba(255,255,255,.75)',-.6);circle(-r*.72,-r*.72,r*.07,'rgba(255,255,255,.7)');
- const ex=lx*r*.24,ey=-r*(big?1.02:.85)+ly*r*.12,es=big?4.6:2.9;
+ const ex=lx*r*.24,ey=-r*(big?1.02:.85)+ly*r*.12,es=e.brain?r*.17:big?4.6:2.9;
  for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*es*1.45,ey,es,0,6.283);inked('#fffbe0',1.6);circle(ex+o*es*1.45+lx*es*.4,ey+ly*es*.35,es*.5,'#111');}
- ctx.beginPath();ctx.ellipse(ex,ey+es*1.75,es*(wind?.9:.75),es*(wind||hop?.8:.35),0,0,6.283);ctx.fillStyle='#17414f';ctx.fill();
+ if(e.brain&&!e.flat)mamaFace(e,C,r,ex,ey,es);else{ctx.beginPath();ctx.ellipse(ex,ey+es*1.75,es*(wind?.9:.75),es*(wind||hop?.8:.35),0,0,6.283);ctx.fillStyle='#17414f';ctx.fill();}
  ctx.restore();
  if(wind&&big)bang(e.x,e.y-r*2-12);
 }

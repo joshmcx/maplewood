@@ -134,7 +134,7 @@ function bowlOver(o,by){
 }
 // a Mowbeast's front is metal. Hits there barely count, unless it's dizzy or the hit is a real slammer
 function mowGuard(e,dmg,crackN,fromX,fromY){
- if(kneeling(e))return dmg;   // on its knee it can't guard
+ if(kneeling(e)||e.hidden||e.dizzy)return dmg;   // on its knee or dizzy it can't guard
  if(e.stun>0)return dmg*1.5;
  const dx=fromX-e.x,dy=fromY-e.y,d=Math.hypot(dx,dy)||1;
  if((dx*e.dir.x+dy*e.dir.y)/d<.25||crackN>=5)return dmg;
@@ -153,9 +153,10 @@ function split(e){
    ================================================================ */
 // a lawnmower that grew teeth. It turns, so you can always see which end is the dangerous one
 function drawMow(e,C,lx,ly){
+ if(e.hidden){drawRustyHat(e.x,e.y-34+Math.sin(T*9)*1.5,C,Math.sin(T*5)*.1);return;}
  const fake=e.state==='wind'&&e.fake,wind=e.state==='wind'&&!fake,go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
  const q=wind?Math.sin(T*70)*1.6:go?Math.sin(T*50)*1.1:Math.sin(T*22)*.5;
- if(wind){ // the lane it will charge down
+ if(wind&&!e.brain){ // the lane it will charge down
   const p=clamp(1-e.t/(e.t0||ETYPES.mow.wind),0,1);ctx.save();ctx.translate(e.x,e.y+6);ctx.rotate(a);
   ctx.fillStyle=`rgba(255,60,80,${.1+p*.16})`;ctx.fillRect(18,-20,380,40);ctx.fillStyle='rgba(255,60,80,.28)';ctx.fillRect(18,-20,380*p,40);
   ctx.strokeStyle='rgba(255,60,80,.8)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*90;ctx.beginPath();ctx.moveTo(18,-20);ctx.lineTo(398,-20);ctx.moveTo(18,20);ctx.lineTo(398,20);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
@@ -172,8 +173,8 @@ function drawMow(e,C,lx,ly){
  if(s>0)handle();                       // the far end gets drawn first
  if(s<=0)teeth();
  const ws=[[-13,-17],[-13,17],[13,-17],[13,17]].sort((m,n)=>(s*m[0]+c*m[1])-(s*n[0]+c*n[1]));wheel(...ws[0]);wheel(...ws[1]);
- const red=C(e.stun>0?'#d98a7a':'#e84a4a'),deck=[[-18,-14],[-13,-18],[14,-18],[20,-12],[20,12],[14,18],[-13,18],[-18,14]];
- shape(deck.map(p=>[...p,2]),C('#a82f3a'),2.6);shape(deck.map(p=>[p[0]*.97,p[1]*.97,10]),red,2.2);
+ const red=C(e.stun>0?'#d98a7a':e.brain?'#b8623a':'#e84a4a'),deck=[[-18,-14],[-13,-18],[14,-18],[20,-12],[20,12],[14,18],[-13,18],[-18,14]];
+ shape(deck.map(p=>[...p,2]),C(e.brain?'#7d3f28':'#a82f3a'),2.6);shape(deck.map(p=>[p[0]*.97,p[1]*.97,10]),red,2.2);
  wheel(...ws[2]);wheel(...ws[3]);
  {const[x,y]=at(-5,0,14);ctx.beginPath();ctx.ellipse(x,y,9.5,8,0,0,6.283);inked(C('#5c6370'),2);ctx.beginPath();ctx.ellipse(x,y-5,6,3.6,0,0,6.283);inked(C('#22222c'),1.6);  // the engine
   for(let i=0;i<3;i++){const g=(T*(wind||go?2.4:.8)+i/3)%1;circle(x-c*g*12+Math.sin(i*9+T)*2,y-8-g*20,2+g*4,`rgba(90,80,110,${(1-g)*.45})`);}}
@@ -183,7 +184,8 @@ function drawMow(e,C,lx,ly){
  if(s>-.75)for(const o of[-1,1]){const[x,y]=at(9,o*7.5,17);ctx.beginPath();ctx.arc(x,y,5.6,0,6.283);inked('#fffbe0',1.8);
   if(e.stun>0){ctx.strokeStyle='#111';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-2.5,y-2.5);ctx.lineTo(x+2.5,y+2.5);ctx.moveTo(x+2.5,y-2.5);ctx.lineTo(x-2.5,y+2.5);ctx.stroke();}
   else{circle(x+c*2.2,y+s*2,2.4,wind||go?'#ff2b2b':'#111');ctx.strokeStyle=OUT;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-5,y-(o*(c>=0?1:1)>0?4:7));ctx.lineTo(x+5,y-(o>0?7:4));ctx.stroke();}}
- if(wind)bang(e.x,e.y-46);
+ if(e.brain)drawRustyHat(...at(-5,0,30),C,c*.12);
+ if(wind)bang(e.x,e.y-(e.brain?62:46));
 }
 // a big see-through jelly. Look inside: that's three little ones waiting to pop out (and a sock)
 function drawJelly(e,C,lx,ly){

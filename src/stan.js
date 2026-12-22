@@ -185,6 +185,7 @@ function signAngle(e,lx,ly,up,down,out){
  const high=-1.571-(lx<0?-1:1)*.35*up;return down>.05?high+turn(high,d)*down:rest+(high-rest)*up;
 }
 function drawBossBars(e){
+ if(e.hidden)return;
  if(e.brain.top)e.brain.top(e);
  const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
  rr(ctx,e.x-w/2-3,y-3,w+6,19,6);ctx.fillStyle=OUT;ctx.fill();

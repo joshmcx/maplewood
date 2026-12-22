@@ -22,6 +22,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
 | `mama.js` | Mama Wobble, the boss of Whisper Woods. Change her numbers at the top |
+| `rusty.js` | Old Rusty, the boss of the farms. Change his numbers at the top |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |

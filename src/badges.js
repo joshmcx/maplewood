@@ -18,7 +18,7 @@ const BADGE_SLOTS=2;
 const CHAMPS=[
  {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
- {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:2960,y:4260,hp:3.5,dmg:1.1,size:1.4},   // turns around and charges again
+ {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
 ];
 const wears=id=>P.badges.on.includes(id);
 
@@ -28,7 +28,7 @@ function makeChamp(c){
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
-const BOSSES={stan:makeStan,mama:makeMama};   // the ones with their own fight
+const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty};   // the ones with their own fight
 const champsLeft=()=>CHAMPS.filter(c=>BOSSES[c.id]?!SAVE.flags[c.id+'Beaten']:!P.badges.own.includes(c.badge));   // a boss who got new moves comes back once in older saved games
 // a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number)
 function giveRoom(list){

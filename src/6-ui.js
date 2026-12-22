@@ -185,7 +185,7 @@ function draw(){
 }
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
- if(!e.gone&&!e.inAir){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
+ if(!e.gone&&!e.inAir&&!e.hidden){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
  const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.type==='sham'||e.type==='armor')drawShambler(e,C,lx,ly);
  else if(e.type==='crit')drawCritter(e,C,lx,ly);

@@ -58,8 +58,9 @@ function prop(o){
 }
 function drawProp(o){
  const s=sprite(o.key,o.w,o.h+o.down,g=>{g.translate(o.w/2,o.h);o.paint(g);});
- const hide=o.fade!==false&&o.h>60&&P.y<o.y-4&&P.y>o.y-o.h&&Math.abs(P.x-o.x)<o.w/2;
- o.al=(o.al??1)+((hide?.4:1)-(o.al??1))*.15;ctx.globalAlpha=o.al;ctx.drawImage(s.c,o.x-o.w/2,o.y-o.h,o.w,o.h+o.down);ctx.globalAlpha=1;
+ const near=o.near&&Math.abs(P.x-o.x)<o.w/2+8&&P.y<o.y&&P.y>o.y-o.h-10;
+ const hide=near||o.fade!==false&&o.h>60&&P.y<o.y-4&&P.y>o.y-o.h&&Math.abs(P.x-o.x)<o.w/2;
+ o.al=(o.al??1)+((hide?near?.22:.4:1)-(o.al??1))*.15;ctx.globalAlpha=o.al;ctx.drawImage(s.c,o.x-o.w/2,o.y-o.h,o.w,o.h+o.down);ctx.globalAlpha=1;
 }
 /* live({x,y,w,h,z,draw,update}): something that moves. The box (centered on x,y) says when it's on screen.
    z: 'under' = on the ground, 'sort' = stands among the characters (sorted by y), 'over' = above everyone,

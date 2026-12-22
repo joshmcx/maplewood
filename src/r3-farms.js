@@ -552,7 +552,7 @@ const wpath=y=>3060+Math.sin((y-3600)/110)*110;
 field(2770,3620,640,590,'#cfa63f');keepClear(2760,3600,660,620);
 trail([[wpath(3500),3510],[wpath(3580),3580],[wpath(3680),3680],[wpath(3780),3780],[wpath(3880),3880],[wpath(3980),3980],[wpath(4080),4080],[wpath(4190),4190],[3050,4290]],40,'#b8903a','#a57c2c');
 for(let r=0;r<20;r++){const y=3645+r*29;for(const[c,x]of rowsOut(2800,3400,wpath(y-8)-26,wpath(y-8)+26,80).entries()){const k=(r+c)%3;
- prop({x,y,w:96,h:46,down:8,key:'wheat'+k,paint(g){const R=seeded(k*31+9);g.fillStyle='rgba(120,80,20,.35)';rr(g,-44,-14,88,18,8);g.fill();for(let i=0;i<22;i++){const a=-43+i*4+R()*3,h=24+R()*12;line(g,[[a,2],[a+3,-h]],i%3?'#d9ac3e':'#b98a2c',2.6);g.beginPath();g.ellipse(a+4,-h-3,2.6,6,.3,0,6.283);g.fillStyle=i%2?'#f5d673':'#e8bf50';g.fill();g.lineWidth=.8;g.strokeStyle='rgba(90,50,10,.6)';g.stroke();}}});}}
+ prop({x,y,w:96,h:46,down:8,near:true,key:'wheat'+k,paint(g){const R=seeded(k*31+9);g.fillStyle='rgba(120,80,20,.35)';rr(g,-44,-14,88,18,8);g.fill();for(let i=0;i<22;i++){const a=-43+i*4+R()*3,h=24+R()*12;line(g,[[a,2],[a+3,-h]],i%3?'#d9ac3e':'#b98a2c',2.6);g.beginPath();g.ellipse(a+4,-h-3,2.6,6,.3,0,6.283);g.fillStyle=i%2?'#f5d673':'#e8bf50';g.fill();g.lineWidth=.8;g.strokeStyle='rgba(90,50,10,.6)';g.stroke();}}});}}
 think(3060,3560,90,'Big footprints. Going IN. Not out.');
 
 // scarecrows

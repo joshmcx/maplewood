@@ -304,6 +304,7 @@ function drawNight(){
 const bannerY=()=>H>600?Math.max(162,H*.17):H*.28;   // below the health panel
 let hudBox={x:0,y:0,w:0,h:0};
 function drawHUD(){
+ drawGooWay();
  const sc=clamp(Math.min(W,H*1.6)/760,.78,1.15);
  ctx.save();ctx.translate(SA.l+10,SA.t+10);ctx.scale(sc,sc);
  const bw=Math.min(240,130+P.maxHp*.6),sw=Math.min(240,130+P.maxSt*.6),pw=Math.max(bw,sw)+58;
@@ -337,6 +338,19 @@ function drawHUD(){
  if(isTouch)drawJoy();
 }
 // the map on the pause screen
+// a drop of goo, r big, with its point at the top
+function gooDrop(g,x,y,r,line,lw){
+ g.beginPath();g.moveTo(x,y-r*1.75);g.bezierCurveTo(x+r*.35,y-r,x+r,y-r*.6,x+r,y);g.arc(x,y,r,0,Math.PI);g.bezierCurveTo(x-r,y-r*.6,x-r*.35,y-r,x,y-r*1.75);g.closePath();
+ g.lineJoin='round';g.lineWidth=lw*2;g.strokeStyle=line;g.stroke();g.fillStyle=LIME;g.fill();g.beginPath();g.arc(x-r*.35,y-r*.05,r*.25,0,6.283);g.fillStyle='#eaffc4';g.fill();
+}
+// which way to the goo Eli dropped: a drop with an arrow, circling him. It goes away once the goo itself is in view
+function drawGooWay(){
+ if(!pile||phase!=='play')return;
+ const ex=(P.x-camX)*zoom,ey=(P.y-camY)*zoom,gx=(pile.x-camX)*zoom,gy=(pile.y-camY)*zoom;if(gx>30&&gx<W-30&&gy>40&&gy<H-30)return;
+ const a=Math.atan2(gy-ey,gx-ex),R=Math.min(W,H)*.27+Math.sin(T*4)*3,x=ex+Math.cos(a)*R,y=ey+Math.sin(a)*R;
+ circle(x,y,19,'rgba(18,8,32,.75)');gooDrop(ctx,x,y+4,8,OUT,1.5);
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(23,-10);ctx.lineTo(23,10);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();ctx.fillStyle=LIME;ctx.fill();ctx.restore();
+}
 function drawMap(){
  const m=$('map'),g=m.getContext('2d'),k=m.width/WORLD.w,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
  g.fillStyle='#4a8a3c';g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
@@ -357,11 +371,14 @@ function drawMap(){
  g.fillStyle='rgba(18,8,32,.93)';for(let y=0;y<68;y++)for(let x=0;x<96;x++)if(!SAVE.seen[y*96+x])g.fillRect(WORLD.x+x*100-1,WORLD.y+y*100-1,102,102);
  for(const s of KIT.sights)if(SAVE.sights[s.id]){g.fillStyle='#ffcf3b';g.strokeStyle=OUT;g.lineWidth=14;g.beginPath();g.arc(s.x,s.y,38,0,6.283);g.stroke();g.fill();}
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
- if(pile){g.fillStyle=LIME;g.beginPath();g.arc(pile.x,pile.y,60,0,6.283);g.fill();}
  g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(P.x,P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
  g.setTransform(1,0,0,1,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
  for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
+ // the goo he dropped, on top of everything
+ $('mapGoo').textContent=pile?' The green drop is the goo you lost.':'';
+ if(pile){const X=clamp((pile.x-WORLD.x)*k,20,m.width-20),Y=clamp((pile.y-WORLD.y)*k,34,m.height-20);gooDrop(g,X,Y,17,'#fff',5);
+  g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>m.width*.7?'right':'left';const tx=X+(X>m.width*.7?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
  const got=KIT.sights.filter(s=>SAVE.sights[s.id]);
  $('foundN').textContent=`Places found: ${got.length} of ${KIT.sights.length} · Puzzles solved: ${PUZZLES.filter(p=>SAVE.flags['pz '+p.id]).length} of ${PUZZLES.length}`;
  $('foundList').textContent=got.length?got.map(s=>s.name).join(' · '):'Nothing yet. Go have a look around!';

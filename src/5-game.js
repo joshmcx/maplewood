@@ -215,7 +215,7 @@ function hurtEli(dmg,from){
 function die(){
  P.hp=0;phase='dead';deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
- pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');
+ pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
 }
 function respawn(){
  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=0;P.swing=null;P.iT=1;P.charging=false;
@@ -371,7 +371,7 @@ function updWorld(dt){
  // walking into a chest opens it
  CHESTS.forEach(ch=>{if(!SAVE.chests[ch.id]&&Math.hypot(ch.x-P.x,ch.y-P.y)<40)openChest(ch);});
  // getting your goo back
- if(pile&&phase==='play'&&Math.hypot(pile.x-P.x,pile.y-P.y)<30){addGoo(pile.amt,pile.x,pile.y);say('Got your goo back!');pile=null;}
+ if(pile&&phase==='play'&&Math.hypot(pile.x-P.x,pile.y-P.y)<30){addGoo(pile.amt,pile.x,pile.y);say('Got your goo back!');pile=null;saveGame();}
  // a new area
  const a=areaAt(P.x,P.y);if(a!==P.area&&a>=0){P.area=a;if(banner.t<=0)say(AREAS[a].name);}
  updKit(dt);

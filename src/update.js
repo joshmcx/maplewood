@@ -14,7 +14,7 @@ async function checkVersion(){
 }
 // the box with the button, at the top of the title, pause and campfire screens
 for(const card of document.querySelectorAll('#ovTitle .card,#ovPause .card,#ovRest .card')){
- const d=document.createElement('div');d.className='newBox';d.innerHTML='<div><b>A new version is out!</b><small>You keep your goo and all your stuff.</small></div><button>Update</button>';
+ const d=document.createElement('div');d.className='newBox';d.innerHTML='<div><b>A new version is out!</b><small>You keep everything, even goo on the ground.</small></div><button>Update</button>';
  card.prepend(d);d.querySelector('button').addEventListener('click',getNewer);
 }
 async function getNewer(){

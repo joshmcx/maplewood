@@ -260,3 +260,4 @@ function loadGame(){
 }
 function wipeGame(){phase='title';try{localStorage.removeItem(SAVEKEY);}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+addEventListener('pagehide',saveGame);   // the page is closing or reloading

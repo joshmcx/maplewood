@@ -57,9 +57,9 @@ function pause(on){
 const HOWTO=`<em style="--c:#b6ff3b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></em><span>Drag on the left side to move (or W A S D)</span>
 <em style="--c:#ffcf3b"><svg viewBox="0 0 24 24"><path d="M5 19l11-11"/><path d="M14 4l6 6-3 2-5-5z" fill="#fff"/></svg></em><span><b>Swing</b> (J): tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.</span>
 <em style="--c:#7fd8ff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg></em><span><b>Roll</b> (Space): dodge through attacks. Uses stamina too.</span>
-<em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a blaster. Hitting monsters up close reloads it.</span>
+<em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a gun. Hold it to keep shooting. Ammo comes back slowly, and faster when you hit monsters up close.</span>
 <em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Heal</b> (H): drink a juice box. Eli stands still while he drinks. Campfires fill them up again.</span>`;
-const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
+const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a gun. Hold it to keep shooting. Ammo comes back slowly, and faster when you hit monsters up close.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
 // touch devices get touch buttons, computers get the control keys
 function showControls(){$('keys').classList.toggle('on',!isTouch);for(const id of['howTo','howTo2']){$(id).innerHTML=isTouch?HOWTO:HOWKEYS;$(id).classList.toggle('keys',!isTouch);}}
 showControls();
@@ -96,9 +96,9 @@ function renderRest(){
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
  $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
- renderWeaponUps();
+ renderWeaponUps();renderGun();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
-  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
+  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
@@ -112,7 +112,7 @@ $('ups').addEventListener('click',e=>{const k=e.target.closest('[data-up]')?.dat
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
-$('start').addEventListener('click',()=>{phase='play';show(null);if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
+$('start').addEventListener('click',()=>{phase='play';show(null);gunNews();if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
 $('leave').addEventListener('click',()=>{phase='play';show(null);});
 // sleeping skips the rest of the night. .985 is right after sunrise
@@ -130,14 +130,14 @@ function updButtons(){
  const sw=$('bSwing').querySelector('span'),sh=$('bShoot').querySelector('span');
  const mw=weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;
  if(sh.textContent!==rw)sh.textContent=rw;
- setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
+ setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<shotCost());
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
  const ci=nearCamp(),camp=ci>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
  const rs=$('bRest').querySelector('span'),rt=camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
-  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
+  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<shotCost());
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
   for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
@@ -168,8 +168,8 @@ function draw(){
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
- const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
- if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
+ const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>{drawMoving(e);drawCold(e);}]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
+ if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>{drawGlord(B);drawCold(B);}]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
  for(const t of trees)if(on(t.x,t.y))list.push([t.y+t.r*.4,()=>drawTree(t)]);
  sortKit(list,L,Rr,U,D,on);
@@ -275,7 +275,7 @@ function drawLob(l){
  oval(x,l.y0+(l.y-l.y0)*k+4,7,3,'rgba(10,0,25,.3)');ctx.beginPath();ctx.arc(x,y,7,0,6.283);inked('#e07ad0',2);
 }
 function drawBullets(){
- for(const b of bullets){if(b.slip){drawSlip(b);continue;}const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
+ for(const b of bullets){if(b.slip){drawSlip(b);continue;}if(b.mine){drawShot(b);continue;}const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
   ctx.lineCap='round';ctx.strokeStyle=b.col;ctx.globalAlpha=.35;ctx.lineWidth=b.r*1.8;ctx.beginPath();ctx.moveTo(b.x-ux*22,b.y-uy*22);ctx.lineTo(b.x,b.y);ctx.stroke();
   ctx.globalAlpha=1;glowAt(b.x,b.y,b.r*3,b.col,.7,true);circle(b.x,b.y,b.r,b.col);circle(b.x,b.y,b.r*.55,'#fff');}
 }

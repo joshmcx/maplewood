@@ -22,7 +22,7 @@ function raiseWeapon(k){const lv=weaponLv(k);if(lv>=WEAPONUP.most)return false;S
 
 function renderWeaponUps(){
  $('wups').innerHTML=[P.melee,P.ranged].filter(k=>WEAPONUP.cost[k]).map(k=>{
-  const lv=weaponLv(k),top=lv>=WEAPONUP.most,w=MELEE[k]||RANGED[k],hit=n=>Math.round(w.dmg*(1+WEAPONUP.damage*n)*eliPower()),many=w.shots>1?' x '+w.shots:'';
+  const lv=weaponLv(k),top=lv>=WEAPONUP.most,w=MELEE[k]||RANGED[k],hit=n=>Math.round(w.dmg*(1+WEAPONUP.damage*n)*(MELEE[k]?eliPower():gunPower())),many=w.shots>1?' x '+w.shots:'';
   return `<div class="up" data-w="${k}"><div><nobr><b>${weaponName(k)}</b></nobr><small>Damage <nobr>${hit(lv)}${top?'':` → <b>${hit(lv+1)}</b>`}${many}</nobr></small></div>${top?'<b class="goo">MAX</b>':`<button data-wup="${k}" ${P.goo<weaponPrice(k)?'disabled':''}>Make it +${lv+1}: <nobr>${weaponPrice(k)} goo</nobr></button>`}</div>`;}).join('');
 }
 $('wups').addEventListener('click',e=>{

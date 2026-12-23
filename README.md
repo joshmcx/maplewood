@@ -23,6 +23,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
+| `gun.js` | guns: the Goozooka, the parts that change how it shoots, and the hidden jars. Change the numbers at the top |
 | `mama.js` | Mama Wobble, the boss of Whisper Woods. Change her numbers at the top |
 | `rusty.js` | Old Rusty, the boss of the farms. Change his numbers at the top |
 | `bogey.js` | Big Bogey, the boss of Downtown. Change his numbers at the top |

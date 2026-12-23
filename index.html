@@ -90,6 +90,7 @@ body.crawling .tb{opacity:.25}
 .lo button small{display:block;font:600 11px/1.25 Nunito,sans-serif;opacity:.85;margin-top:2px}
 .lo button.sel{background:#ffcf3b;color:#1d0f33;border-color:#fff}
 .lo button:disabled{opacity:.5}
+#gunParts button{position:relative}#gunParts i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #1d0f33;margin-right:5px;vertical-align:-1px}#gunParts .tag{font-weight:800;color:#b6ff3b;opacity:1}#gunParts .sel .tag{color:#1d0f33}
 #badges button{max-width:176px;padding-top:6px}#badges canvas{width:32px;height:32px;display:block;margin-bottom:2px}#badges button:disabled{opacity:.65}
 #hats button{width:92px;text-align:center;font-size:12px;padding:4px 6px 7px}#hats canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
 #map{width:100%;height:auto;max-width:560px;border-radius:12px;border:2px solid #5a3a8a;display:block;margin:8px auto;background:#1a0e2e}
@@ -193,6 +194,9 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <div id="ups"></div>
  <h3>Weapons <small>(the ones you carry)</small></h3>
  <div id="wups"></div>
+ <h3 id="gunH">Gun <small>(one part fits at a time)</small></h3>
+ <div id="gunUps"></div>
+ <div id="gunParts" class="lo"></div>
  <h3>Badges <small>(wear two)</small></h3>
  <div id="badges" class="lo"></div>
  <h3>Carry</h3>
@@ -256,8 +260,10 @@ const TUNE={
  leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
  chargeTime:.45,          // hold Swing this long for a heavy hit
- staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
- shotOnBoss:.85,         // Glord and Slowpoke Stan feel a little less of a shot (.85 = 85%)
+ staminaPerAmmo:40,       // hits worth this much stamina (about 2 or 3 bat hits) put one shot back in the gun
+ gunStrength:.6,         // Strength helps guns less than it helps swings (.6 = 60% as much). Dexterity is the stat for guns
+ ammoEvery:5,             // and one comes back by itself every 5 seconds. Dexterity and the Faster Pump speed up both (gun.js)
+ shotOnBoss:.8,          // the bosses feel a bit less of a shot (.8 = 80%), so the boss fights stay fights
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
@@ -288,16 +294,17 @@ const TUNE={
 // how much ONE level adds. The menu writes its text from this list.
 // grows makes every next level add a bit more than the one before (times level x level).
 //   health, stamina = points    damage, speed, refill = parts of 1, so .1 = 10%    roll = how much cheaper a roll gets
+//   gun = how hard guns hit    fire = how fast they shoot    ammo = how fast ammo comes back
 // Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
 const STATS={
  hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:40}},
  st:{name:'Endurance',col:'#3ddc84',gives:{stamina:20,roll:.06}},
  pw:{name:'Strength', col:'#ffc62e',gives:{damage:.3},grows:{damage:.02},noTop:true},
- dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1}},
+ dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1,gun:.15,fire:.07,ammo:.3}},   // the one for swinging fast AND for playing with the gun
 };
 // what the menu calls each thing, and the number it shows for it
 const percent=n=>Math.round(100+n*100)+'%';
-const GIVES={health:['Health',n=>TUNE.health+n],stamina:['Stamina',n=>TUNE.stamina+n],roll:['Roll cost',n=>Math.round(TUNE.rollCost*(1-n))],damage:['Damage',percent],speed:['Swing speed',percent],refill:['Stamina refill',percent]};
+const GIVES={health:['Health',n=>TUNE.health+n],stamina:['Stamina',n=>TUNE.stamina+n],roll:['Roll cost',n=>Math.round(TUNE.rollCost*(1-n))],damage:['Damage',percent],speed:['Swing speed',percent],refill:['Stamina refill',percent],gun:['Gun damage',percent],fire:['Gun speed',percent],ammo:['Ammo refill',percent]};
 
 /* ================= WEAPONS =================
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
@@ -332,8 +339,9 @@ const MELEE={
 };
 const RANGED={
  none:   {name:'No blaster',short:'None',job:'',max:0},
- blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:55,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
- spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
+ // (it's still called blaster in here, so older saved games keep working)
+ blaster:{name:'Goozooka',short:'Goo',job:'Long range. Shoots big blobs that splat on everyone near the monster you hit',dmg:60,cd:.55,col:'#8dff5a',max:10,speed:640,life:.95,shots:1,splat:{r:44,k:.4}},   // splat: r = how wide, k = how much of the damage the others get
+ spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:25,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
 };
 
 /* ================= MONSTERS =================
@@ -917,8 +925,8 @@ function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+stat
 function refill(){stats();P.crawled=false;P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
-// hitting things up close puts shots back in the blaster
-function reload(st){if(P.ranged==='none'||P.ammo>=maxAmmo())return;P.load+=st;if(P.load>=TUNE.staminaPerAmmo){P.load-=TUNE.staminaPerAmmo;P.ammo++;float(P.x,P.y-34,'+1 ammo','#7fd8ff');}}
+// hitting things up close puts shots back in the gun: gun.js
+function reload(st){addLoad(st/TUNE.staminaPerAmmo,true);}
 
 /* ================================================================
    ELI: moving, swinging, shooting, rolling, drinking juice
@@ -948,7 +956,7 @@ function updJog(dt,push){   // push = how far the stick is pushed. A light push 
 }
 function updEli(dt){
  const M=MELEE[P.melee],inp=moveInput();
- P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;P.hurtF=Math.max(0,P.hurtF-dt*1.5);
+ P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;addLoad(dt/TUNE.ammoEvery);P.hurtF=Math.max(0,P.hurtF-dt*1.5);
  // stamina comes back once a swing or roll is over, but not while Eli is charging up a heavy hit
  P.stWait-=dt;if(P.stWait<=0&&!(P.charging&&P.charge>.1))P.st=Math.min(P.maxSt,P.st+TUNE.staminaRefill*(1+statSum('refill'))*Math.min(dt,-P.stWait));
  // shoves fade out
@@ -995,8 +1003,8 @@ function updEli(dt){
   if(inp.l>.1&&P.charge>.15)P.face={x:inp.x/inp.l,y:inp.y/inp.l};
   if(!hold.swing&&P.swingCd<=0){P.charging=false;swing(P.chargeFull);P.charge=0;P.chargeFull=false;}
  }
- // shoot
- if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
+ // shoot. Holding the button keeps shooting
+ if((act.shoot||hold.shoot)&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>=shotCost())shoot();else if(act.shoot)float(P.x,P.y-36,P.ammo>0?'That needs '+shotCost()+' ammo':'Out of ammo! Hit monsters up close to refill faster','#7fd8ff');}
  // explore: remember where Eli has been, for the map
  const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<SEEN.w&&y<SEEN.h)SAVE.seen[y*SEEN.w+x]=1;
 }
@@ -1054,13 +1062,6 @@ function slamLand(S){
  }
  rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
-function shoot(){
- const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;
- const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
- let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
- for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*R.fan:0);
-  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
-}
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){
  const S=P.swing,M=MELEE[P.melee],part=S&&S.heavy?M.heavy.leech:M.leech;if(!part||!S)return;
@@ -1070,18 +1071,19 @@ function slurp(e,dmg){
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
- if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!e.dead)trickShot(e);
+ if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
  if(!(fromBullet&&fromBullet.cat)){P.foe=e;P.foeT=T;}
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
  const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
- if(!sneak&&blockHit(e,crack||1,fromBullet))return;
+ const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
+ if(!sneak&&!poke&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
-  e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
+  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
@@ -1140,7 +1142,7 @@ function openChest(ch){
  if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
- if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}
+ if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();if(ch.ranged==='blaster')SAVE.flags.goozooka=1;tadaSoon(tadaWeapon('ranged',ch.ranged));}
  saveGame();
 }
 
@@ -1154,8 +1156,8 @@ function makeMonster(type,x,y,minion){
 }
 function spawnMonsters(){settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));}
 function updMonsters(dt){
- const nt=night();countAttackers();
- for(const e of enemies){
+ const nt=night(),real=dt;countAttackers();
+ for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
   if(e.dead)continue;
   const dP=Math.hypot(P.x-e.x,P.y-e.y);if(dP>(e.state==='idle'?1000:1500)&&!e.minion)continue;   // far away monsters wait
   const S=e.stats||ETYPES[e.type],spd=S.spd*(nt?TUNE.nightSpeed:1)*(e.hype>0?1.4:1);
@@ -1245,7 +1247,7 @@ function hitBoss(dmg,fromBullet){
 }
 function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
 function updBoss(dt){
- if(B.dead)return;
+ if(B.dead)return;dt*=coldK(B);
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
  const sp=B.phase2?1.35:1,dx=P.x-B.x,dy=P.y-B.y,d=Math.hypot(dx,dy)||1;
  B.flash=Math.max(0,B.flash-dt);B.t-=dt;B.touchT-=dt;
@@ -1280,8 +1282,8 @@ function updBoss(dt){
 function updBullets(dt){
  for(const b of bullets){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  if(blocked(b.x,b.y)||(doorClosed&&inArena({x:b.x,y:b.y})===false&&!b.mine)){b.life=0;continue;}
-  if(b.mine){for(const e of targets())if((!inBones(e)||b.aim===e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){hit(e,b.dmg,b.kb,1,b);b.life=0;break;}}
+  if(blocked(b.x,b.y)||(doorClosed&&inArena({x:b.x,y:b.y})===false&&!b.mine)){if(!(b.mine&&gunWall(b,dt)))b.life=0;continue;}
+  if(b.mine){for(const e of targets())if(canHit(b,e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){gunHit(b,e);break;}}
   else if(Math.hypot(P.x-b.x,P.y-b.y)<P.r+b.r-2){hurtEli(b.dmg,b);if(P.rollT<=0)b.life=0;}
  }
  bullets=bullets.filter(b=>b.life>0);
@@ -2533,8 +2535,8 @@ const BADGES={
   tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
  bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
   bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
- trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'Your blaster only holds 3 shots',
-  max:3, dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
+ trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'',
+  dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
  last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
   low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
  cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',bad:'You carry 1 juice box less',
@@ -2577,7 +2579,7 @@ function wearBadge(id){ // tap to wear, tap again to take off. A third one takes
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
  P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
 }
-const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
+const maxAmmo=()=>gunHolds(P.ranged);   // gun.js
 
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
@@ -4430,7 +4432,7 @@ function raiseWeapon(k){const lv=weaponLv(k);if(lv>=WEAPONUP.most)return false;S
 
 function renderWeaponUps(){
  $('wups').innerHTML=[P.melee,P.ranged].filter(k=>WEAPONUP.cost[k]).map(k=>{
-  const lv=weaponLv(k),top=lv>=WEAPONUP.most,w=MELEE[k]||RANGED[k],hit=n=>Math.round(w.dmg*(1+WEAPONUP.damage*n)*eliPower()),many=w.shots>1?' x '+w.shots:'';
+  const lv=weaponLv(k),top=lv>=WEAPONUP.most,w=MELEE[k]||RANGED[k],hit=n=>Math.round(w.dmg*(1+WEAPONUP.damage*n)*(MELEE[k]?eliPower():gunPower())),many=w.shots>1?' x '+w.shots:'';
   return `<div class="up" data-w="${k}"><div><nobr><b>${weaponName(k)}</b></nobr><small>Damage <nobr>${hit(lv)}${top?'':` → <b>${hit(lv+1)}</b>`}${many}</nobr></small></div>${top?'<b class="goo">MAX</b>':`<button data-wup="${k}" ${P.goo<weaponPrice(k)?'disabled':''}>Make it +${lv+1}: <nobr>${weaponPrice(k)} goo</nobr></button>`}</div>`;}).join('');
 }
 $('wups').addEventListener('click',e=>{
@@ -4438,6 +4440,189 @@ $('wups').addEventListener('click',e=>{
  P.goo-=c;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
  const row=$('wups').querySelector(`[data-w="${k}"]`),b=document.createElement('b');row.style.setProperty('--c',GOLD);b.className='gain';b.textContent='+'+weaponLv(k)+'!';row.append(b);row.classList.add('got');   // the same small pop as the other upgrades
 });
+
+/* ================================================================
+   THE GOOZOOKA and everything Eli can do to his guns.
+   Junk-drawer science: a drain pipe, a jam jar of goo and a lot of tape.
+
+   At a campfire he can buy
+     GUNUPS     a faster pump. It counts for every gun
+     GUNPARTS   parts that change what a shot DOES. One fits at a time, swapping is free
+   And hidden around the world he can find
+     JARS       six jars of strange goo, one in every region. Each one lets every gun hold more for good
+   More damage is the +1 to +3 in weaponup.js. Dexterity makes guns shoot and refill faster (STATS in 1-tune.js).
+   Want to change a part? The numbers are right here.
+   Want a new one? Give it a line in GUNPARTS, and say what it does in gunHit or gunWall.
+   ================================================================ */
+const GUNUPS={
+ pump:{name:'Faster Pump',col:'#8dff5a',cost:[140,300,600],add:.2},     // each level refills ammo this much faster
+};
+// Nothing points to these. add = how much more ammo every gun holds for each jar
+const JARS={add:1,list:[
+ {id:'attic', name:'Attic Apricot',  col:'#ffab4a',x:2320,y:220,  line:'The label says 1987. It is still wiggling.'},        // behind the red house next to Radio Jun
+ {id:'moss',  name:'Mossy Marmalade',col:'#7ac943',x:80,y:-1180,  line:'The big tree was saving it for winter. Sorry, tree.'}, // on the far side of the giant tree
+ {id:'lab',   name:'Jun\'s Batch 12', col:'#46cdd2',x:2560,y:2780, line:'Batches 1 to 11 exploded.'},                         // in the corner of Jun's lab in the barn
+ {id:'mall',  name:'Food Court Fudge',col:'#a5673a',x:9200,y:2820, line:'The candle shop sold it as a candle.'},               // next to the candles in the mall
+ {id:'rift',  name:'Upside-Down Jam',col:'#d06bff',x:7880,y:-240, line:'It falls up if you let go. Do not let go.'},          // in the middle of the Rift, by the floating house
+ {id:'pier',  name:'Salty Jelly',    col:'#5a9bff',x:4740,y:6360, line:'It is jelly, the jam. Probably not the fish.'},       // at the very end of a pier
+]};
+const gotJar=j=>!!SAVE.flags['jar '+j.id],jars=()=>JARS.list.filter(gotJar).length;
+const GUNPARTS={
+ gum:   {name:'Bubble Gum',  col:'#ff8ad8',cost:220,job:'Shots bounce off walls and hop from monster to monster',
+  hops:2, walls:3, far:210, keep:.7},          // hops = extra monsters, walls = bounces off walls, far = how far it can hop, keep = damage left after each hop
+ straw: {name:'Pointy Straw',col:'#ffe14d',cost:260,job:'Shots fly farther and go right through monsters, lids and helmets',
+  speed:1.25, life:1.45, keep:.85, armor:.65}, // keep = damage left after each monster, armor = damage that gets through a helmet
+ freeze:{name:'Freezer Pop', col:'#9be8ff',cost:320,job:'Shots make monsters slow. Hit a cold one again and it freezes. Bosses only shiver',
+  slow:.55, boss:.88, time:2.6, ice:1.5, again:4}, // slow = how fast a cold monster is, time = seconds it stays cold, ice = seconds frozen, again = seconds before it can freeze again
+ soda:  {name:'Shaken Soda', col:'#ff9d3b',cost:400,job:'Every shot is a big fizzy boom that throws monsters back. Uses 2 ammo',
+  ammo:2, dmg:1.5, r:92, k:.75, kb:2.3},       // r = how big the boom is, k = how much of the damage everyone near it takes
+};
+const gunUp=k=>SAVE.flags['gun '+k]||0,ownsPart=k=>!!SAVE.flags['part '+k],hasGun=()=>P.owned.ranged.some(k=>k!=='none');
+const gunPart=()=>ownsPart(SAVE.flags.gunPart)?SAVE.flags.gunPart:'';
+const shotCost=()=>GUNPARTS[gunPart()]?.ammo||1;
+const gunHolds=k=>RANGED[k].max+JARS.add*jars();
+const gunPower=()=>1+statSum('damage')*TUNE.gunStrength+statSum('gun');
+const fireSpeed=()=>1+statSum('fire'),pumpSpeed=()=>(1+statSum('ammo'))*(1+GUNUPS.pump.add*gunUp('pump'));
+
+/* ---------- ammo ---------- */
+// It trickles back by itself, and hitting things up close gives a lot more
+function addLoad(n,tell){
+ if(P.ranged==='none'||P.ammo>=maxAmmo()){P.load=0;return;}
+ P.load+=n*pumpSpeed();let got=0;while(P.load>=1&&P.ammo<maxAmmo()){P.load--;P.ammo++;got++;}
+ if(got&&tell)float(P.x,P.y-34,'+'+got+' ammo','#7fd8ff');
+}
+
+/* ---------- a shot ---------- */
+function shoot(){
+ const R=RANGED[P.ranged],id=gunPart(),G=GUNPARTS[id]||{},one=R.shots===1;P.ammo-=shotCost();A.gunT=.7;A.recoil=1;P.shootCd=R.cd/fireSpeed()*(id==='soda'?1.5:1);
+ const speed=R.speed*(G.speed||1),life=R.life*(G.life||1);
+ const tg=nearestTarget(speed*life,true)||nearestTarget(260,false);
+ let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
+ // what bursts around the spot it lands on. The gum hops and the straw pokes, so those don't splat
+ const splat=id==='soda'?{r:one?G.r:G.r*.5,k:one?G.k:G.k*.6}:id==='gum'||id==='straw'?null:R.splat;
+ for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*R.fan:0);
+  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*speed,vy:Math.sin(aa)*speed,life,dmg:R.dmg*(G.dmg||1)*gunPower()*weaponK(P.ranged),
+   kb:G.kb||R.kb||.6,r:(R.shots>1?4:6)*(id==='soda'?1.4:1),col:G.col||R.col,mine:true,kind:P.ranged,aim:tg,part:id,splat,hits:new Set(),hops:G.hops||0,walls:G.walls||0,shot:T});}
+ if(typeof noise==='function')noise(P.x,P.y,id==='soda'?420:260);   // monsters nearby turn to look
+ if(id==='soda'){push(-Math.cos(a),-Math.sin(a),12);kick(-Math.cos(a),-Math.sin(a),5);}
+}
+const canHit=(b,e)=>!b.hits.has(e)&&(!inBones(e)||b.aim===e);
+// a shot reached a monster
+function gunHit(b,e){
+ b.hits.add(e);hit(e,b.dmg,b.kb,1,b);if(b.part==='freeze')chill(e,b.shot);
+ if(b.part==='straw'){b.dmg*=GUNPARTS.straw.keep;return;}
+ if(b.part==='gum'&&b.hops>0){b.hops--;b.dmg*=GUNPARTS.gum.keep;const o=nextFoe(b);if(o){steer(b,o);bounceFx(b);return;}}
+ b.life=0;gunSplat(b,e);
+}
+// a shot reached a wall. True = it bounced and keeps going
+function gunWall(b,dt){
+ const x=b.x-b.vx*dt,y=b.y-b.vy*dt;
+ if(b.part==='gum'&&b.walls>0){
+  const hx=blocked(b.x,y),hy=blocked(x,b.y);if(hx||!hy)b.vx*=-1;if(hy||!hx)b.vy*=-1;
+  b.x=x;b.y=y;b.walls--;b.life=Math.max(b.life,.45);const o=nextFoe(b);if(o)steer(b,o);bounceFx(b);return true;
+ }
+ b.x=x;b.y=y;gunSplat(b,null);return false;
+}
+function nextFoe(b){
+ let best=null,bd=GUNPARTS.gum.far;for(const e of targets()){const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<bd&&canHit(b,e)&&!inBones(e)&&clearLine(b.x,b.y,e.x,e.y)){best=e;bd=d;}}return best;
+}
+function steer(b,e){const v=Math.hypot(b.vx,b.vy),d=Math.hypot(e.x-b.x,e.y-b.y)||1;b.vx=(e.x-b.x)/d*v;b.vy=(e.y-b.y)/d*v;b.life=Math.max(b.life,.45);}
+// the goo goes everywhere, and everyone close gets some
+function gunSplat(b,first){
+ splatFx(b);if(!b.splat)return;
+ const p={...b,splash:true};
+ for(const e of targets()){if(!canHit(b,e)||inBones(e)||Math.hypot(e.x-b.x,e.y-b.y)>b.splat.r+e.r||!clearLine(b.x,b.y,e.x,e.y))continue;
+  b.hits.add(e);hit(e,b.dmg*b.splat.k,b.kb*.8,1,p);if(b.part==='freeze')chill(e,b.shot);}
+}
+
+/* ---------- the cold ---------- */
+// everything a cold monster does takes longer: walking, winding up, all of it. updMonsters and updBoss ask coldK
+const coldK=e=>e.coldT>T?(e===B||e.brain||e.champ?GUNPARTS.freeze.boss:GUNPARTS.freeze.slow):1;
+function chill(e,shot){
+ const K=GUNPARTS.freeze;if(e.dead||inBones(e))return;
+ const was=e.coldT>T&&e.coldBy!==shot;e.coldT=T+K.time;e.coldBy=shot;
+ if(!was||e===B||e.brain||e.champ||kneeling(e)||e.iceT>T)return;
+ e.iceT=T+K.ice+K.again;e.coldT=0;e.ice=K.ice;e.stun=Math.max(e.stun||0,K.ice);if(BUSY[e.state]){e.state='rec';e.t=.3;}e.cd=Math.max(e.cd,1);
+ float(e.x,e.y-e.r-34,'FROZEN!',K.col,1.1);for(let i=0;i<8;i++){const a=i*.785;parts.push({x:e.x,y:e.y-6,vx:Math.cos(a)*190,vy:Math.sin(a)*150,t:.3,col:i%2?'#fff':K.col,r:3,spark:true});}
+}
+
+/* ---------- how it looks ---------- */
+function splatFx(b){
+ const big=b.part==='soda'&&b.splat,r=b.splat?b.splat.r:20;
+ if(big){shake=Math.max(shake,b.splat.r>60?7:3);dust(b.x,b.y+6,8,130);parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.22,life:.22,col:b.col,r:r*.7,pow:true,rot:Math.random()*6});}
+ if(b.splat)parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.26,col:b.col,r:r*.55,ring:true});
+ for(let i=0,n=big?16:b.splat?9:4;i<n;i++){const a=Math.random()*6.283,s=(b.splat?r*3.2:90)*(.4+Math.random());parts.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.75,t:.22+Math.random()*.2,col:i%3?b.col:'#fff',r:2+Math.random()*(b.splat?3.5:1.5)});}
+}
+const bounceFx=b=>parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.2,col:b.col,r:9,ring:true});
+function drawShot(b){ // a wobbly blob of whatever is in the jar
+ const a=Math.atan2(b.vy,b.vx),col=b.col,r=b.r,w=Math.sin(T*40+b.shot*9)*.12;
+ ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.lineCap='round';
+ ctx.globalAlpha=.4;ctx.strokeStyle=col;ctx.lineWidth=r*1.5;ctx.beginPath();ctx.moveTo(-r*4,0);ctx.lineTo(0,0);ctx.stroke();ctx.globalAlpha=1;
+ if(b.part==='straw'){ctx.strokeStyle=OUT;ctx.lineWidth=r+2.5;ctx.beginPath();ctx.moveTo(-r*3,0);ctx.lineTo(r*1.6,0);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=r*.9;ctx.stroke();ctx.strokeStyle='#ff5a78';ctx.setLineDash([4,6]);ctx.stroke();ctx.setLineDash([]);}
+ else{for(const[x,k]of[[-r*2.1,.38],[-r*1.2,.6]])circle(x,Math.sin(T*30+x)*1.5,r*k,col);ctx.beginPath();ctx.ellipse(0,0,r*(1.12+w),r*(.95-w),0,0,6.283);inked(col,2);circle(r*.2,-r*.35,r*.3,'#fff');
+  if(b.part==='freeze'){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<3;i++){const q=i*1.047+T*6;ctx.moveTo(Math.cos(q)*r*.9,Math.sin(q)*r*.9);ctx.lineTo(-Math.cos(q)*r*.9,-Math.sin(q)*r*.9);}ctx.stroke();}}
+ ctx.restore();
+}
+function drawCold(e){
+ if(e.ice>0&&e.stun>0&&!e.dead){ // a block of ice around him
+  const w=e.r*1.35,h=e.r*2.5,y=e.y+e.r-h;ctx.save();ctx.globalAlpha=.55;rr(ctx,e.x-w,y,w*2,h,7);ctx.fillStyle='#a9ecff';ctx.fill();ctx.globalAlpha=.95;ctx.lineWidth=2.5;ctx.strokeStyle='#e9fbff';ctx.stroke();
+  ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(e.x-w*.6,y+h*.42);ctx.lineTo(e.x-w*.25,y+h*.15);ctx.moveTo(e.x-w*.55,y+h*.62);ctx.lineTo(e.x-w*.05,y+h*.2);ctx.stroke();ctx.restore();return;}
+ e.ice=0;if(!(e.coldT>T)||e.dead||e.hidden)return;
+ ctx.save();ctx.strokeStyle='#dff8ff';ctx.lineWidth=2;ctx.lineCap='round';ctx.globalAlpha=Math.min(1,(e.coldT-T)*2);
+ for(let i=0;i<4;i++){const a=T*1.3+i*1.571,x=e.x+Math.cos(a)*e.r*1.15,y=e.y-e.r*.3+Math.sin(a)*e.r*.75;ctx.beginPath();for(let j=0;j<3;j++){const q=j*1.047+a;ctx.moveTo(x+Math.cos(q)*4,y+Math.sin(q)*4);ctx.lineTo(x-Math.cos(q)*4,y-Math.sin(q)*4);}ctx.stroke();}
+ ctx.restore();
+}
+// the gun itself: a drain pipe, a jam jar of goo on top, tape, and a funnel to shoot out of
+function drawGoozooka(){
+ const part=GUNPARTS[gunPart()],goo=part?part.col:'#8dff5a';
+ rr(ctx,-6,-3.6,19,7.2,2.5);inked('#aab4c6',2);
+ ctx.fillStyle='#e9eef5';ctx.fillRect(-4,-2.2,13,1.5);ctx.fillStyle='#e0563f';ctx.fillRect(-1.5,-3.4,2.6,6.8);ctx.fillStyle='#ffd84a';ctx.fillRect(8,-3.4,2.4,6.8);
+ ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(19,-7);ctx.lineTo(19,7);ctx.lineTo(12,3);ctx.closePath();inked(part?part.col:'#ff7a3d',2);
+ rr(ctx,1,-11,7.5,8.5,2.2);inked('#e8fbff',1.8);rr(ctx,2,-8,5.5,4.7,1.4);ctx.fillStyle=goo;ctx.fill();ctx.fillStyle='#c9862f';ctx.fillRect(1.2,-12.2,7.1,2.2);
+ rr(ctx,0,2.6,5,6.4,1.5);inked('#2b3a6b',1.8);
+}
+
+/* ---------- the shop at the campfire ---------- */
+function renderGun(){
+ $('gunH').style.display=$('gunUps').style.display=$('gunParts').style.display=hasGun()?'':'none';if(!hasGun())return;
+ const says={pump:n=>'Ammo refill '+percent(GUNUPS.pump.add*n)};
+ $('gunUps').innerHTML=Object.entries(GUNUPS).map(([k,u])=>{const lv=gunUp(k),c=u.cost[lv];
+  return `<div class="up" data-g="${k}"><div><nobr><b>${u.name}</b> level ${lv}</nobr><small><nobr>${says[k](lv)}${c?` → <b>${says[k](lv+1).replace(/[^\d%]/g,'')}</b>`:''}</nobr></small></div>${c?`<button data-gup="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`:'<b class="goo">MAX</b>'}</div>`;}).join('');
+ $('gunParts').innerHTML=Object.entries(GUNPARTS).map(([k,g])=>{const own=ownsPart(k),on=gunPart()===k;
+  return `<button data-part="${k}" aria-pressed="${on}" class="${on?'sel':''}" ${own||P.goo>=g.cost?'':'disabled'}><i style="background:${g.col}"></i>${g.name}<small>${g.job}.</small><small class="tag">${on?'On your gun':own?'Tap to put it on':'Buy: '+g.cost+' goo'}</small></button>`;}).join('');
+}
+function gunPop(row,txt,col){const b=document.createElement('b');row.style.setProperty('--c',col);b.className='gain';b.textContent=txt;row.append(b);row.classList.add('got');}
+$('gunUps').addEventListener('click',e=>{
+ const k=e.target.closest('[data-gup]')?.dataset.gup;if(!k)return;const u=GUNUPS[k],c=u.cost[gunUp(k)];if(!c||P.goo<c)return;
+ P.goo-=c;SAVE.flags['gun '+k]=gunUp(k)+1;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;gunPop($('gunUps').querySelector(`[data-g="${k}"]`),'+'+Math.round(u.add*100)+'%',u.col);
+});
+$('gunParts').addEventListener('click',e=>{
+ const k=e.target.closest('[data-part]')?.dataset.part;if(!k)return;const g=GUNPARTS[k],fresh=!ownsPart(k);
+ if(fresh){if(P.goo<g.cost)return;P.goo-=g.cost;SAVE.flags['part '+k]=1;SAVE.flags.falls=0;}
+ SAVE.flags.gunPart=!fresh&&gunPart()===k?'':k;renderRest();saveGame();
+ if(fresh)gunPop($('gunParts').querySelector(`[data-part="${k}"]`),'New!',g.col);
+});
+// a save from before the Goozooka: the pea blaster turned into one
+function gunNews(){
+ if(SAVE.flags.goozooka||!P.owned.ranged.includes('blaster'))return;SAVE.flags.goozooka=1;
+ tadaSoon({...tadaWeapon('ranged','blaster'),top:'Your pea blaster grew up!',wait:.6});saveGame();
+}
+
+/* ---------- the hidden jars ---------- */
+function drawJar(x,y,k,col){ // x,y = its middle, k = how big (1 = 20 wide)
+ ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+ rr(ctx,-10,-9,20,22,5);inked('#e8fbff',2);rr(ctx,-7.5,-3,15,13.5,3);ctx.fillStyle=col;ctx.fill();
+ circle(-3,3,2.1,'rgba(255,255,255,.65)');circle(3.5,6.5,1.5,'rgba(255,255,255,.65)');circle(2,0,1.2,'rgba(255,255,255,.65)');
+ rr(ctx,-8.5,-14,17,6,2);inked('#c9862f',2);ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(-7,-6,2.4,15);ctx.restore();
+}
+for(const j of JARS.list){
+ const there=()=>!gotJar(j);
+ live({x:j.x,y:j.y,w:50,h:60,sortY:j.y+8,draw(){if(!there())return;oval(j.x,j.y+8,11,3.6,'rgba(10,0,25,.3)');drawJar(j.x,j.y-3,.8,j.col);if(Math.sin(T*2.2+j.x)>.86)star(j.x-7,j.y-13,5,'#fff',T);}});
+ thing({x:j.x,y:j.y+6,r:50,up:34,verb:'Take',when:there,act(){
+  SAVE.flags['jar '+j.id]=1;if(P.ranged!=='none')P.ammo=maxAmmo();poof(j.x,j.y-8,j.col,14);saveGame();
+  const k=P.ranged==='none'?'blaster':P.ranged;
+  tadaSoon({kind:'juice',col:j.col,top:'More ammo!',name:j.name,text:j.line+(hasGun()?' Your '+RANGED[k].name+' holds '+gunHolds(k)+' now.':' It will fit on a gun, once you find one.'),item:()=>drawJar(0,-1,1.7,j.col)});}});
+}
 
 /* ================================================================
    THE CRAWL (Josh's idea). If Eli runs out of health near a campfire, he isn't gooed yet:
@@ -9041,9 +9226,9 @@ function pause(on){
 const HOWTO=`<em style="--c:#b6ff3b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></em><span>Drag on the left side to move (or W A S D)</span>
 <em style="--c:#ffcf3b"><svg viewBox="0 0 24 24"><path d="M5 19l11-11"/><path d="M14 4l6 6-3 2-5-5z" fill="#fff"/></svg></em><span><b>Swing</b> (J): tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.</span>
 <em style="--c:#7fd8ff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg></em><span><b>Roll</b> (Space): dodge through attacks. Uses stamina too.</span>
-<em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a blaster. Hitting monsters up close reloads it.</span>
+<em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a gun. Hold it to keep shooting. Ammo comes back slowly, and faster when you hit monsters up close.</span>
 <em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Heal</b> (H): drink a juice box. Eli stands still while he drinks. Campfires fill them up again.</span>`;
-const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
+const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a gun. Hold it to keep shooting. Ammo comes back slowly, and faster when you hit monsters up close.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
 // touch devices get touch buttons, computers get the control keys
 function showControls(){$('keys').classList.toggle('on',!isTouch);for(const id of['howTo','howTo2']){$(id).innerHTML=isTouch?HOWTO:HOWKEYS;$(id).classList.toggle('keys',!isTouch);}}
 showControls();
@@ -9080,9 +9265,9 @@ function renderRest(){
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
  $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
- renderWeaponUps();
+ renderWeaponUps();renderGun();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
-  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
+  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
@@ -9096,7 +9281,7 @@ $('ups').addEventListener('click',e=>{const k=e.target.closest('[data-up]')?.dat
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
-$('start').addEventListener('click',()=>{phase='play';show(null);if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
+$('start').addEventListener('click',()=>{phase='play';show(null);gunNews();if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
 $('leave').addEventListener('click',()=>{phase='play';show(null);});
 // sleeping skips the rest of the night. .985 is right after sunrise
@@ -9114,14 +9299,14 @@ function updButtons(){
  const sw=$('bSwing').querySelector('span'),sh=$('bShoot').querySelector('span');
  const mw=weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;
  if(sh.textContent!==rw)sh.textContent=rw;
- setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
+ setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<shotCost());
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
  const ci=nearCamp(),camp=ci>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
  const rs=$('bRest').querySelector('span'),rt=camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
-  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
+  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<shotCost());
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
   for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
@@ -9152,8 +9337,8 @@ function draw(){
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
- const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
- if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
+ const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>{drawMoving(e);drawCold(e);}]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
+ if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>{drawGlord(B);drawCold(B);}]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
  for(const t of trees)if(on(t.x,t.y))list.push([t.y+t.r*.4,()=>drawTree(t)]);
  sortKit(list,L,Rr,U,D,on);
@@ -9259,7 +9444,7 @@ function drawLob(l){
  oval(x,l.y0+(l.y-l.y0)*k+4,7,3,'rgba(10,0,25,.3)');ctx.beginPath();ctx.arc(x,y,7,0,6.283);inked('#e07ad0',2);
 }
 function drawBullets(){
- for(const b of bullets){if(b.slip){drawSlip(b);continue;}const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
+ for(const b of bullets){if(b.slip){drawSlip(b);continue;}if(b.mine){drawShot(b);continue;}const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
   ctx.lineCap='round';ctx.strokeStyle=b.col;ctx.globalAlpha=.35;ctx.lineWidth=b.r*1.8;ctx.beginPath();ctx.moveTo(b.x-ux*22,b.y-uy*22);ctx.lineTo(b.x,b.y);ctx.stroke();
   ctx.globalAlpha=1;glowAt(b.x,b.y,b.r*3,b.col,.7,true);circle(b.x,b.y,b.r,b.col);circle(b.x,b.y,b.r*.55,'#fff');}
 }
@@ -9688,7 +9873,7 @@ addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediat
 
 const tadaWeapon=(kind,k)=>{
  const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
- return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:weaponName(k),text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
+ return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:weaponName(k),text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Ammo comes back slowly, and faster when you hit monsters up close.'),
   pose:'weapon',item:h=>{if(M)drawMelee(k,h.x,h.y,HOLD,0,62/M.len);else{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(HOLD);ctx.scale(2.5,-2.5);ctx.translate(-2.5,-6);drawRanged(k,0,0,{x:1,y:0});ctx.restore();}heroFist(h.x,h.y,M?HOLD:HOLD+1.571,!!M);}};
 };
 const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
@@ -9789,7 +9974,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='11f69fa26f',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='6e94a62280',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -9898,9 +10083,10 @@ function drawMelee(kind,hx,hy,ang,charge,k){
 }
 function drawRanged(kind,gx,gy,f){
  const a=Math.atan2(f.y,f.x);ctx.save();ctx.translate(gx,gy);ctx.rotate(a);if(Math.abs(a)>1.571)ctx.scale(1,-1);
+ if(kind==='blaster'){drawGoozooka();ctx.restore();return;}
  const col=RANGED[kind]?RANGED[kind].col:'#7fd8ff';
  rr(ctx,-2,-3.4,kind==='spread'?13:16,6.8,2.5);inked(col,2);
- ctx.fillStyle='#fff';ctx.fillRect(1,-2,6,1.6);
+ ctx.fillStyle='#fff';ctx.fillRect(1,-2,6,1.6);if(gunPart()){ctx.fillStyle=GUNPARTS[gunPart()].col;ctx.fillRect(7,-3,3,6);}
  if(kind==='spread'){ctx.beginPath();ctx.moveTo(11,-3.4);ctx.lineTo(18,-6.5);ctx.lineTo(18,6.5);ctx.lineTo(11,3.4);ctx.closePath();inked('#ffcf3b',2);}
  else if(kind==='bouncer'){ctx.beginPath();ctx.arc(15,0,4.6,0,6.283);inked('#eaffc4',2);}
  else{ctx.fillStyle='#fff27a';ctx.fillRect(13,-1.6,3,3.2);}

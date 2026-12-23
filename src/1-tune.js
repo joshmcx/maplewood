@@ -32,8 +32,10 @@ const TUNE={
  leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
  chargeTime:.45,          // hold Swing this long for a heavy hit
- staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
- shotOnBoss:.85,         // Glord and Slowpoke Stan feel a little less of a shot (.85 = 85%)
+ staminaPerAmmo:40,       // hits worth this much stamina (about 2 or 3 bat hits) put one shot back in the gun
+ gunStrength:.6,         // Strength helps guns less than it helps swings (.6 = 60% as much). Dexterity is the stat for guns
+ ammoEvery:5,             // and one comes back by itself every 5 seconds. Dexterity and the Faster Pump speed up both (gun.js)
+ shotOnBoss:.8,          // the bosses feel a bit less of a shot (.8 = 80%), so the boss fights stay fights
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
@@ -64,16 +66,17 @@ const TUNE={
 // how much ONE level adds. The menu writes its text from this list.
 // grows makes every next level add a bit more than the one before (times level x level).
 //   health, stamina = points    damage, speed, refill = parts of 1, so .1 = 10%    roll = how much cheaper a roll gets
+//   gun = how hard guns hit    fire = how fast they shoot    ammo = how fast ammo comes back
 // Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
 const STATS={
  hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:40}},
  st:{name:'Endurance',col:'#3ddc84',gives:{stamina:20,roll:.06}},
  pw:{name:'Strength', col:'#ffc62e',gives:{damage:.3},grows:{damage:.02},noTop:true},
- dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1}},
+ dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1,gun:.15,fire:.07,ammo:.3}},   // the one for swinging fast AND for playing with the gun
 };
 // what the menu calls each thing, and the number it shows for it
 const percent=n=>Math.round(100+n*100)+'%';
-const GIVES={health:['Health',n=>TUNE.health+n],stamina:['Stamina',n=>TUNE.stamina+n],roll:['Roll cost',n=>Math.round(TUNE.rollCost*(1-n))],damage:['Damage',percent],speed:['Swing speed',percent],refill:['Stamina refill',percent]};
+const GIVES={health:['Health',n=>TUNE.health+n],stamina:['Stamina',n=>TUNE.stamina+n],roll:['Roll cost',n=>Math.round(TUNE.rollCost*(1-n))],damage:['Damage',percent],speed:['Swing speed',percent],refill:['Stamina refill',percent],gun:['Gun damage',percent],fire:['Gun speed',percent],ammo:['Ammo refill',percent]};
 
 /* ================= WEAPONS =================
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
@@ -108,8 +111,9 @@ const MELEE={
 };
 const RANGED={
  none:   {name:'No blaster',short:'None',job:'',max:0},
- blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:55,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
- spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
+ // (it's still called blaster in here, so older saved games keep working)
+ blaster:{name:'Goozooka',short:'Goo',job:'Long range. Shoots big blobs that splat on everyone near the monster you hit',dmg:60,cd:.55,col:'#8dff5a',max:10,speed:640,life:.95,shots:1,splat:{r:44,k:.4}},   // splat: r = how wide, k = how much of the damage the others get
+ spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:25,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
 };
 
 /* ================= MONSTERS =================

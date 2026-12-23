@@ -13,8 +13,8 @@ const BADGES={
   tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
  bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
   bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
- trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'Your blaster only holds 3 shots',
-  max:3, dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
+ trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'',
+  dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
  last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
   low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
  cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',bad:'You carry 1 juice box less',
@@ -57,7 +57,7 @@ function wearBadge(id){ // tap to wear, tap again to take off. A third one takes
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
  P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
 }
-const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
+const maxAmmo=()=>gunHolds(P.ranged);   // gun.js
 
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts

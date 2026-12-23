@@ -43,8 +43,8 @@ function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+stat
 function refill(){stats();P.crawled=false;P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
-// hitting things up close puts shots back in the blaster
-function reload(st){if(P.ranged==='none'||P.ammo>=maxAmmo())return;P.load+=st;if(P.load>=TUNE.staminaPerAmmo){P.load-=TUNE.staminaPerAmmo;P.ammo++;float(P.x,P.y-34,'+1 ammo','#7fd8ff');}}
+// hitting things up close puts shots back in the gun: gun.js
+function reload(st){addLoad(st/TUNE.staminaPerAmmo,true);}
 
 /* ================================================================
    ELI: moving, swinging, shooting, rolling, drinking juice
@@ -74,7 +74,7 @@ function updJog(dt,push){   // push = how far the stick is pushed. A light push 
 }
 function updEli(dt){
  const M=MELEE[P.melee],inp=moveInput();
- P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;P.hurtF=Math.max(0,P.hurtF-dt*1.5);
+ P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;addLoad(dt/TUNE.ammoEvery);P.hurtF=Math.max(0,P.hurtF-dt*1.5);
  // stamina comes back once a swing or roll is over, but not while Eli is charging up a heavy hit
  P.stWait-=dt;if(P.stWait<=0&&!(P.charging&&P.charge>.1))P.st=Math.min(P.maxSt,P.st+TUNE.staminaRefill*(1+statSum('refill'))*Math.min(dt,-P.stWait));
  // shoves fade out
@@ -121,8 +121,8 @@ function updEli(dt){
   if(inp.l>.1&&P.charge>.15)P.face={x:inp.x/inp.l,y:inp.y/inp.l};
   if(!hold.swing&&P.swingCd<=0){P.charging=false;swing(P.chargeFull);P.charge=0;P.chargeFull=false;}
  }
- // shoot
- if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
+ // shoot. Holding the button keeps shooting
+ if((act.shoot||hold.shoot)&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>=shotCost())shoot();else if(act.shoot)float(P.x,P.y-36,P.ammo>0?'That needs '+shotCost()+' ammo':'Out of ammo! Hit monsters up close to refill faster','#7fd8ff');}
  // explore: remember where Eli has been, for the map
  const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<SEEN.w&&y<SEEN.h)SAVE.seen[y*SEEN.w+x]=1;
 }
@@ -180,13 +180,6 @@ function slamLand(S){
  }
  rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
-function shoot(){
- const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;
- const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
- let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
- for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*R.fan:0);
-  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
-}
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){
  const S=P.swing,M=MELEE[P.melee],part=S&&S.heavy?M.heavy.leech:M.leech;if(!part||!S)return;
@@ -196,18 +189,19 @@ function slurp(e,dmg){
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
- if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!e.dead)trickShot(e);
+ if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
  if(!(fromBullet&&fromBullet.cat)){P.foe=e;P.foeT=T;}
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
  const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
- if(!sneak&&blockHit(e,crack||1,fromBullet))return;
+ const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
+ if(!sneak&&!poke&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
-  e.armor-=crack||1;dmg*=.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
+  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
@@ -266,7 +260,7 @@ function openChest(ch){
  if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
- if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}
+ if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();if(ch.ranged==='blaster')SAVE.flags.goozooka=1;tadaSoon(tadaWeapon('ranged',ch.ranged));}
  saveGame();
 }
 
@@ -280,8 +274,8 @@ function makeMonster(type,x,y,minion){
 }
 function spawnMonsters(){settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));}
 function updMonsters(dt){
- const nt=night();countAttackers();
- for(const e of enemies){
+ const nt=night(),real=dt;countAttackers();
+ for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
   if(e.dead)continue;
   const dP=Math.hypot(P.x-e.x,P.y-e.y);if(dP>(e.state==='idle'?1000:1500)&&!e.minion)continue;   // far away monsters wait
   const S=e.stats||ETYPES[e.type],spd=S.spd*(nt?TUNE.nightSpeed:1)*(e.hype>0?1.4:1);
@@ -371,7 +365,7 @@ function hitBoss(dmg,fromBullet){
 }
 function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
 function updBoss(dt){
- if(B.dead)return;
+ if(B.dead)return;dt*=coldK(B);
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
  const sp=B.phase2?1.35:1,dx=P.x-B.x,dy=P.y-B.y,d=Math.hypot(dx,dy)||1;
  B.flash=Math.max(0,B.flash-dt);B.t-=dt;B.touchT-=dt;
@@ -406,8 +400,8 @@ function updBoss(dt){
 function updBullets(dt){
  for(const b of bullets){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  if(blocked(b.x,b.y)||(doorClosed&&inArena({x:b.x,y:b.y})===false&&!b.mine)){b.life=0;continue;}
-  if(b.mine){for(const e of targets())if((!inBones(e)||b.aim===e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){hit(e,b.dmg,b.kb,1,b);b.life=0;break;}}
+  if(blocked(b.x,b.y)||(doorClosed&&inArena({x:b.x,y:b.y})===false&&!b.mine)){if(!(b.mine&&gunWall(b,dt)))b.life=0;continue;}
+  if(b.mine){for(const e of targets())if(canHit(b,e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){gunHit(b,e);break;}}
   else if(Math.hypot(P.x-b.x,P.y-b.y)<P.r+b.r-2){hurtEli(b.dmg,b);if(P.rollT<=0)b.life=0;}
  }
  bullets=bullets.filter(b=>b.life>0);

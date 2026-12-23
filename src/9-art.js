@@ -76,9 +76,10 @@ function drawMelee(kind,hx,hy,ang,charge,k){
 }
 function drawRanged(kind,gx,gy,f){
  const a=Math.atan2(f.y,f.x);ctx.save();ctx.translate(gx,gy);ctx.rotate(a);if(Math.abs(a)>1.571)ctx.scale(1,-1);
+ if(kind==='blaster'){drawGoozooka();ctx.restore();return;}
  const col=RANGED[kind]?RANGED[kind].col:'#7fd8ff';
  rr(ctx,-2,-3.4,kind==='spread'?13:16,6.8,2.5);inked(col,2);
- ctx.fillStyle='#fff';ctx.fillRect(1,-2,6,1.6);
+ ctx.fillStyle='#fff';ctx.fillRect(1,-2,6,1.6);if(gunPart()){ctx.fillStyle=GUNPARTS[gunPart()].col;ctx.fillRect(7,-3,3,6);}
  if(kind==='spread'){ctx.beginPath();ctx.moveTo(11,-3.4);ctx.lineTo(18,-6.5);ctx.lineTo(18,6.5);ctx.lineTo(11,3.4);ctx.closePath();inked('#ffcf3b',2);}
  else if(kind==='bouncer'){ctx.beginPath();ctx.arc(15,0,4.6,0,6.283);inked('#eaffc4',2);}
  else{ctx.fillStyle='#fff27a';ctx.fillRect(13,-1.6,3,3.2);}

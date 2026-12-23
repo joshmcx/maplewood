@@ -29,6 +29,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `echo.js` | Echo Echo, the boss of the Gloomlands. Change her numbers at the top |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
+| `felled.js` | The big gold words when Eli beats a boss |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |
 | `r6-puzzles.js` | the ten puzzles |
 

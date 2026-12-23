@@ -28,6 +28,8 @@ const nightK=k=>night()?k:1;
 /* ================= LITTLE HELPERS ================= */
 function say(txt,sub){banner={t:3,txt,sub:sub||''};}
 function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
+// a boss pops, and goo flies everywhere
+function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. pw is Power: he hits harder
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
@@ -207,7 +209,7 @@ function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
- if(e.champ)winBadge(e.champ);
+ if(e.champ){winBadge(e.champ);gooBurst(e.x,e.y);}
 }
 function hurtEli(dmg,from){
  if(phase!=='play')return;
@@ -268,12 +270,14 @@ function updMonsters(dt){
   if(e.flinch>0)e.flinch-=dt;
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
-  if(e.state==='idle'||e.state==='home'){
+  if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
    else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)e.brain.reset(e);}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
   else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
+  else if(e.brain&&bossLeap(e,{d,ux,uy},dt)){}   // Eli found a spot where nothing reaches him: stan.js
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
   else if(e.state==='chase'){
@@ -337,7 +341,7 @@ function hitBoss(dmg,fromBullet){
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
- if(B.hp<=0){B.dead=true;SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);say('GLORD GOES POOF!');winT=2.5;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
+ if(B.hp<=0){B.dead=true;gooBurst(B.x,B.y);addGoo(TUNE.glordGoo,B.x,B.y-60);felled(3,'Glord, King of the Gloom');SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);winT=FELLED.time+.6;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
 }
 function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
 function updBoss(dt){

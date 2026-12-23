@@ -258,6 +258,7 @@ const TUNE={
  safeZone:900, levelEvery:480,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
+ bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
  weaponCost:{bat:150,blaster:200,stick:200,plunger:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
@@ -867,6 +868,8 @@ const nightK=k=>night()?k:1;
 /* ================= LITTLE HELPERS ================= */
 function say(txt,sub){banner={t:3,txt,sub:sub||''};}
 function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
+// a boss pops, and goo flies everywhere
+function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. pw is Power: he hits harder
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
@@ -1046,7 +1049,7 @@ function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
- if(e.champ)winBadge(e.champ);
+ if(e.champ){winBadge(e.champ);gooBurst(e.x,e.y);}
 }
 function hurtEli(dmg,from){
  if(phase!=='play')return;
@@ -1107,12 +1110,14 @@ function updMonsters(dt){
   if(e.flinch>0)e.flinch-=dt;
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
-  if(e.state==='idle'||e.state==='home'){
+  if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
    else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)e.brain.reset(e);}}
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
   else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
+  else if(e.brain&&bossLeap(e,{d,ux,uy},dt)){}   // Eli found a spot where nothing reaches him: stan.js
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
   else if(e.state==='chase'){
@@ -1176,7 +1181,7 @@ function hitBoss(dmg,fromBullet){
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
- if(B.hp<=0){B.dead=true;SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);say('GLORD GOES POOF!');winT=2.5;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
+ if(B.hp<=0){B.dead=true;gooBurst(B.x,B.y);addGoo(TUNE.glordGoo,B.x,B.y-60);felled(3,'Glord, King of the Gloom');SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);winT=FELLED.time+.6;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
 }
 function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
 function updBoss(dt){
@@ -2061,7 +2066,7 @@ function sweepAngle(e){
  return a+e.side*(e.state==='sweep'?-W.wide+2*W.wide*clamp(1-e.t/W.time,0,1):-W.wide*Math.min(1,(e.t0-e.t)/.3));
 }
 function drawSweepFloor(e){
- if(e.brain&&e.brain.floor(e))return;
+ if(e.leap?drawLeapFloor(e):e.brain&&e.brain.floor(e))return;
  if(!sweeping(e))return;
  const W=e.sweep||MOVES.sweep,a=Math.atan2(e.dir.y,e.dir.x),p=e.state==='wind'?clamp(1-e.t/e.t0,0,1):1,R=sweepReach(e);
  const slice=r=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,r,a-W.wide,a+W.wide);ctx.closePath();};
@@ -2139,7 +2144,7 @@ const wears=id=>P.badges.on.includes(id);
 /* ---------- the monsters that hold them ---------- */
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
- e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
+ e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
 const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho};   // the ones with their own fight
@@ -2151,10 +2156,11 @@ function giveRoom(list){
  return list.filter(e=>!gone.has(e));
 }
 function winBadge(c){
+ felled(2,c.name);
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
- if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
+ if(P.badges.own.includes(c.badge)){saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
- tadaSoon({...tadaBadge(c.badge),wait:1.4});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
+ tadaSoon({...tadaBadge(c.badge),wait:FELLED.time+.2});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
@@ -2330,6 +2336,8 @@ const STAN={
  slow:{reach:132,wide:1.05,wind:1.4,rest:1.5,power:1.35},
  sweep:{reach:142,wide:1.8,wind:.95,time:.32,power:1.15,turn:1.7,step:120,lock:.22,rest:1.35,back:.6},   // back = in the second half his arms come back the other way after this long
  flop:{from:185,wind:.55,air:.75,size:88,rest:1.7,power:1.25,wait:4},    // wait = seconds before he may flop again
+ bored:1.6,                                 // if he can't get at Eli for this many seconds he flops anyway, over cars, hedges and everything else
+ leash:850, longLeash:1500,                 // how far from his corner he goes. The long one is for when Eli is still close by
  spin:{reach:138,wind:.9,time:2,speed:128,rest:2.1,power:.8,wait:7},
  signReach:1.18,                            // the stop sign makes his slams and sweeps reach this much farther
  lock:.2, turn:3.2, step:210,               // he stops turning this long before a slam. Until then he turns this fast, and steps in this fast
@@ -2378,15 +2386,41 @@ function flying(e,size){
  const k=clamp(1-e.t/e.air,0,1);e.x=e.x0+(e.tx-e.x0)*k;e.y=e.y0+(e.ty-e.y0)*k;e.lift=Math.sin(k*Math.PI)*95;
  if(k<1)return false;e.inAir=false;e.lift=0;e.sqv=(e.sqv||0)+16;shake=Math.max(shake,10);crack(e.x,e.y+12,(size||STAN.flop.size)*.8);dust(e.x,e.y+12,14,150);return true;
 }
+// a boss who gives up jumps all the way home, over anything in between, and is as good as new when he lands
+function bossHome(e,home){
+ if(!e.inAir){e.hidden=e.away=false;jump(e,e.hx,e.hy,clamp(home/800,.4,1.3));}
+ const was=shake;if(!flying(e,40))return;
+ if(Math.hypot(P.x-e.x,P.y-e.y)>500)shake=was;
+ e.state='idle';e.hp=e.maxHp;e.brain.reset(e);
+}
+// No safe spots! If Eli stands in one place for a while and nothing hits him there, any boss jumps on him
+const LEAP={patience:4.5,wind:.7,air:.75,size:84,power:1,rest:1.4};
+function bossLeap(e,m,dt){
+ if(e.leap){
+  if(e.state!==e.leap){if(e.state!=='change'){e.inAir=false;e.lift=0;}e.leap='';return false;}   // something knocked him out of it
+  if(e.leap==='leapW'){
+   e.tx=toward(e.tx,P.x,10,dt);e.ty=toward(e.ty,P.y,10,dt);if(e.t<=0){e.leap=e.state='leapUp';jump(e,e.tx,e.ty,LEAP.air);}
+  }else if(flying(e,LEAP.size)){
+   if(Math.hypot(P.x-e.x,P.y-e.y)<LEAP.size+P.r*.4)hurtEli(e.dmg*LEAP.power,e);if(m.d<e.r+P.r)push(m.ux,m.uy,40);e.leap='';e.state='rec';e.t=LEAP.rest;e.cd=LEAP.rest+.5;
+  }
+  return true;
+ }
+ // staying put, and not getting hit? Rolling or walking off starts the clock again
+ if(P.iT>0||P.rollT>0||phase!=='play'||m.d>620||Math.hypot(P.x-(e.safeX||0),P.y-(e.safeY||0))>60){e.safeX=P.x;e.safeY=P.y;e.safeT=0;return false;}
+ e.safeT+=dt;if(e.safeT<LEAP.patience||e.state!=='chase')return false;
+ e.safeT=0;e.hidden=false;e.move='';e.leap=e.state='leapW';e.t=e.t0=LEAP.wind;e.tx=P.x;e.ty=P.y;return true;
+}
+function drawLeapFloor(e){redRing(e.tx,e.ty,LEAP.size,e.state==='leapUp'?1-e.t/e.air:0);if(e.inAir)oval(e.x,e.y+16,30,11,'rgba(10,0,25,.35)');return true;}
 function stanPick(e,m){
  const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
  if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a house won't help
- if(!see||m.d>STAN.slam.reach+20)return'';
+ if(e.boredT>STAN.bored)return'flop';
+ if(!see&&m.d>STAN.slam.reach-8||m.d>STAN.slam.reach+20)return'';   // over a hedge is fine, if he can reach
  const can=['slam','slow','sweep'];if(e.sign&&e.spinT<=0)can.push('spin','spin');
  const list=can.filter(k=>k!==e.last);return list[Math.floor(Math.random()*list.length)];   // never the same one twice in a row
 }
 function stanStart(e,m,k){
- e.last=k;e.again=0;e.back=false;e.hitP=false;e.dir={x:m.ux,y:m.uy};
+ e.last=k;e.again=0;e.back=false;e.boredT=0;e.hitP=false;e.dir={x:m.ux,y:m.uy};
  if(k==='sweep'){startSweep(e,m);e.t=e.t0=STAN.sweep.wind;return;}
  e.move=k;e.state='wind';e.t=e.t0=STAN[k].wind;
  if(k==='slow')float(e.x,e.y-e.r-62,'yaaawn...','#fff',1.1);
@@ -2401,7 +2435,8 @@ function updStan(e,m,dt){
  e.alert=6;e.flopT-=dt;e.spinT-=dt;
  if(T-e.balT>STAN.calm&&e.state!=='kneel')e.bal=Math.max(0,e.bal-STAN.calmDown*dt);
  if(e.state==='chase'){
-  if(phase!=='play'||m.d>720||m.home>850){e.state='home';return;}
+  if(phase!=='play'||m.d>720||m.home>(m.d<450?STAN.longLeash:STAN.leash)){e.state='home';return;}
+  if(e.cd<=0)e.boredT=(e.boredT||0)+dt;
   if(e.cd<=0){const k=stanPick(e,m);if(k){stanStart(e,m,k);return;}}
   if(m.d>62)m.step(m.ux,m.uy,(e.half?STAN.wakeSpeed:STAN.speed)/m.S.spd);
  }
@@ -7911,7 +7946,8 @@ function drawHUD(){
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
   rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
- if(banner.t>0){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
+ drawFelled();
+ if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
   if(banner.sub){ctx.font='800 16px Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeText(banner.sub,W/2,bannerY()+28,W-30);ctx.fillStyle='#fff';ctx.fillText(banner.sub,W/2,bannerY()+28,W-30);}ctx.globalAlpha=1;}
  if(hintI>=0&&hintI<HINTS.length&&phase==='play'&&!B.active&&banner.t<=0){
   const t=hint(),a=Math.min(1,hintT*2,(6-hintT)*3);ctx.globalAlpha=Math.max(0,a);ctx.font='800 16px Nunito,sans-serif';
@@ -8167,6 +8203,35 @@ function drawPrize(kind,col){
 }
 
 /* ================================================================
+   FELLED! The big gold words when Eli beats somebody important.
+     felled(1,'name')   ENEMY FELLED         a tough monster with a name
+     felled(2,'name')   GREAT ENEMY FELLED   the boss of a region
+     felled(3,'name')   LEGEND FELLED        Glord
+   ================================================================ */
+const FELLED={
+ words:['','ENEMY FELLED','GREAT ENEMY FELLED','LEGEND FELLED'],
+ time:3.4,                      // seconds on screen. New badges wait until it's done
+};
+let fell=null;
+function felled(tier,name){fell={tier,name,at:T};banner.t=0;slow=Math.max(slow,tier>1?.9:.5);}
+const fellNow=()=>!!fell&&T-fell.at<FELLED.time;
+function drawFelled(){
+ if(!fellNow()){fell=null;return;}
+ const t=T-fell.at,g=ctx,a=Math.min(1,t/.5,(FELLED.time-t)/.7),y=H*.42,txt=FELLED.words[fell.tier],ease=1-Math.pow(1-clamp(t/FELLED.time,0,1),3);
+ g.save();g.globalAlpha=a;
+ // a dark band behind the words, soft at the top and the bottom
+ const h=Math.min(96,H*.17),bg=g.createLinearGradient(0,y-h,0,y+h);bg.addColorStop(0,'rgba(12,4,24,0)');bg.addColorStop(.35,'rgba(12,4,24,.8)');bg.addColorStop(.65,'rgba(12,4,24,.8)');bg.addColorStop(1,'rgba(12,4,24,0)');g.fillStyle=bg;g.fillRect(0,y-h,W,h*2);
+ g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
+ let s=Math.min(64,H*.13);g.font=`${s}px 'Luckiest Guy',Impact,sans-serif`;const wide=g.measureText(txt).width;if(wide>W*.8){s*=W*.8/wide;g.font=`${s}px 'Luckiest Guy',Impact,sans-serif`;}
+ const word=(k,al,line)=>{g.save();g.globalAlpha=a*al;g.translate(W/2,y);g.scale(k,1+(k-1)*.35);if(line){g.lineWidth=s*.16;g.strokeStyle=OUT;g.strokeText(txt,0,s*.3);}g.fillStyle=GOLD;g.fillText(txt,0,s*.3);g.restore();};
+ // the faint echo behind it slowly stretches out
+ word(1.03+.1*ease,.22);word(1.015+.05*ease,.2);word(1,1,true);
+ const lw=Math.min(W*.6,s*8)*Math.min(1,t/.6),ly=y+s*.55;g.fillStyle='#e84a4a';g.fillRect(W/2-lw/2,ly,lw,3);
+ g.font=`800 ${Math.max(15,s*.34)}px Nunito,sans-serif`;g.lineWidth=5;g.strokeStyle=OUT;g.strokeText(fell.name,W/2,ly+s*.52);g.fillStyle='#fff';g.fillText(fell.name,W/2,ly+s*.52);
+ g.restore();
+}
+
+/* ================================================================
    TA-DA! Eli holds up what he just got, with light rays, sparkles and a pop.
    Used for campfire upgrades, new weapons and new badges.
    It also tells Eli when he has enough goo for an upgrade.
@@ -8267,7 +8332,7 @@ for(const ch of CHESTS){
 /* ---------- enough goo for an upgrade ---------- */
 const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
 let upTold=false,upSince=-9;
-const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
+const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!fellNow()&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
 let upWas=false;
 function tellUpgrade(){
  const can=canUpgrade();if(can&&!upWas)upSince=T;if(!can)upTold=false;upWas=can;
@@ -8292,7 +8357,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='9b1d46e38a',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='9d4b021e84',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

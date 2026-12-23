@@ -333,7 +333,8 @@ function drawHUD(){
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
   rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
- if(banner.t>0){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
+ drawFelled();
+ if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
   if(banner.sub){ctx.font='800 16px Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeText(banner.sub,W/2,bannerY()+28,W-30);ctx.fillStyle='#fff';ctx.fillText(banner.sub,W/2,bannerY()+28,W-30);}ctx.globalAlpha=1;}
  if(hintI>=0&&hintI<HINTS.length&&phase==='play'&&!B.active&&banner.t<=0){
   const t=hint(),a=Math.min(1,hintT*2,(6-hintT)*3);ctx.globalAlpha=Math.max(0,a);ctx.font='800 16px Nunito,sans-serif';

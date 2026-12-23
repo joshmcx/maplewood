@@ -18,6 +18,8 @@ const STAN={
  slow:{reach:132,wide:1.05,wind:1.4,rest:1.5,power:1.35},
  sweep:{reach:142,wide:1.8,wind:.95,time:.32,power:1.15,turn:1.7,step:120,lock:.22,rest:1.35,back:.6},   // back = in the second half his arms come back the other way after this long
  flop:{from:185,wind:.55,air:.75,size:88,rest:1.7,power:1.25,wait:4},    // wait = seconds before he may flop again
+ bored:1.6,                                 // if he can't get at Eli for this many seconds he flops anyway, over cars, hedges and everything else
+ leash:850, longLeash:1500,                 // how far from his corner he goes. The long one is for when Eli is still close by
  spin:{reach:138,wind:.9,time:2,speed:128,rest:2.1,power:.8,wait:7},
  signReach:1.18,                            // the stop sign makes his slams and sweeps reach this much farther
  lock:.2, turn:3.2, step:210,               // he stops turning this long before a slam. Until then he turns this fast, and steps in this fast
@@ -66,15 +68,41 @@ function flying(e,size){
  const k=clamp(1-e.t/e.air,0,1);e.x=e.x0+(e.tx-e.x0)*k;e.y=e.y0+(e.ty-e.y0)*k;e.lift=Math.sin(k*Math.PI)*95;
  if(k<1)return false;e.inAir=false;e.lift=0;e.sqv=(e.sqv||0)+16;shake=Math.max(shake,10);crack(e.x,e.y+12,(size||STAN.flop.size)*.8);dust(e.x,e.y+12,14,150);return true;
 }
+// a boss who gives up jumps all the way home, over anything in between, and is as good as new when he lands
+function bossHome(e,home){
+ if(!e.inAir){e.hidden=e.away=false;jump(e,e.hx,e.hy,clamp(home/800,.4,1.3));}
+ const was=shake;if(!flying(e,40))return;
+ if(Math.hypot(P.x-e.x,P.y-e.y)>500)shake=was;
+ e.state='idle';e.hp=e.maxHp;e.brain.reset(e);
+}
+// No safe spots! If Eli stands in one place for a while and nothing hits him there, any boss jumps on him
+const LEAP={patience:4.5,wind:.7,air:.75,size:84,power:1,rest:1.4};
+function bossLeap(e,m,dt){
+ if(e.leap){
+  if(e.state!==e.leap){if(e.state!=='change'){e.inAir=false;e.lift=0;}e.leap='';return false;}   // something knocked him out of it
+  if(e.leap==='leapW'){
+   e.tx=toward(e.tx,P.x,10,dt);e.ty=toward(e.ty,P.y,10,dt);if(e.t<=0){e.leap=e.state='leapUp';jump(e,e.tx,e.ty,LEAP.air);}
+  }else if(flying(e,LEAP.size)){
+   if(Math.hypot(P.x-e.x,P.y-e.y)<LEAP.size+P.r*.4)hurtEli(e.dmg*LEAP.power,e);if(m.d<e.r+P.r)push(m.ux,m.uy,40);e.leap='';e.state='rec';e.t=LEAP.rest;e.cd=LEAP.rest+.5;
+  }
+  return true;
+ }
+ // staying put, and not getting hit? Rolling or walking off starts the clock again
+ if(P.iT>0||P.rollT>0||phase!=='play'||m.d>620||Math.hypot(P.x-(e.safeX||0),P.y-(e.safeY||0))>60){e.safeX=P.x;e.safeY=P.y;e.safeT=0;return false;}
+ e.safeT+=dt;if(e.safeT<LEAP.patience||e.state!=='chase')return false;
+ e.safeT=0;e.hidden=false;e.move='';e.leap=e.state='leapW';e.t=e.t0=LEAP.wind;e.tx=P.x;e.ty=P.y;return true;
+}
+function drawLeapFloor(e){redRing(e.tx,e.ty,LEAP.size,e.state==='leapUp'?1-e.t/e.air:0);if(e.inAir)oval(e.x,e.y+16,30,11,'rgba(10,0,25,.35)');return true;}
 function stanPick(e,m){
  const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
  if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a house won't help
- if(!see||m.d>STAN.slam.reach+20)return'';
+ if(e.boredT>STAN.bored)return'flop';
+ if(!see&&m.d>STAN.slam.reach-8||m.d>STAN.slam.reach+20)return'';   // over a hedge is fine, if he can reach
  const can=['slam','slow','sweep'];if(e.sign&&e.spinT<=0)can.push('spin','spin');
  const list=can.filter(k=>k!==e.last);return list[Math.floor(Math.random()*list.length)];   // never the same one twice in a row
 }
 function stanStart(e,m,k){
- e.last=k;e.again=0;e.back=false;e.hitP=false;e.dir={x:m.ux,y:m.uy};
+ e.last=k;e.again=0;e.back=false;e.boredT=0;e.hitP=false;e.dir={x:m.ux,y:m.uy};
  if(k==='sweep'){startSweep(e,m);e.t=e.t0=STAN.sweep.wind;return;}
  e.move=k;e.state='wind';e.t=e.t0=STAN[k].wind;
  if(k==='slow')float(e.x,e.y-e.r-62,'yaaawn...','#fff',1.1);
@@ -89,7 +117,8 @@ function updStan(e,m,dt){
  e.alert=6;e.flopT-=dt;e.spinT-=dt;
  if(T-e.balT>STAN.calm&&e.state!=='kneel')e.bal=Math.max(0,e.bal-STAN.calmDown*dt);
  if(e.state==='chase'){
-  if(phase!=='play'||m.d>720||m.home>850){e.state='home';return;}
+  if(phase!=='play'||m.d>720||m.home>(m.d<450?STAN.longLeash:STAN.leash)){e.state='home';return;}
+  if(e.cd<=0)e.boredT=(e.boredT||0)+dt;
   if(e.cd<=0){const k=stanPick(e,m);if(k){stanStart(e,m,k);return;}}
   if(m.d>62)m.step(m.ux,m.uy,(e.half?STAN.wakeSpeed:STAN.speed)/m.S.spd);
  }

@@ -31,7 +31,7 @@ const wears=id=>P.badges.on.includes(id);
 /* ---------- the monsters that hold them ---------- */
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
- e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=Math.round(e.goo*4);
+ e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
 const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho};   // the ones with their own fight
@@ -43,10 +43,11 @@ function giveRoom(list){
  return list.filter(e=>!gone.has(e));
 }
 function winBadge(c){
+ felled(2,c.name);
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
- if(P.badges.own.includes(c.badge)){say(c.name+' is beaten!');saveGame();return;}
+ if(P.badges.own.includes(c.badge)){saveGame();return;}
  P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
- tadaSoon({...tadaBadge(c.badge),wait:1.4});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
+ tadaSoon({...tadaBadge(c.badge),wait:FELLED.time+.2});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;

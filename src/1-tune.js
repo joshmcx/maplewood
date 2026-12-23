@@ -45,6 +45,7 @@ const TUNE={
  safeZone:900, levelEvery:480,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
+ bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
  weaponCost:{bat:150,blaster:200,stick:200,plunger:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,

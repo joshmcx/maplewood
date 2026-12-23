@@ -99,7 +99,7 @@ for(const ch of CHESTS){
 /* ---------- enough goo for an upgrade ---------- */
 const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
 let upTold=false,upSince=-9;
-const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
+const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!fellNow()&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
 let upWas=false;
 function tellUpgrade(){
  const can=canUpgrade();if(can&&!upWas)upSince=T;if(!can)upTold=false;upWas=can;

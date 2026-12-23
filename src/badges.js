@@ -17,6 +17,8 @@ const BADGES={
   max:3, dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
  last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
   low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
+ cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',bad:'You carry 1 juice box less',
+  juice:1, every:2.4, dmg:2.2, run:3, hold:.5, bar:12, far:330},   // every = seconds between pounces. dmg = how much harder than a normal swipe. run = how fast they get there. hold = how long an ordinary monster is stuck. bar = how much a pounce fills the white bar
 };
 const BADGE_SLOTS=2;
 const CHAMPS=[
@@ -25,6 +27,7 @@ const CHAMPS=[
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
  {id:'bogey',badge:'trick',type:'sham',name:'Big Bogey',    where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.5,room:0},   // the boss of Downtown: bogey.js
  {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:9,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
+ {id:'claw', badge:'cats', type:'sham', name:'Clawdia',      where:'the big beach',x:2370,y:6065,hp:7,dmg:1.25,size:1.5,room:0},   // the boss of Barnacle Bay: clawdia.js
 ];
 const wears=id=>P.badges.on.includes(id);
 
@@ -34,7 +37,7 @@ function makeChamp(c){
  e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
-const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho};   // the ones with their own fight
+const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho,claw:makeClaw};   // the ones with their own fight
 const champsLeft=()=>CHAMPS.filter(c=>BOSSES[c.id]?!SAVE.flags[c.id+'Beaten']:!P.badges.own.includes(c.badge));   // a boss who got new moves comes back once in older saved games
 // a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number, clear how far away the others have to stay)
 function giveRoom(list){
@@ -46,13 +49,13 @@ function winBadge(c){
  felled(2,c.name);
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
  if(P.badges.own.includes(c.badge)){saveGame();return;}
- P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);
+ P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);P.juice=Math.min(P.juice,maxJuice());
  tadaSoon({...tadaBadge(c.badge),wait:FELLED.time+.2});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.slick=0;P.ammo=maxAmmo();
+ P.slick=0;P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
 }
 const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
 
@@ -90,6 +93,21 @@ function bigStopGlord(){
  if(!wears('big')||!P.swing||!P.swing.heavy||!(B.state==='slamW'||B.state==='chargeW'||B.state==='charge')||B.bigT>T)return;
  B.bigT=T+BADGES.big.glordRest;B.state='rec';B.t=.4;B.stun=BADGES.big.dizzy;shake=12;float(B.x,B.y-B.r-34,'STOPPED!',BADGES.big.col,1.4);
 }
+// Cat Pack: a cat jumps on whatever Eli hit last. True while the cat is busy with it
+function catPounce(c,S,dt){
+ const K=BADGES.cats;c.pounceT=(c.pounceT||0)-dt;const e=P.foe;
+ if(!wears('cats')||c.post||c.pounceT>0||!e||e.dead||e.away||e.hidden||P.foeT<T-4||Math.hypot(e.x-P.x,e.y-P.y)>K.far)return false;
+ const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1;c.face={x:dx/d,y:dy/d};c.idle=0;c.go=null;c.foe=null;c.state='run';c.walk+=dt*22;
+ if(d>e.r+S.r+8){c.x+=dx/d*S.spd*K.run*dt;c.y+=dy/d*S.spd*K.run*dt;return true;}
+ c.pounceT=K.every;c.swipeT=.32;c.atk=0;c.state='swipe';poof(e.x,e.y-14,K.col,7);parts.push({x:e.x-dx/d*e.r*.5,y:e.y-14,vx:0,vy:0,t:.22,life:.22,col:K.col,r:S.fat?34:24,pow:true,rot:Math.random()*6});
+ const boss=e===B||e.brain;hit(e,S.dmg*K.dmg*(1+.15*(eliLevel()-1)),0,.3,{cat:true,x:c.x,y:c.y});
+ if(e.dead)return true;
+ // the white bar: cats fill it nearly to the top, and Eli's own hit tips it over
+ if(e.brain){if(e.state!=='kneel'&&e.state!=='change'){e.bal=Math.max(e.bal,Math.min(e.brain.balance-1,e.bal+K.bar));e.balT=T;}}
+ else if(stanceMax(e)&&!kneeling(e)){e.stance=Math.max(e.stance||0,Math.min(stanceMax(e)-1,(e.stance||0)+K.bar));e.stanceT=T;}
+ if(!boss&&e.r>12&&!kneeling(e)){e.stun=Math.max(e.stun||0,K.hold);float(e.x,e.y-e.r-34,'Mrrrow!',K.col,.9);}
+ return true;
+}
 // with Bowling, a hit sends the monster off like a bowling ball if there is somebody to hit behind it
 function bowlShove(e,ux,uy,dmg,shove){
  if(!wears('bowling')||e.champ)return shove;
@@ -124,6 +142,7 @@ function drawBadge(g,id,x,y,r){
  else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
  else if(id==='trick'){g.lineWidth=r*.15;g.arc(0,0,r*.42,0,6.283);g.stroke();for(let i=0;i<4;i++){const a=i*1.571;g.beginPath();g.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);g.lineTo(Math.cos(a)*r*.68,Math.sin(a)*r*.68);g.stroke();}g.beginPath();g.arc(0,0,r*.13,0,6.283);g.fill();}
  else if(id==='last'){for(const s of[-1,1]){g.moveTo(0,r*.55);g.bezierCurveTo(s*r*.9,-r*.05,s*r*.45,-r*.75,0,-r*.22);}g.fill();g.strokeStyle=b.col;g.lineWidth=r*.13;g.beginPath();g.moveTo(r*.06,-r*.3);g.lineTo(-r*.14,-r*.02);g.lineTo(r*.12,r*.08);g.lineTo(-r*.04,r*.5);g.stroke();}
+ else if(id==='cats'){g.ellipse(0,r*.22,r*.32,r*.26,0,0,6.283);g.fill();for(const[a,c]of[[-.42,-.02],[-.16,-.32],[.16,-.32],[.42,-.02]]){g.beginPath();g.ellipse(r*a,r*c,r*.12,r*.16,0,0,6.283);g.fill();}}
  else{g.arc(-r*.08,0,r*.5,0,6.283);g.fill();g.fillStyle=b.col;for(const[a,c]of[[.02,-.24],[-.24,-.16],[-.02,.02]]){g.beginPath();g.arc(r*a,r*c,r*.09,0,6.283);g.fill();}}
  g.restore();
 }

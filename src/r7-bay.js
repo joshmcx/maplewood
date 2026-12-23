@@ -264,7 +264,7 @@ read(830,6126,'A message in a bottle','"HELLO. I AM ON A BOAT. IT IS A GOOD BOAT
 // buried up to the hat
 prop({x:2180,y:6010,w:70,h:44,r:16,paint(g){dot(g,0,-2,28,12,'#d9b878',2.4);dot(g,0,-16,15,13,'#5fae6a',2.4);dot(g,0,-24,24,6,'#ffcf6b',2.2);box(g,-10,-36,20,12,4,'#ffcf6b',2.2);box(g,-12,-19,10,6,2,OUT,1);box(g,2,-19,10,6,2,OUT,1);}});
 read(2180,6016,'Somebody buried in the sand',['It is a shambler. Only the head is showing. It has sunglasses on. It is so happy. You tiptoe.','"Mmmmrrrgh," it says. That means five more minutes.'],{r:54,verb:'Whisper'});
-gulls(1320,5660,60,5);gulls(2480,6080,70,6);crabs(1500,6200,200,5);crabs(2600,6190,150,4);
+gulls(1320,5660,60,5);gulls(2740,5990,60,6);crabs(1500,6200,200,5);crabs(2600,6190,150,4);
 CAMPS.push({x:1720,y:5730,name:'Driftwood Camp'});
 for(const[x,y,a]of[[1640,5790,0],[1805,5790,1]])prop({x,y,w:92,h:34,r:15,key:'drift'+a,paint(g){gShadow(g,2,2,38,6);if(a)g.scale(-1,1);line(g,[[-34,-6],[0,-10],[34,-5]],OUT,16);line(g,[[-34,-6],[0,-10],[34,-5]],'#c9bba2',11);line(g,[[10,-9],[20,-22]],OUT,8);line(g,[[10,-9],[20,-22]],'#c9bba2',4);line(g,[[-24,-8],[4,-11]],'#a89a80',2);}});
 CHESTS.push({x:120,y:5700,goo:50});

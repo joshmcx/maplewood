@@ -337,6 +337,7 @@ function updCats(dt){
   if(!SAVE.cats[c.kind]){c.sniff-=dt;const d=Math.hypot(P.x-c.x,P.y-c.y);c.face.x=P.x<c.x?-1:1;if(c.sniff<0&&d<650&&d>70){c.sniff=4;float(c.x,c.y-34,c.kind==='momo'?'mrrrow':'mew!','#ffd9a8',2);}return;}
   const S=CATS[c.kind],r=S.r;let tx=P.x-P.face.x*(34+i*22)+(i?20:-14),ty=P.y-P.face.y*(30+i*20)+8;
   const dP=Math.hypot(P.x-c.x,P.y-c.y);if(dP>720&&!c.post){resetCats();return;}
+  if(!(c.swipeT>0)&&catPounce(c,S,dt))return;
   if(catFight(c,S,dt))return;
   if(c.post){tx=c.post.x;ty=c.post.y;c.sniff=9;}   // a cat with a job stays where Eli sent it
   // once in a while a cat gets curious about something close by that Eli hasn't found. It never says so

@@ -30,7 +30,7 @@ const TUNE={
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
  chargeTime:.45,          // hold Swing this long for a heavy hit
  staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
- shotOnBoss:.62,         // Glord and Slowpoke Stan only feel this much of a shot, so nobody can win a boss fight from across the room
+ shotOnBoss:.85,         // Glord and Slowpoke Stan feel a little less of a shot (.85 = 85%)
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
@@ -102,8 +102,8 @@ const MELEE={
 };
 const RANGED={
  none:   {name:'No blaster',short:'None',job:'',max:0},
- blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:32,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
- spread: {name:'Spread Shot',short:'Spread',job:'Short-range burst that blasts crowds back',dmg:13,cd:.5,col:'#ffcf3b',max:6,speed:520,life:.26,shots:5,kb:1.4},
+ blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:55,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
+ spread: {name:'Spread Shot',short:'Spread',job:'Short-range burst that blasts crowds back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:520,life:.26,shots:5,kb:1.4},
 };
 
 /* ================= MONSTERS =================

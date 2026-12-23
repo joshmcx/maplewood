@@ -93,7 +93,7 @@ for(const ch of CHESTS){
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
  const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
- b.className='gain';b.textContent=GIVES[Object.keys(STATS[k].gives)[0]](Object.values(STATS[k].gives)[0]).split(' ')[0];row.append(b);row.classList.add('got');
+ b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(Object.values(STATS[k].gives)[0]);row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */

@@ -33,7 +33,7 @@ const MONITOR={
  first:45, won:[420,600], again:[220,340], sooner:[110,170],   // seconds of walking around before he first comes, before the next round, before he tries again after beating Eli, and after Eli got away by resting
  levels:[2,1],                              // he is as strong as the monsters around here, but at most this many levels below or above Eli
  mercy:.4,                                  // he waits while Eli has less than this much of his health
- dmgPerLevel:.15,                           // how much more his hits hurt for every level
+ dmgPerLevel:.2,                            // how much more his hits hurt for every level
  from:480, far:860,                         // how far away he starts, always off the screen
  early:1.8,                                 // seconds between the first whistle and when he starts walking
  run:200, walk:112, near:132,               // speed while he's looking for Eli, speed in a fight, and how close he stays between attacks

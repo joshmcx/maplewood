@@ -32,7 +32,7 @@ button:disabled{opacity:.4;cursor:default}
 input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:2px solid #7d3cff;background:#1a0e2e;color:#fff;padding:8px 12px;width:200px;text-align:center}
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
-.up small{display:block;color:#c9b6ef}
+.up small{display:block;color:#c9b6ef}.up small b{color:#b6ff3b}
 .up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}
 .up{position:relative}.up.got{animation:got .7s ease-out}@keyframes got{from{background:var(--c);transform:scale(1.03)}}
 .gain{position:absolute;right:58px;top:0;font-size:24px;color:var(--c);text-shadow:0 2px 0 #12081f,0 0 6px #12081f;pointer-events:none;opacity:0;animation:gain .9s ease-out}@keyframes gain{0%{opacity:0;transform:translateY(12px) scale(.6)}25%{opacity:1;transform:translateY(-8px) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
@@ -257,31 +257,33 @@ const TUNE={
  attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
  nightPower:1.3,          // monsters hit this much harder at night
  nightSpeed:1.15,         // and move this much faster
- glordHealth:950, glordPower:1.35, glordSpeed:70,
+ glordHealth:1400, glordPower:1.7, glordSpeed:70,
  // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
- // level 1 near the treehouse, and one more for every 480 steps away from it (about 19 at the far corner).
+ // level 1 near the treehouse, and one more for every 420 steps away from it (about 22 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
- safeZone:900, levelEvery:480,
+ safeZone:900, levelEvery:420,
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
+ monsterHealthPerLevel:.25, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
- bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
+ bossGoo:330, bossGooGrows:50, glordGoo:1600,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
  weaponCost:{bat:180,blaster:280,stick:340,plunger:280,spread:340,hammer:1000},   // the goo it takes to open the chest with this weapon in it
 };
 // STATS: what Eli can upgrade at a campfire. Each one can do several things, listed in gives:
 // how much ONE level adds. The menu writes its text from this list.
-//   health, stamina = points    damage, speed, refill = parts of 1, so .07 = 7%
+//   health, stamina = points    damage, speed, refill = parts of 1, so .1 = 10%    roll = how much cheaper a roll gets
 // Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
 const STATS={
- hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:25}},
- st:{name:'Endurance',col:'#3ddc84',gives:{stamina:10}},
- pw:{name:'Strength', col:'#ffc62e',gives:{damage:.15},noTop:true},
- dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.07,refill:.07}},
+ hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:40}},
+ st:{name:'Endurance',col:'#3ddc84',gives:{stamina:20,roll:.06}},
+ pw:{name:'Strength', col:'#ffc62e',gives:{damage:.25},noTop:true},
+ dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1}},
 };
-const GIVES={health:n=>`+${n} health`,stamina:n=>`+${n} stamina`,damage:n=>`+${Math.round(n*100)}% damage`,speed:n=>`+${Math.round(n*100)}% swing speed`,refill:n=>`+${Math.round(n*100)}% stamina refill`};
+// what the menu calls each thing, and the number it shows for it
+const percent=n=>Math.round(100+n*100)+'%';
+const GIVES={health:['Health',n=>TUNE.health+n],stamina:['Stamina',n=>TUNE.stamina+n],roll:['Roll cost',n=>Math.round(TUNE.rollCost*(1-n))],damage:['Damage',percent],speed:['Swing speed',percent],refill:['Stamina refill',percent]};
 
 /* ================= WEAPONS =================
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
@@ -324,16 +326,16 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:9,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:5,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:8,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:14,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:15,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:8,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:13,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:23,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:14,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:6,see:300,wind:.65},
- mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:2,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:9,see:400,wind:1.1},
- bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:12,see:310,wind:.5},   // falls apart, then gets back up: bones.js
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:23,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:10,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:3,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:15,see:400,wind:1.1},
+ bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:20,see:310,wind:.5},   // falls apart, then gets back up: bones.js
 };
 
 
@@ -948,7 +950,7 @@ function updEli(dt){
  const S=P.swing,committed=M.commit&&S&&S.t<S.act;   // the hammer can't be stopped once it's swinging
  if(P.wantRoll>0&&P.st>0&&!committed){
   const d=inp.l>.2?{x:inp.x/inp.l,y:inp.y/inp.l}:{...P.face};
-  P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost);dust(P.x-d.x*8,P.y+11,6);return;
+  P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost*(1-statSum('roll')));dust(P.x-d.x*8,P.y+11,6);return;
  }
 
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight
@@ -1842,7 +1844,7 @@ function catFight(c,S,dt){
  c.run-=dt;if(c.run<0){c.foe=null;c.rest=1;return false;}   // can't get there
  const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1;c.face={x:dx/d,y:dy/d};c.idle=0;c.go=null;
  if(d>e.r+S.r+6){c.x+=dx/d*S.spd*1.7*dt;c.y+=dy/d*S.spd*1.7*dt;c.walk+=dt*20;c.state='run';const o={x:c.x,y:c.y,r:S.r*.7};collide(o);c.x=o.x;c.y=o.y;return true;}
- const dmg=S.dmg*(1+.1*(eliLevel()-1))*(e.armor>0?.3:1);
+ const dmg=S.dmg*(1+.15*(eliLevel()-1))*(e.armor>0?.3:1);
  c.swipeT=.32;c.atk=0;c.state='swipe';c.rest=S.rest;c.foe=null;e.hp-=dmg;e.flash=.12;e.sqv=(e.sqv||0)+(S.fat?12:6);
  for(let i=0;i<4;i++)parts.push({x:e.x-dx/d*e.r*.5,y:e.y-6,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,t:.22,col:'#fff',r:2.4,spark:true});
  if(e.hp<=0)beat(e,dx/d,dy/d,.8);
@@ -3657,7 +3659,7 @@ const MONITOR={
  first:45, won:[420,600], again:[220,340], sooner:[110,170],   // seconds of walking around before he first comes, before the next round, before he tries again after beating Eli, and after Eli got away by resting
  levels:[2,1],                              // he is as strong as the monsters around here, but at most this many levels below or above Eli
  mercy:.4,                                  // he waits while Eli has less than this much of his health
- dmgPerLevel:.15,                           // how much more his hits hurt for every level
+ dmgPerLevel:.2,                            // how much more his hits hurt for every level
  from:480, far:860,                         // how far away he starts, always off the screen
  early:1.8,                                 // seconds between the first whistle and when he starts walking
  run:200, walk:112, near:132,               // speed while he's looking for Eli, speed in a fight, and how close he stays between attacks
@@ -8549,12 +8551,14 @@ addEventListener('pointermove',e=>{if(!drag||!drag.down||e.pointerId!==drag.id)r
 const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=false;
  const glide=()=>{if(drag!==d||Math.abs(d.v)<.5)return;d.o.scrollTop+=d.v;d.v*=.94;requestAnimationFrame(glide);};if(d.moved)glide();};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
-const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name,Object.entries(s.gives).map(([g,n])=>GIVES[g](n)).join('<br>')]);
+const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name]);
+// 'Health 140 → 180': what he has now, and what one more level makes it
+const upText=k=>Object.entries(STATS[k].gives).map(([g,n])=>{const[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
 function renderRest(){
  $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
- $('ups').innerHTML=UPS.map(([k,n,d])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
-  return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${d}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
+ $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
+  return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
   return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
@@ -9221,7 +9225,7 @@ for(const ch of CHESTS){
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
  const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
- b.className='gain';b.textContent=GIVES[Object.keys(STATS[k].gives)[0]](Object.values(STATS[k].gives)[0]).split(' ')[0];row.append(b);row.classList.add('got');
+ b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(Object.values(STATS[k].gives)[0]);row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */
@@ -9252,7 +9256,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='bcc2d1b103',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='085eecaf35',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

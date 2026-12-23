@@ -326,7 +326,7 @@ function catFight(c,S,dt){
  c.run-=dt;if(c.run<0){c.foe=null;c.rest=1;return false;}   // can't get there
  const dx=e.x-c.x,dy=e.y-c.y,d=Math.hypot(dx,dy)||1;c.face={x:dx/d,y:dy/d};c.idle=0;c.go=null;
  if(d>e.r+S.r+6){c.x+=dx/d*S.spd*1.7*dt;c.y+=dy/d*S.spd*1.7*dt;c.walk+=dt*20;c.state='run';const o={x:c.x,y:c.y,r:S.r*.7};collide(o);c.x=o.x;c.y=o.y;return true;}
- const dmg=S.dmg*(1+.1*(eliLevel()-1))*(e.armor>0?.3:1);
+ const dmg=S.dmg*(1+.15*(eliLevel()-1))*(e.armor>0?.3:1);
  c.swipeT=.32;c.atk=0;c.state='swipe';c.rest=S.rest;c.foe=null;e.hp-=dmg;e.flash=.12;e.sqv=(e.sqv||0)+(S.fat?12:6);
  for(let i=0;i<4;i++)parts.push({x:e.x-dx/d*e.r*.5,y:e.y-6,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,t:.22,col:'#fff',r:2.4,spark:true});
  if(e.hp<=0)beat(e,dx/d,dy/d,.8);

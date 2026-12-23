@@ -87,12 +87,14 @@ addEventListener('pointermove',e=>{if(!drag||!drag.down||e.pointerId!==drag.id)r
 const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=false;
  const glide=()=>{if(drag!==d||Math.abs(d.v)<.5)return;d.o.scrollTop+=d.v;d.v*=.94;requestAnimationFrame(glide);};if(d.moved)glide();};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
-const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name,Object.entries(s.gives).map(([g,n])=>GIVES[g](n)).join('<br>')]);
+const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name]);
+// 'Health 140 → 180': what he has now, and what one more level makes it
+const upText=k=>Object.entries(STATS[k].gives).map(([g,n])=>{const[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
 function renderRest(){
  $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
- $('ups').innerHTML=UPS.map(([k,n,d])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
-  return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${d}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
+ $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
+  return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
   return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));

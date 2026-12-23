@@ -90,7 +90,7 @@ function updEli(dt){
  const S=P.swing,committed=M.commit&&S&&S.t<S.act;   // the hammer can't be stopped once it's swinging
  if(P.wantRoll>0&&P.st>0&&!committed){
   const d=inp.l>.2?{x:inp.x/inp.l,y:inp.y/inp.l}:{...P.face};
-  P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost);dust(P.x-d.x*8,P.y+11,6);return;
+  P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost*(1-statSum('roll')));dust(P.x-d.x*8,P.y+11,6);return;
  }
 
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight

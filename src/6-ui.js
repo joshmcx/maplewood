@@ -324,11 +324,24 @@ function drawNight(){
 }
 const bannerY=()=>H>600?Math.max(162,H*.17):H*.28;   // below the health panel
 let hudBox={x:0,y:0,w:0,h:0};
+// one juice box on the health panel, 12 wide and 20 high. Empty ones are only an outline
+function juiceIcon(x,y,full){
+ ctx.save();ctx.lineCap='round';ctx.globalAlpha=full?1:.55;ctx.strokeStyle=full?'#fff':'#a58fc4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+7,y+5);ctx.lineTo(x+7.6,y+1);ctx.lineTo(x+10.5,y+1);ctx.stroke();
+ rr(ctx,x+1,y+5,10,14,2);
+ if(full){ctx.fillStyle='#ff4d78';ctx.fill();ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x+2.5,y+7,2,10);circle(x+7.5,y+12,2,'#fff');}
+ else{ctx.lineWidth=1.6;ctx.stroke();}
+ ctx.restore();
+}
 function drawHUD(){
  drawGooWay();
  const sc=clamp(Math.min(W,H*1.6)/760,.78,1.15);
  ctx.save();ctx.translate(SA.l+10,SA.t+10);ctx.scale(sc,sc);
- const bw=Math.min(240,130+P.maxHp*.6),sw=Math.min(240,130+P.maxSt*.6),pw=Math.max(bw,sw)+58;
+ // room is how wide the panel may get: it stops before the clock, and before the notes on a phone held sideways
+ const room=((H<=500?Math.min(W/2-210,W-172):W-172-SA.r)-SA.l-16)/sc,mj=maxJuice();
+ let bw=Math.min(240,130+P.maxHp*.6),sw=Math.min(240,130+P.maxSt*.6);
+ // juice boxes sit at the end of the bars: one row next to his health, or two rows if that gets too wide
+ const JW=15,rows=mj>4&&bw+54+mj*JW>room?2:1,cols=Math.ceil(mj/rows),most=Math.max(100,room-54-cols*JW);bw=Math.min(bw,most);sw=Math.min(sw,most);
+ const jx=44+(rows>1?Math.max(bw,sw):bw),pw=Math.max(jx+cols*JW+10,sw+58);
  hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};
  rr(ctx,0,0,pw,92,16);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
  const bar=(y,val,max,w,c1,c2,txt)=>{rr(ctx,36,y,w,18,9);ctx.fillStyle='#2a1640';ctx.fill();const fw=Math.max(0,w*val/max);const gh=val===P.st?w*clamp(A.stGhost/max,0,1):0;if(gh>fw+2){rr(ctx,36,y,gh,18,9);ctx.fillStyle='#fff3c4';ctx.fill();}
@@ -336,9 +349,8 @@ function drawHUD(){
   if(txt){ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(txt,36+w-8,y+13.5);}};
  heart(20,10,20,'#ff4d6d');bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
  ctx.save();if(A.noSt>0)ctx.translate(Math.sin(A.noSt*60)*4,0);bolt(20,37,18,A.noSt>0?'#ff6b3d':'#3ddc84');bar(38,P.st,P.maxSt,sw,P.st<=0?'#ff9e6b':'#8af0b4',P.st<=0?'#d9541f':'#22b86a','');ctx.restore();
- // juice boxes: one little box each, or one box and a number once there are more than three
- const mj=maxJuice(),few=mj<=3;for(let i=0;i<(few?mj:1);i++){const x=12+i*17;rr(ctx,x,66,12,18,3);ctx.fillStyle=i<P.juice?'#ff6b8b':'#3a2550';ctx.fill();}
- ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=few?22+mj*17:68;if(!few){ctx.fillStyle='#ff9ab0';ctx.fillText(P.juice+'/'+mj,30,81);}
+ for(let i=0;i<mj;i++)juiceIcon(jx+i%cols*JW,9+Math.floor(i/cols)*28,i<P.juice);
+ ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=14;
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
  circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);

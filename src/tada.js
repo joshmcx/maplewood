@@ -6,6 +6,7 @@
 const TADA={
  weapon: {time:7,  skip:1.1},    // seconds on screen, and how soon a tap closes it. A tap in the middle of a fight shouldn't close it right away
  badge:  {time:7,  skip:1.1},
+ juice:  {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;

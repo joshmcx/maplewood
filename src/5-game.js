@@ -35,7 +35,7 @@ function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
-function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=maxAmmo();}
+function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
 // hitting things up close puts shots back in the blaster
@@ -207,6 +207,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 // a monster is beaten: it goes flying and drops its goo
 function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
+ juicePay(e);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
  if(e.champ){if(e.brain&&e.brain.beaten)e.brain.beaten(e);else winBadge(e.champ);gooBurst(e.x,e.y);}
@@ -420,7 +421,7 @@ function rest(i){
    ================================================================ */
 function update(dt){
  SAVE.time+=dt;updClock(dt);
- updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
+ updEli(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
  if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }

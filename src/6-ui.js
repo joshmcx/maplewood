@@ -332,8 +332,9 @@ function drawHUD(){
   if(txt){ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(txt,36+w-8,y+13.5);}};
  heart(20,10,20,'#ff4d6d');bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
  ctx.save();if(A.noSt>0)ctx.translate(Math.sin(A.noSt*60)*4,0);bolt(20,37,18,A.noSt>0?'#ff6b3d':'#3ddc84');bar(38,P.st,P.maxSt,sw,P.st<=0?'#ff9e6b':'#8af0b4',P.st<=0?'#d9541f':'#22b86a','');ctx.restore();
- for(let i=0;i<TUNE.juiceBoxes;i++){const x=12+i*17;rr(ctx,x,66,12,18,3);ctx.fillStyle=i<P.juice?'#ff6b8b':'#3a2550';ctx.fill();}
- ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=56;
+ // juice boxes: one little box each, or one box and a number once there are more than three
+ const mj=maxJuice(),few=mj<=3;for(let i=0;i<(few?mj:1);i++){const x=12+i*17;rr(ctx,x,66,12,18,3);ctx.fillStyle=i<P.juice?'#ff6b8b':'#3a2550';ctx.fill();}
+ ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=few?22+mj*17:68;if(!few){ctx.fillStyle='#ff9ab0';ctx.fillText(P.juice+'/'+mj,30,81);}
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
  circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);

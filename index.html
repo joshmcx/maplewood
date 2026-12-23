@@ -237,7 +237,8 @@ const TUNE={
  staminaRefill:60,        // stamina back per second...
  staminaWait:.5,          // ...starting this many seconds after a roll, or as soon as a swing is over
  health:100,              // health at level 0
- juiceBoxes:2, juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
+ juiceBoxes:2,            // how many juice boxes he starts with. The hidden ones and the refills are in juice.js
+ juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
  healLow:.45,             // under this much health, the Heal button glows
  leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
@@ -881,7 +882,7 @@ function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
-function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=maxAmmo();}
+function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
 // hitting things up close puts shots back in the blaster
@@ -1053,6 +1054,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 // a monster is beaten: it goes flying and drops its goo
 function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
+ juicePay(e);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
  if(e.champ){if(e.brain&&e.brain.beaten)e.brain.beaten(e);else winBadge(e.champ);gooBurst(e.x,e.y);}
@@ -1266,7 +1268,7 @@ function rest(i){
    ================================================================ */
 function update(dt){
  SAVE.time+=dt;updClock(dt);
- updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
+ updEli(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
  if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
@@ -7790,6 +7792,64 @@ pack(7950,5000,'sham armor spit');
 pack(8390,5330,'armor horn crit');             // on the broken bridge
 
 /* ================================================================
+   JUICE BOXES: how many Eli can carry, and how he gets one back.
+   He starts with TUNE.juiceBoxes. One extra is hidden in every region, and each
+   one lets him carry one more for good. Nothing points to them.
+   Beating monsters gives a box back now and then, so a good fighter can keep
+   going without a campfire. It never goes above the most he can carry.
+   ================================================================ */
+const JUICE={
+ // each monster is worth some points. After this many points (picked at random in between) one box comes back
+ every:[6,9],
+ worth:{crit:.5,mini:.25,armor:1.5,mow:1.5},other:1,champ:3,   // other = every kind that isn't in the list
+};
+const FLAVORS=[
+ {id:'cherry',name:'Cafeteria Cherry',   col:'#e8323c',x:5550,y:530,  line:'It rolled away from the lunch line in September.'},   // behind the trees next to the cafeteria
+ {id:'berry', name:'Waterfall Berry',    col:'#3f7fe0',x:868,y:-690,  line:'Nice and cold. The waterfall is a very good fridge.'}, // on the ledge on top of Hidden Falls
+ {id:'melon', name:'Honeydew Melon',     col:'#5fc34a',x:3436,y:2872, line:'Tastes like the whole farm. In a good way.'},          // between the sheep fence and the creek
+ {id:'clock', name:'Thirteen O\'Clock Orange',col:'#ff9a2e',x:6560,y:3962,line:'Best before: 6:13. It is still good.'},          // behind the clock tower
+ {id:'bone',  name:'Grumble Grape',      col:'#8a4fd8',x:6980,y:-1838,line:'Monster juice! It is just grape.'},                   // far up the tail of the Big Sleeper
+ {id:'salt',  name:'Sea Breeze Peach',   col:'#ff8f6b',x:8455,y:5645, line:'It fell out of a car that turned around just in time.'}, // the last bit of the broken bridge
+];
+const gotFlavor=f=>!!SAVE.flags['juice '+f.id];
+const maxJuice=()=>TUNE.juiceBoxes+FLAVORS.filter(gotFlavor).length;
+
+// draws a juice box. x,y = its middle, k = how big (1 = 18 wide)
+function drawJuiceBox(x,y,k,col){
+ ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.lineCap=ctx.lineJoin='round';
+ for(const[w,c]of[[4.4,OUT],[2,'#fff']]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(3,-11);ctx.lineTo(4,-19);ctx.lineTo(9,-21);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(-6,-13);ctx.lineTo(10,-13);ctx.lineTo(9,-9);ctx.closePath();inked('#fff4dc',2);
+ rr(ctx,-9,-9,18,24,2);inked(col,2);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-7,-7,3,20);
+ ctx.beginPath();ctx.arc(1.5,4,5.2,0,6.283);ctx.fillStyle='#fff';ctx.fill();ctx.beginPath();ctx.arc(1.5,4.6,3,0,6.283);ctx.fillStyle=col;ctx.fill();ctx.fillStyle='#3d8f3a';ctx.fillRect(1,-.6,1.4,2.6);
+ ctx.restore();
+}
+for(const f of FLAVORS){
+ const there=()=>!gotFlavor(f);
+ live({x:f.x,y:f.y,w:50,h:60,sortY:f.y+8,draw(){if(!there())return;oval(f.x,f.y+9,11,3.6,'rgba(10,0,25,.3)');drawJuiceBox(f.x,f.y-4,.85,f.col);if(Math.sin(T*2.2+f.x)>.86)star(f.x-6,f.y-14,5,'#fff',T);}});
+ thing({x:f.x,y:f.y+6,r:50,up:36,verb:'Take',when:there,act(){
+  SAVE.flags['juice '+f.id]=1;P.juice++;poof(f.x,f.y-8,f.col,14);saveGame();
+  tadaSoon({kind:'juice',col:f.col,top:'One more juice box!',name:f.name,text:f.line+' Now you can carry '+maxJuice()+'.',item:()=>drawJuiceBox(0,-1,1.75,f.col)});}});
+}
+
+/* ---------- a box back for beating monsters ---------- */
+let juicePts=0,juiceGoal=0,juiceFly=null;
+const newGoal=()=>{juicePts=0;juiceGoal=JUICE.every[0]+Math.random()*(JUICE.every[1]-JUICE.every[0]);};newGoal();
+// every monster counts once, even one that gets up again. The ones a boss calls for help have no goo and don't count
+function juicePay(e){
+ if(e.juiced||!e.goo)return;e.juiced=true;
+ juicePts+=e.champ?JUICE.champ:JUICE.worth[e.type]??JUICE.other;
+ if(P.juice>=maxJuice()||juiceFly){juicePts=Math.min(juicePts,juiceGoal/2);return;}   // full already: he can save up half of the next one
+ if(juicePts>=juiceGoal){newGoal();juiceFly={x:e.x,y:e.y,t:0};}
+}
+// the box hops out of the monster, then flies to Eli
+const juiceShow=live({x:0,y:0,w:60,h:60,z:'over',draw(){if(juiceFly)drawJuiceBox(juiceFly.x,juiceFly.y-12-Math.sin(Math.min(1,juiceFly.t/.5)*Math.PI)*34,.95,'#ff6b8b');}});
+function updJuice(dt){
+ const j=juiceFly;if(!j)return;j.t+=dt;juiceShow.x=j.x;juiceShow.y=j.y;
+ if(j.t>.6){const dx=P.x-j.x,dy=P.y-j.y,d=Math.hypot(dx,dy)||1,s=Math.min(d,560*dt);j.x+=dx/d*s;j.y+=dy/d*s;
+  if(d<20){juiceFly=null;if(P.juice<maxJuice()){P.juice++;float(P.x,P.y-46,'+1 juice box!','#ff9ab0',1.4);poof(P.x,P.y-16,'#ff6b8b',9);A.sqv+=6;}}}
+}
+
+/* ================================================================
    HATS: only for looks. They don't make Eli stronger.
    Each one lies somewhere in the world. Nothing points to them.
    tall = how much higher his name has to float.
@@ -8217,8 +8277,9 @@ function drawHUD(){
   if(txt){ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(txt,36+w-8,y+13.5);}};
  heart(20,10,20,'#ff4d6d');bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
  ctx.save();if(A.noSt>0)ctx.translate(Math.sin(A.noSt*60)*4,0);bolt(20,37,18,A.noSt>0?'#ff6b3d':'#3ddc84');bar(38,P.st,P.maxSt,sw,P.st<=0?'#ff9e6b':'#8af0b4',P.st<=0?'#d9541f':'#22b86a','');ctx.restore();
- for(let i=0;i<TUNE.juiceBoxes;i++){const x=12+i*17;rr(ctx,x,66,12,18,3);ctx.fillStyle=i<P.juice?'#ff6b8b':'#3a2550';ctx.fill();}
- ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=56;
+ // juice boxes: one little box each, or one box and a number once there are more than three
+ const mj=maxJuice(),few=mj<=3;for(let i=0;i<(few?mj:1);i++){const x=12+i*17;rr(ctx,x,66,12,18,3);ctx.fillStyle=i<P.juice?'#ff6b8b':'#3a2550';ctx.fill();}
+ ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=few?22+mj*17:68;if(!few){ctx.fillStyle='#ff9ab0';ctx.fillText(P.juice+'/'+mj,30,81);}
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
  circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);
@@ -8526,6 +8587,7 @@ function drawFelled(){
 const TADA={
  weapon: {time:7,  skip:1.1},    // seconds on screen, and how soon a tap closes it. A tap in the middle of a fight shouldn't close it right away
  badge:  {time:7,  skip:1.1},
+ juice:  {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;
@@ -8643,7 +8705,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='26c231ff57',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='a50436a001',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

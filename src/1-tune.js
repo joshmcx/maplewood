@@ -21,7 +21,8 @@ const TUNE={
  staminaRefill:60,        // stamina back per second...
  staminaWait:.5,          // ...starting this many seconds after a roll, or as soon as a swing is over
  health:100,              // health at level 0
- juiceBoxes:2, juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
+ juiceBoxes:2,            // how many juice boxes he starts with. The hidden ones and the refills are in juice.js
+ juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
  healLow:.45,             // under this much health, the Heal button glows
  leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts

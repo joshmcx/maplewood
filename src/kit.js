@@ -347,7 +347,7 @@ function updCats(dt){
    if(best){const d=Math.hypot(best.x-P.x,best.y-P.y)||1;c.go={dx:(best.x-P.x)/d,dy:(best.y-P.y)/d,t:2.6};}}
   if(c.go){c.go.t-=dt;tx=P.x+c.go.dx*105;ty=P.y+c.go.dy*105;if(c.go.t<=0)c.go=null;}
   const dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy);
-  if(d>(c.post?6:c.state==='sit'?40:10)){const v=Math.min(d*4,S.spd*(d>160?1.5:1));c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.face={x:dx/d,y:dy/d};c.walk+=dt*(v>150?16:9);c.state=v>150?'run':'walk';c.idle=0;const o={x:c.x,y:c.y,r:r*.7};if(dP<260){collide(o);c.x=o.x;c.y=o.y;}}
+  if(d>(c.post?6:c.state==='sit'?40:10)){const v=Math.min(d*4,S.spd*Math.max(d>160?1.5:1,1+.35*P.jog));c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.face={x:dx/d,y:dy/d};c.walk+=dt*(v>150?16:9);c.state=v>150?'run':'walk';c.idle=0;const o={x:c.x,y:c.y,r:r*.7};if(dP<260){collide(o);c.x=o.x;c.y=o.y;}}
   else{c.idle+=dt;c.state=c.idle>1.6?'sit':'walk';if(c.go)c.face={x:c.go.dx,y:c.go.dy};}
  });
 }

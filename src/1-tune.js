@@ -14,6 +14,9 @@
 /* ================= TUNE: the easy-to-change numbers ================= */
 const TUNE={
  eliSpeed:175,            // how fast Eli walks
+ jogSpeed:1.35, jogAfter:1.4,   // after this many seconds of steady moving he breaks into a jog, this many times as fast
+ jogFoe:420,              // no jogging while a monster that's after him is this close
+ jogRoll:.25,             // a roll out of a jog goes this much farther, so rolling always beats jogging
  rollSpeed:430,           // how fast a roll moves
  rollTime:.36,            // how long a roll lasts (Eli can't be hurt while rolling)
  rollCost:25,             // stamina for one roll

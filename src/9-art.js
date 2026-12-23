@@ -173,26 +173,26 @@ function drawEli(){
  if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
  if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-33,'#fff',12);return;}
  const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
- const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
+ const jg=P.jog*mv,w=P.walk,bob=-Math.abs(Math.sin(w))*(2.6+2.2*jg)*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
- ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
+ ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*(.09+.1*jg)+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
  // his joints. The hips and chest move ahead of the feet, and the head follows a beat later
- const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;
+ const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*(1.2+1.2*jg)+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;
  const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1,wide=Math.abs(f.y),side=Math.abs(f.x)>.55;
  const Y=STYLE[P.melee],sp=S&&S.started?clamp(S.t/S.act,0,1):0,arcY=M.slam?0:swinging?-Y.high*Math.pow(2*sp-1,2)+Y.low*(1-Math.pow(2*sp-1,2)):winding?-Y.high:0;   // the hands go down and up again
  const mix=(a,b)=>({x:a.x+(b.x-a.x)*A.busy,y:a.y+(b.y-a.y)*A.busy}),step=Math.sin(w)*mv;
  // shoulders: far apart when he looks at us, close together from the side. W = the arm with the weapon, O = the other one
  const tw=A.twist*1.5,W={x:lx-sd*wide*6.2+f.x*(side?.6:0)+tw*.5,y:cy-5.2+(side?.7:0)},O={x:lx+sd*wide*6.2+f.x*(side?1.6:0)-tw*.5,y:cy-5.2-(side?.5:0)};
  // ---- hands ----
- const wh=mix({x:lx-sd*wide*9+f.x*(5.6-step*1.4),y:cy+3.4-wide*step*1.6},
+ const wh=mix({x:lx-sd*wide*9+f.x*(5.6-step*1.4),y:cy+3.4-wide*step*1.6-jg*(1.5+step*2)},
   {x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob-1+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-7:1)+arcY});
  // hands held up high go next to his head, so his arms don't vanish behind it
  const lift=away?0:clamp(-Math.sin(ang)*1.4-.2,0,1)*A.busy;if(lift){const to=lx+(M.slam?-sd:clamp(Math.cos(ang)*3,-1,1))*12;if(M.slam||Math.abs(wh.x-lx)<12)wh.x+=(to-wh.x)*lift;}
  const gunOut=A.gunT>0&&P.ranged!=='none'&&!busy,gf=P.face;
  const oh=gunOut?{x:lx+gf.x*(13-A.recoil*5),y:cy-1.5+gf.y*9-A.recoil}
   :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
-  :{x:lx+sd*wide*9.4-f.x*(1+step*6.5),y:cy+5-Math.abs(step)*1.4+wide*step*2};
+  :{x:lx+sd*wide*(9.4-1.5*jg)-f.x*(1-3*jg+step*(6.5+1.5*jg)),y:cy+5-Math.abs(step)*1.4+wide*step*(2+2*jg)-jg*(3.6-(1-wide)*step*2.6)};
  // an arm: shoulder, elbow, hand. The elbow bends away from his body, or down when he reaches
  const arm=(s,h,out)=>{const d=Math.hypot(h.x-s.x,h.y-s.y),l=Math.max(6,d*.53),e=elbow(s,h,l,l,(h.x-s.x)*.2+out*(h.y>s.y?1:-1)*3>0?-1:1);if(e.y<Math.min(s.y,h.y)-1){e.y=Math.min(s.y,h.y)-1;}
   const c=lerp2(s,e,.56);ctx.lineCap='round';ctx.lineJoin='round';
@@ -217,7 +217,7 @@ function drawEli(){
  if(!oWhen)offHand();if(!wWhen)mainHand();
  // ---- legs: the feet swing along the way he's walking, and the knees bend ----
  {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.4:1,legs=[];
- for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.8*mv,up=Math.max(0,Math.cos(ph))*4.6*mv;
+ for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*(6.8+3*jg)*mv,up=Math.max(0,Math.cos(ph))*(4.6+3.4*jg)*mv;
   const stance=A.busy*(1-mv)*(S?1:.7),px=o*(2.4+wide*1.7)*spread+o*P.face.x*4.4*stance,py=-o*f.x*1.2+o*P.face.y*2.2*stance;   // one foot in front when he fights
   legs.push({h:{x:lx*.8+o*(1.4+wide*1.7),y:3.6+bob*.7},k:up,f:{x:px+ux*st+f.x*.8,y:11+py+uy*st*.55-up}});}
  legs.sort((a,b)=>a.f.y-b.f.y);

@@ -234,6 +234,9 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
 /* ================= TUNE: the easy-to-change numbers ================= */
 const TUNE={
  eliSpeed:175,            // how fast Eli walks
+ jogSpeed:1.35, jogAfter:1.4,   // after this many seconds of steady moving he breaks into a jog, this many times as fast
+ jogFoe:420,              // no jogging while a monster that's after him is this close
+ jogRoll:.25,             // a roll out of a jog goes this much farther, so rolling always beats jogging
  rollSpeed:430,           // how fast a roll moves
  rollTime:.36,            // how long a roll lasts (Eli can't be hurt while rolling)
  rollCost:25,             // stamina for one roll
@@ -875,7 +878,7 @@ const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h)
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
  lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
- combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
+ combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,jog:0,jogT:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
 
 /* ================= DAY AND NIGHT =================
@@ -932,6 +935,13 @@ function nearestTarget(maxD,needFront){
 }
 // a quick shove that fades out: steps into a swing, getting hit. dist is about how far it moves him
 function push(dx,dy,dist){P.kx+=dx*dist*12;P.ky+=dy*dist*12;}
+// Eli breaks into a jog when he keeps moving for a while and no fight is going on. P.jog glides from 0 (walking) to 1 (jogging)
+const afterEli=e=>!e.dead&&e.state!=='idle'&&e.state!=='home'&&e.state!=='search'&&Math.hypot(e.x-P.x,e.y-P.y)<TUNE.jogFoe;
+function updJog(dt,push){   // push = how far the stick is pushed. A light push stays a walk
+ const free=!P.swing&&P.swingT<=0&&!P.charging&&A.gunT<=0&&!(B.active&&!B.dead)&&!enemies.some(afterEli);
+ if(!free)P.jogT=0;else P.jogT=push>.85?Math.min(TUNE.jogAfter+.5,P.jogT+dt):Math.max(0,P.jogT-dt*6);   // turning around for a moment doesn't stop him
+ const on=P.jogT>TUNE.jogAfter;P.jog=toward(P.jog,on?1:0,on?3.5:push>.1&&!P.swing?4:14,dt);if(P.jog<.01&&!on)P.jog=0;
+}
 function updEli(dt){
  const M=MELEE[P.melee],inp=moveInput();
  P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;P.hurtF=Math.max(0,P.hurtF-dt*1.5);
@@ -948,13 +958,13 @@ function updEli(dt){
  if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
  P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
  if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
- if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
+ if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.jog=P.jogT=0;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
 
  // rolling: a fast push-off that slows down at the end
  if(P.rollT>0){
-  const sp=TUNE.rollSpeed*(.55+.9*P.rollT/TUNE.rollTime);
+  const sp=TUNE.rollSpeed*(1+TUNE.jogRoll*P.jog)*(.55+.9*P.rollT/TUNE.rollTime);
   P.rollT-=dt;P.x+=P.rollDir.x*sp*dt;P.y+=P.rollDir.y*sp*dt;collide(P);
-  if(P.rollT<=0){P.rollEnd=T;P.vx=P.rollDir.x*150;P.vy=P.rollDir.y*150;A.sqv+=8;dust(P.x,P.y+11,5);}
+  if(P.rollT<=0){P.rollEnd=T;const out=150+(TUNE.eliSpeed*TUNE.jogSpeed-150)*P.jog;P.vx=P.rollDir.x*out;P.vy=P.rollDir.y*out;A.sqv+=8;dust(P.x,P.y+11,5);}
   else if(Math.random()<dt*25)dust(P.x,P.y+11,1);
   return;
  }
@@ -964,11 +974,12 @@ function updEli(dt){
   P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost*(1-statSum('roll')));dust(P.x-d.x*8,P.y+11,6);return;
  }
 
+ updJog(dt,inp.l);
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight
- const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
+ const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*(1+(TUNE.jogSpeed-1)*P.jog)*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
  P.vx+=((inp.l>.1?inp.x*sp:0)-P.vx)*k;P.vy+=((inp.l>.1?inp.y*sp:0)-P.vy)*k;
  const v=Math.hypot(P.vx,P.vy);
- if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1;}
+ if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1*(1-.2*P.jog);}
  if(inp.l>.1&&P.swingT<=0&&!P.charging)P.face={x:inp.x/inp.l,y:inp.y/inp.l};
  collide(P);
  updSwing(dt);
@@ -1101,7 +1112,7 @@ function hurtEli(dmg,from){
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
- stop=Math.max(stop,.06);A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
+ stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
 }
 const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));
@@ -1411,7 +1422,7 @@ function animate(dt){
  // how fast Eli is really going, and which way he leans
  const v=P.rollT>0||phase!=='play'?0:Math.hypot(P.vx,P.vy);A.mv=toward(A.mv,Math.min(1,v/TUNE.eliSpeed),16,dt);
  A.leanX=toward(A.leanX,v>8?P.vx/TUNE.eliSpeed:0,12,dt);A.leanY=toward(A.leanY,v>8?P.vy/TUNE.eliSpeed:0,12,dt);
- const f=Math.floor(P.walk/Math.PI);if(f!==A.foot){A.foot=f;if(A.mv>.7)dust(P.x-A.leanX*6,P.y+11,1,20);}
+ const f=Math.floor(P.walk/Math.PI);if(f!==A.foot){A.foot=f;if(A.mv>.7)dust(P.x-A.leanX*6,P.y+11,P.jog>.5&&A.leanY<.6?3:1,P.jog>.5?42:20);A.sqv+=1.6*P.jog;}
  // he turns his head and body instead of snapping around
  const S=P.swing,M=MELEE[P.melee],base=Math.atan2(P.face.y,P.face.x);
  let la=Math.atan2(A.look.y,A.look.x);
@@ -1471,7 +1482,7 @@ function updScarf(dt){
  if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
  A.scarf.forEach((p,i)=>{
   if(!i){p.x=ax;p.y=ay;return;}
-  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*14*A.mv*dt;
+  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20*(1-P.jog*1.3)+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv+14*P.jog)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*(14+16*P.jog)*A.mv*dt;
   const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,len=4.1;if(d>len){p.x=o.x+dx/d*len;p.y=o.y+dy/d*len;}
  });
 }
@@ -1878,7 +1889,7 @@ function updCats(dt){
    if(best){const d=Math.hypot(best.x-P.x,best.y-P.y)||1;c.go={dx:(best.x-P.x)/d,dy:(best.y-P.y)/d,t:2.6};}}
   if(c.go){c.go.t-=dt;tx=P.x+c.go.dx*105;ty=P.y+c.go.dy*105;if(c.go.t<=0)c.go=null;}
   const dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy);
-  if(d>(c.post?6:c.state==='sit'?40:10)){const v=Math.min(d*4,S.spd*(d>160?1.5:1));c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.face={x:dx/d,y:dy/d};c.walk+=dt*(v>150?16:9);c.state=v>150?'run':'walk';c.idle=0;const o={x:c.x,y:c.y,r:r*.7};if(dP<260){collide(o);c.x=o.x;c.y=o.y;}}
+  if(d>(c.post?6:c.state==='sit'?40:10)){const v=Math.min(d*4,S.spd*Math.max(d>160?1.5:1,1+.35*P.jog));c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.face={x:dx/d,y:dy/d};c.walk+=dt*(v>150?16:9);c.state=v>150?'run':'walk';c.idle=0;const o={x:c.x,y:c.y,r:r*.7};if(dP<260){collide(o);c.x=o.x;c.y=o.y;}}
   else{c.idle+=dt;c.state=c.idle>1.6?'sit':'walk';if(c.go)c.face={x:c.go.dx,y:c.go.dy};}
  });
 }
@@ -9626,7 +9637,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='b640a24af8',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='31e47dcffc',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -9832,26 +9843,26 @@ function drawEli(){
  if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
  if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-33,'#fff',12);return;}
  const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
- const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
+ const jg=P.jog*mv,w=P.walk,bob=-Math.abs(Math.sin(w))*(2.6+2.2*jg)*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
- ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
+ ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*(.09+.1*jg)+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
  // his joints. The hips and chest move ahead of the feet, and the head follows a beat later
- const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;
+ const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*(1.2+1.2*jg)+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;
  const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1,wide=Math.abs(f.y),side=Math.abs(f.x)>.55;
  const Y=STYLE[P.melee],sp=S&&S.started?clamp(S.t/S.act,0,1):0,arcY=M.slam?0:swinging?-Y.high*Math.pow(2*sp-1,2)+Y.low*(1-Math.pow(2*sp-1,2)):winding?-Y.high:0;   // the hands go down and up again
  const mix=(a,b)=>({x:a.x+(b.x-a.x)*A.busy,y:a.y+(b.y-a.y)*A.busy}),step=Math.sin(w)*mv;
  // shoulders: far apart when he looks at us, close together from the side. W = the arm with the weapon, O = the other one
  const tw=A.twist*1.5,W={x:lx-sd*wide*6.2+f.x*(side?.6:0)+tw*.5,y:cy-5.2+(side?.7:0)},O={x:lx+sd*wide*6.2+f.x*(side?1.6:0)-tw*.5,y:cy-5.2-(side?.5:0)};
  // ---- hands ----
- const wh=mix({x:lx-sd*wide*9+f.x*(5.6-step*1.4),y:cy+3.4-wide*step*1.6},
+ const wh=mix({x:lx-sd*wide*9+f.x*(5.6-step*1.4),y:cy+3.4-wide*step*1.6-jg*(1.5+step*2)},
   {x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob-1+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-7:1)+arcY});
  // hands held up high go next to his head, so his arms don't vanish behind it
  const lift=away?0:clamp(-Math.sin(ang)*1.4-.2,0,1)*A.busy;if(lift){const to=lx+(M.slam?-sd:clamp(Math.cos(ang)*3,-1,1))*12;if(M.slam||Math.abs(wh.x-lx)<12)wh.x+=(to-wh.x)*lift;}
  const gunOut=A.gunT>0&&P.ranged!=='none'&&!busy,gf=P.face;
  const oh=gunOut?{x:lx+gf.x*(13-A.recoil*5),y:cy-1.5+gf.y*9-A.recoil}
   :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
-  :{x:lx+sd*wide*9.4-f.x*(1+step*6.5),y:cy+5-Math.abs(step)*1.4+wide*step*2};
+  :{x:lx+sd*wide*(9.4-1.5*jg)-f.x*(1-3*jg+step*(6.5+1.5*jg)),y:cy+5-Math.abs(step)*1.4+wide*step*(2+2*jg)-jg*(3.6-(1-wide)*step*2.6)};
  // an arm: shoulder, elbow, hand. The elbow bends away from his body, or down when he reaches
  const arm=(s,h,out)=>{const d=Math.hypot(h.x-s.x,h.y-s.y),l=Math.max(6,d*.53),e=elbow(s,h,l,l,(h.x-s.x)*.2+out*(h.y>s.y?1:-1)*3>0?-1:1);if(e.y<Math.min(s.y,h.y)-1){e.y=Math.min(s.y,h.y)-1;}
   const c=lerp2(s,e,.56);ctx.lineCap='round';ctx.lineJoin='round';
@@ -9876,7 +9887,7 @@ function drawEli(){
  if(!oWhen)offHand();if(!wWhen)mainHand();
  // ---- legs: the feet swing along the way he's walking, and the knees bend ----
  {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.4:1,legs=[];
- for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.8*mv,up=Math.max(0,Math.cos(ph))*4.6*mv;
+ for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*(6.8+3*jg)*mv,up=Math.max(0,Math.cos(ph))*(4.6+3.4*jg)*mv;
   const stance=A.busy*(1-mv)*(S?1:.7),px=o*(2.4+wide*1.7)*spread+o*P.face.x*4.4*stance,py=-o*f.x*1.2+o*P.face.y*2.2*stance;   // one foot in front when he fights
   legs.push({h:{x:lx*.8+o*(1.4+wide*1.7),y:3.6+bob*.7},k:up,f:{x:px+ux*st+f.x*.8,y:11+py+uy*st*.55-up}});}
  legs.sort((a,b)=>a.f.y-b.f.y);

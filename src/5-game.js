@@ -8,7 +8,7 @@ const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h)
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
  lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
- combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
+ combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,jog:0,jogT:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
 
 /* ================= DAY AND NIGHT =================
@@ -65,6 +65,13 @@ function nearestTarget(maxD,needFront){
 }
 // a quick shove that fades out: steps into a swing, getting hit. dist is about how far it moves him
 function push(dx,dy,dist){P.kx+=dx*dist*12;P.ky+=dy*dist*12;}
+// Eli breaks into a jog when he keeps moving for a while and no fight is going on. P.jog glides from 0 (walking) to 1 (jogging)
+const afterEli=e=>!e.dead&&e.state!=='idle'&&e.state!=='home'&&e.state!=='search'&&Math.hypot(e.x-P.x,e.y-P.y)<TUNE.jogFoe;
+function updJog(dt,push){   // push = how far the stick is pushed. A light push stays a walk
+ const free=!P.swing&&P.swingT<=0&&!P.charging&&A.gunT<=0&&!(B.active&&!B.dead)&&!enemies.some(afterEli);
+ if(!free)P.jogT=0;else P.jogT=push>.85?Math.min(TUNE.jogAfter+.5,P.jogT+dt):Math.max(0,P.jogT-dt*6);   // turning around for a moment doesn't stop him
+ const on=P.jogT>TUNE.jogAfter;P.jog=toward(P.jog,on?1:0,on?3.5:push>.1&&!P.swing?4:14,dt);if(P.jog<.01&&!on)P.jog=0;
+}
 function updEli(dt){
  const M=MELEE[P.melee],inp=moveInput();
  P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;P.hurtF=Math.max(0,P.hurtF-dt*1.5);
@@ -81,13 +88,13 @@ function updEli(dt){
  if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
  P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
  if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
- if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
+ if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.jog=P.jogT=0;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
 
  // rolling: a fast push-off that slows down at the end
  if(P.rollT>0){
-  const sp=TUNE.rollSpeed*(.55+.9*P.rollT/TUNE.rollTime);
+  const sp=TUNE.rollSpeed*(1+TUNE.jogRoll*P.jog)*(.55+.9*P.rollT/TUNE.rollTime);
   P.rollT-=dt;P.x+=P.rollDir.x*sp*dt;P.y+=P.rollDir.y*sp*dt;collide(P);
-  if(P.rollT<=0){P.rollEnd=T;P.vx=P.rollDir.x*150;P.vy=P.rollDir.y*150;A.sqv+=8;dust(P.x,P.y+11,5);}
+  if(P.rollT<=0){P.rollEnd=T;const out=150+(TUNE.eliSpeed*TUNE.jogSpeed-150)*P.jog;P.vx=P.rollDir.x*out;P.vy=P.rollDir.y*out;A.sqv+=8;dust(P.x,P.y+11,5);}
   else if(Math.random()<dt*25)dust(P.x,P.y+11,1);
   return;
  }
@@ -97,11 +104,12 @@ function updEli(dt){
   P.rollDir=d;P.face={...d};P.rollT=TUNE.rollTime;P.swingT=0;P.swing=null;P.charging=false;P.charge=0;P.wantRoll=0;P.perfectUsed=false;useStamina(TUNE.rollCost*(1-statSum('roll')));dust(P.x-d.x*8,P.y+11,6);return;
  }
 
+ updJog(dt,inp.l);
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight
- const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
+ const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*(1+(TUNE.jogSpeed-1)*P.jog)*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
  P.vx+=((inp.l>.1?inp.x*sp:0)-P.vx)*k;P.vy+=((inp.l>.1?inp.y*sp:0)-P.vy)*k;
  const v=Math.hypot(P.vx,P.vy);
- if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1;}
+ if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1*(1-.2*P.jog);}
  if(inp.l>.1&&P.swingT<=0&&!P.charging)P.face={x:inp.x/inp.l,y:inp.y/inp.l};
  collide(P);
  updSwing(dt);
@@ -234,7 +242,7 @@ function hurtEli(dmg,from){
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
- stop=Math.max(stop,.06);A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
+ stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
 }
 const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));

@@ -78,7 +78,7 @@ function animate(dt){
  // how fast Eli is really going, and which way he leans
  const v=P.rollT>0||phase!=='play'?0:Math.hypot(P.vx,P.vy);A.mv=toward(A.mv,Math.min(1,v/TUNE.eliSpeed),16,dt);
  A.leanX=toward(A.leanX,v>8?P.vx/TUNE.eliSpeed:0,12,dt);A.leanY=toward(A.leanY,v>8?P.vy/TUNE.eliSpeed:0,12,dt);
- const f=Math.floor(P.walk/Math.PI);if(f!==A.foot){A.foot=f;if(A.mv>.7)dust(P.x-A.leanX*6,P.y+11,1,20);}
+ const f=Math.floor(P.walk/Math.PI);if(f!==A.foot){A.foot=f;if(A.mv>.7)dust(P.x-A.leanX*6,P.y+11,P.jog>.5&&A.leanY<.6?3:1,P.jog>.5?42:20);A.sqv+=1.6*P.jog;}
  // he turns his head and body instead of snapping around
  const S=P.swing,M=MELEE[P.melee],base=Math.atan2(P.face.y,P.face.x);
  let la=Math.atan2(A.look.y,A.look.x);
@@ -138,7 +138,7 @@ function updScarf(dt){
  if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
  A.scarf.forEach((p,i)=>{
   if(!i){p.x=ax;p.y=ay;return;}
-  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*14*A.mv*dt;
+  const o=A.scarf[i-1],still=1-A.mv;p.y+=(20*(1-P.jog*1.3)+16*still)*dt;p.x+=(Math.sin(T*(3+5*A.mv)-i*1.1)*(9+16*A.mv+14*P.jog)-(A.look.x>=0?1:-1)*46*still)*dt;p.y+=Math.cos(T*9-i*1.3)*(14+16*P.jog)*A.mv*dt;
   const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,len=4.1;if(d>len){p.x=o.x+dx/d*len;p.y=o.y+dy/d*len;}
  });
 }

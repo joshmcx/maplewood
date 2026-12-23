@@ -97,7 +97,7 @@ function renderRest(){
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  renderWeaponUps();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
-  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
+  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';

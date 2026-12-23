@@ -163,7 +163,7 @@ function drawEli(){
  if(crawl){drawCrawl();return;}
  const{x,y}=P,f=A.look,rolling=P.rollT>0,S=P.swing,M=MELEE[P.melee];
  // speed ghosts while rolling
- if(rolling){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
+ if(rolling||slipK()>0){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
  for(const g of GFX.trail){const a=.2-(T-g.t0);if(a>0){ctx.globalAlpha=a*2;oval(g.x,g.y-2,10,11,'#8fdcf7');}}ctx.globalAlpha=1;
  GFX.trail=GFX.trail.filter(g=>T-g.t0<.2);
  // jumping for the hammer's ground pound
@@ -175,7 +175,7 @@ function drawEli(){
  const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
  const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
- ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
+ ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
  // his joints. The hips and chest move ahead of the feet, and the head follows a beat later
  const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;

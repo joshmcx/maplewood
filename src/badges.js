@@ -1,14 +1,14 @@
 /* ================================================================
    BADGES: what makes one Eli fight differently from another.
-   Every badge is good at one thing and costs him something else. He can wear two,
+   Every badge is good at one thing, and most cost him something else. He can wear two,
    and swap them at any campfire. They never stack and never level up.
    Each badge is held by a tough monster with a name (CHAMPS). Beat it and the badge is his for good.
    Want to change one? The numbers are right here. Want a new one? Add it to BADGES, give it a
    champ, and ask wears('its name') wherever it should change the rules.
    ================================================================ */
 const BADGES={
- slippery:{name:'Slippery',col:'#7fd8ff',good:'A perfect roll makes your next swing hit 3 times as hard',bad:'Other swings are a quarter weaker',
-  hit:3, other:.75, window:.28, lasts:4},        // window = how early in a roll still counts as perfect. lasts = seconds to use the big hit
+ slippery:{name:'Slippery',col:'#7fd8ff',good:'About 1 in 4 attacks slide right off you and miss',
+  chance:.25, slide:22, time:.4},                  // chance = how often an attack misses. slide = how far he slips aside. time = how long the slip shows
  big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',bad:'Quick taps cost more stamina',
   tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
  bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
@@ -55,21 +55,29 @@ function winBadge(c){
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.slick=0;P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
+ P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
 }
 const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
 
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
 function badgeSwing(){
- P.boost=1;const k=lastKid()?BADGES.last.hit:1;if(!wears('slippery'))return k;
- if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit*k;}
- return BADGES.slippery.other*k;
+ return lastKid()?BADGES.last.hit:1;
 }
 const lastKid=()=>wears('last')&&P.hp<=P.maxHp*BADGES.last.low;
 const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
-const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWindow;
-function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
+// Slippery: pure luck, no button. Eli slips out of an attack that should have hit him. True if it missed
+function slipAway(from){
+ const K=BADGES.slippery;if(!wears('slippery')||Math.random()>=K.chance)return false;
+ let ux=-P.face.y,uy=P.face.x;if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy);if(d>1){ux=-dy/d;uy=dx/d;}}
+ if(Math.random()<.5){ux=-ux;uy=-uy;}
+ P.safeT=Math.max(P.safeT||0,T+TUNE.hurtTime);   // as long as after a real hit, so standing in fire doesn't roll the dice every frame
+ P.slipAt=T;P.slipDir=ux<0?-1:1;push(ux,uy,K.slide);
+ texts.push({x:P.x,y:P.y-40,txt:'Miss!',col:K.col,t:1.1,long:true,size:26});
+ for(let i=0;i<8;i++){const a=Math.random()*6.283;parts.push({x:P.x,y:P.y+4,vx:Math.cos(a)*130-ux*90,vy:Math.sin(a)*90-uy*90,t:.35,col:i%2?'#fff':K.col,r:3});}
+ return true;
+}
+const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
 const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
@@ -122,7 +130,6 @@ function bump(o,x,y,roll){
 }
 function updBadges(dt){
  if(lastKid()&&Math.random()<dt*24)parts.push({x:P.x+(Math.random()-.5)*24,y:P.y+4-Math.random()*20,vx:0,vy:-70,t:.4,col:Math.random()<.5?'#ff6b6b':'#ffcf3b',r:3});
- if(P.slick>T&&Math.random()<dt*40)parts.push({x:P.x+(Math.random()-.5)*26,y:P.y-6+(Math.random()-.5)*30,vx:0,vy:-50,t:.4,col:BADGES.slippery.col,r:3});
  for(const e of [...enemies]){
   if(e.champ&&!e.dead&&!e.met&&e.state!=='idle'&&e.state!=='home'){e.met=true;say(e.champ.name);}
   if(!e.roll)continue;e.roll.t-=dt;if(e.roll.t<=0||e.dead){e.roll=null;continue;}
@@ -138,7 +145,7 @@ function drawBadge(g,id,x,y,r){
  const b=BADGES[id];g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
  g.beginPath();for(let i=0;i<24;i++){const a=i/24*6.283,q=r*(i%2?.9:1.02);g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}g.closePath();g.fillStyle=b.col;g.fill();g.lineWidth=r*.16;g.strokeStyle=OUT;g.stroke();
  g.strokeStyle=OUT;g.fillStyle=OUT;g.lineWidth=r*.2;g.beginPath();
- if(id==='slippery'){g.arc(0,0,r*.45,-.4,4.4);g.stroke();g.beginPath();g.moveTo(r*.2,-r*.45);g.lineTo(r*.62,-r*.28);g.lineTo(r*.3,r*.05);g.closePath();g.fill();}
+ if(id==='slippery'){g.moveTo(0,-r*.62);g.bezierCurveTo(r*.18,-r*.25,r*.45,-r*.02,r*.45,r*.2);g.arc(0,r*.2,r*.45,0,3.1416);g.bezierCurveTo(-r*.45,-r*.02,-r*.18,-r*.25,0,-r*.62);g.fill();g.strokeStyle=b.col;g.lineWidth=r*.12;g.beginPath();g.arc(0,r*.2,r*.25,1.8,2.9);g.stroke();}
  else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
  else if(id==='trick'){g.lineWidth=r*.15;g.arc(0,0,r*.42,0,6.283);g.stroke();for(let i=0;i<4;i++){const a=i*1.571;g.beginPath();g.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);g.lineTo(Math.cos(a)*r*.68,Math.sin(a)*r*.68);g.stroke();}g.beginPath();g.arc(0,0,r*.13,0,6.283);g.fill();}
  else if(id==='last'){for(const s of[-1,1]){g.moveTo(0,r*.55);g.bezierCurveTo(s*r*.9,-r*.05,s*r*.45,-r*.75,0,-r*.22);}g.fill();g.strokeStyle=b.col;g.lineWidth=r*.13;g.beginPath();g.moveTo(r*.06,-r*.3);g.lineTo(-r*.14,-r*.02);g.lineTo(r*.12,r*.08);g.lineTo(-r*.04,r*.5);g.stroke();}

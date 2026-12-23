@@ -6,7 +6,7 @@ let enemies=[],bullets=[],lobs=[],parts=[],texts=[],pile=null,doorClosed=false,c
 // things that stay the same after Eli gets gooed: what he found and opened
 const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h),sights:{},cats:{},flags:{},deaths:0,time:0,clock:.05};
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
- lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
+ lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
  combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
@@ -223,9 +223,9 @@ function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
   if(from)dodgedThrough();
-  if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
+  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
- if(P.iT>0||cantTouchEli())return;
+ if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');

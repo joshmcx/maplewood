@@ -14,7 +14,7 @@ const STANCE={
  dodge:26, dodgeTime:1.6,                   // extra for the first hit after rolling through an attack, and how long Eli has to land it
  calm:2.5, bigCalm:6, drain:14,             // after this many seconds without a hit it recovers, this much a second. Glord and the named ones wait longer
  kneel:2.6, glordKneel:3.2,                 // seconds on its knee
- crit:2.5, slickCrit:1.35,                  // how much harder a critical hit is. The small one is for a Slippery hit, which is already 3 times as hard
+ crit:2.5,                                  // how much harder a critical hit is
 };
 const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ?STANCE.named:1);
 const kneeling=e=>e.state==='kneel';
@@ -29,7 +29,7 @@ function critHit(e){
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
  if(big)bigOneLands(e,dx/d,dy/d,x,y);
  texts.push({x:e.x,y:e.y-e.r-(big?52:44),txt:'CRITICAL!',col:GOLD,t:big?1.5:1.1,size:big?33:26});
- return P.boost>1?STANCE.slickCrit:STANCE.crit;
+ return STANCE.crit;
 }
 // a hit up close or a shot. Returns the damage, bigger for a critical hit
 function stanceHit(e,dmg,fromBullet){

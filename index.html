@@ -870,7 +870,7 @@ let enemies=[],bullets=[],lobs=[],parts=[],texts=[],pile=null,doorClosed=false,c
 // things that stay the same after Eli gets gooed: what he found and opened
 const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h),sights:{},cats:{},flags:{},deaths:0,time:0,clock:.05};
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
- lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
+ lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
  combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
@@ -1087,9 +1087,9 @@ function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
   if(from)dodgedThrough();
-  if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
+  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
- if(P.iT>0||cantTouchEli())return;
+ if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
@@ -2352,15 +2352,15 @@ function drawLid(e,C,lx,ly){
 
 /* ================================================================
    BADGES: what makes one Eli fight differently from another.
-   Every badge is good at one thing and costs him something else. He can wear two,
+   Every badge is good at one thing, and most cost him something else. He can wear two,
    and swap them at any campfire. They never stack and never level up.
    Each badge is held by a tough monster with a name (CHAMPS). Beat it and the badge is his for good.
    Want to change one? The numbers are right here. Want a new one? Add it to BADGES, give it a
    champ, and ask wears('its name') wherever it should change the rules.
    ================================================================ */
 const BADGES={
- slippery:{name:'Slippery',col:'#7fd8ff',good:'A perfect roll makes your next swing hit 3 times as hard',bad:'Other swings are a quarter weaker',
-  hit:3, other:.75, window:.28, lasts:4},        // window = how early in a roll still counts as perfect. lasts = seconds to use the big hit
+ slippery:{name:'Slippery',col:'#7fd8ff',good:'About 1 in 4 attacks slide right off you and miss',
+  chance:.25, slide:22, time:.4},                  // chance = how often an attack misses. slide = how far he slips aside. time = how long the slip shows
  big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',bad:'Quick taps cost more stamina',
   tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
  bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
@@ -2407,21 +2407,29 @@ function winBadge(c){
 function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
  if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.slick=0;P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
+ P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
 }
 const maxAmmo=()=>{const m=RANGED[P.ranged].max;return wears('trick')?Math.min(m,BADGES.trick.max):m;};
 
 /* ---------- what they do ---------- */
 // how hard a swing hits, before it starts
 function badgeSwing(){
- P.boost=1;const k=lastKid()?BADGES.last.hit:1;if(!wears('slippery'))return k;
- if(P.slick>T){P.slick=0;float(P.x,P.y-52,'Slippery!',BADGES.slippery.col);P.boost=BADGES.slippery.hit;return BADGES.slippery.hit*k;}
- return BADGES.slippery.other*k;
+ return lastKid()?BADGES.last.hit:1;
 }
 const lastKid=()=>wears('last')&&P.hp<=P.maxHp*BADGES.last.low;
 const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
-const perfectWindow=()=>wears('slippery')?BADGES.slippery.window:TUNE.perfectWindow;
-function badgePerfect(){if(wears('slippery')){P.slick=T+BADGES.slippery.lasts;P.st=Math.min(P.maxSt,Math.max(P.st,0)+TUNE.rollCost);}}   // the roll also pays for itself
+// Slippery: pure luck, no button. Eli slips out of an attack that should have hit him. True if it missed
+function slipAway(from){
+ const K=BADGES.slippery;if(!wears('slippery')||Math.random()>=K.chance)return false;
+ let ux=-P.face.y,uy=P.face.x;if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy);if(d>1){ux=-dy/d;uy=dx/d;}}
+ if(Math.random()<.5){ux=-ux;uy=-uy;}
+ P.safeT=Math.max(P.safeT||0,T+TUNE.hurtTime);   // as long as after a real hit, so standing in fire doesn't roll the dice every frame
+ P.slipAt=T;P.slipDir=ux<0?-1:1;push(ux,uy,K.slide);
+ texts.push({x:P.x,y:P.y-40,txt:'Miss!',col:K.col,t:1.1,long:true,size:26});
+ for(let i=0;i<8;i++){const a=Math.random()*6.283;parts.push({x:P.x,y:P.y+4,vx:Math.cos(a)*130-ux*90,vy:Math.sin(a)*90-uy*90,t:.35,col:i%2?'#fff':K.col,r:3});}
+ return true;
+}
+const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
 const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
@@ -2474,7 +2482,6 @@ function bump(o,x,y,roll){
 }
 function updBadges(dt){
  if(lastKid()&&Math.random()<dt*24)parts.push({x:P.x+(Math.random()-.5)*24,y:P.y+4-Math.random()*20,vx:0,vy:-70,t:.4,col:Math.random()<.5?'#ff6b6b':'#ffcf3b',r:3});
- if(P.slick>T&&Math.random()<dt*40)parts.push({x:P.x+(Math.random()-.5)*26,y:P.y-6+(Math.random()-.5)*30,vx:0,vy:-50,t:.4,col:BADGES.slippery.col,r:3});
  for(const e of [...enemies]){
   if(e.champ&&!e.dead&&!e.met&&e.state!=='idle'&&e.state!=='home'){e.met=true;say(e.champ.name);}
   if(!e.roll)continue;e.roll.t-=dt;if(e.roll.t<=0||e.dead){e.roll=null;continue;}
@@ -2490,7 +2497,7 @@ function drawBadge(g,id,x,y,r){
  const b=BADGES[id];g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
  g.beginPath();for(let i=0;i<24;i++){const a=i/24*6.283,q=r*(i%2?.9:1.02);g.lineTo(Math.cos(a)*q,Math.sin(a)*q);}g.closePath();g.fillStyle=b.col;g.fill();g.lineWidth=r*.16;g.strokeStyle=OUT;g.stroke();
  g.strokeStyle=OUT;g.fillStyle=OUT;g.lineWidth=r*.2;g.beginPath();
- if(id==='slippery'){g.arc(0,0,r*.45,-.4,4.4);g.stroke();g.beginPath();g.moveTo(r*.2,-r*.45);g.lineTo(r*.62,-r*.28);g.lineTo(r*.3,r*.05);g.closePath();g.fill();}
+ if(id==='slippery'){g.moveTo(0,-r*.62);g.bezierCurveTo(r*.18,-r*.25,r*.45,-r*.02,r*.45,r*.2);g.arc(0,r*.2,r*.45,0,3.1416);g.bezierCurveTo(-r*.45,-r*.02,-r*.18,-r*.25,0,-r*.62);g.fill();g.strokeStyle=b.col;g.lineWidth=r*.12;g.beginPath();g.arc(0,r*.2,r*.25,1.8,2.9);g.stroke();}
  else if(id==='big'){g.moveTo(-r*.5,r*.5);g.lineTo(r*.12,-r*.12);g.stroke();g.lineWidth=r*.42;g.beginPath();g.moveTo(r*.1,-r*.1);g.lineTo(r*.42,-r*.42);g.stroke();}
  else if(id==='trick'){g.lineWidth=r*.15;g.arc(0,0,r*.42,0,6.283);g.stroke();for(let i=0;i<4;i++){const a=i*1.571;g.beginPath();g.moveTo(Math.cos(a)*r*.3,Math.sin(a)*r*.3);g.lineTo(Math.cos(a)*r*.68,Math.sin(a)*r*.68);g.stroke();}g.beginPath();g.arc(0,0,r*.13,0,6.283);g.fill();}
  else if(id==='last'){for(const s of[-1,1]){g.moveTo(0,r*.55);g.bezierCurveTo(s*r*.9,-r*.05,s*r*.45,-r*.75,0,-r*.22);}g.fill();g.strokeStyle=b.col;g.lineWidth=r*.13;g.beginPath();g.moveTo(r*.06,-r*.3);g.lineTo(-r*.14,-r*.02);g.lineTo(r*.12,r*.08);g.lineTo(-r*.04,r*.5);g.stroke();}
@@ -2523,7 +2530,7 @@ const STANCE={
  dodge:26, dodgeTime:1.6,                   // extra for the first hit after rolling through an attack, and how long Eli has to land it
  calm:2.5, bigCalm:6, drain:14,             // after this many seconds without a hit it recovers, this much a second. Glord and the named ones wait longer
  kneel:2.6, glordKneel:3.2,                 // seconds on its knee
- crit:2.5, slickCrit:1.35,                  // how much harder a critical hit is. The small one is for a Slippery hit, which is already 3 times as hard
+ crit:2.5,                                  // how much harder a critical hit is
 };
 const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ?STANCE.named:1);
 const kneeling=e=>e.state==='kneel';
@@ -2538,7 +2545,7 @@ function critHit(e){
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
  if(big)bigOneLands(e,dx/d,dy/d,x,y);
  texts.push({x:e.x,y:e.y-e.r-(big?52:44),txt:'CRITICAL!',col:GOLD,t:big?1.5:1.1,size:big?33:26});
- return P.boost>1?STANCE.slickCrit:STANCE.crit;
+ return STANCE.crit;
 }
 // a hit up close or a shot. Returns the damage, bigger for a critical hit
 function stanceHit(e,dmg,fromBullet){
@@ -8847,7 +8854,7 @@ function renderRest(){
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  renderWeaponUps();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
-  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
+  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
@@ -9549,7 +9556,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='58c9802751',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='acd46f4ee5',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -9745,7 +9752,7 @@ function drawEli(){
  if(crawl){drawCrawl();return;}
  const{x,y}=P,f=A.look,rolling=P.rollT>0,S=P.swing,M=MELEE[P.melee];
  // speed ghosts while rolling
- if(rolling){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
+ if(rolling||slipK()>0){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}
  for(const g of GFX.trail){const a=.2-(T-g.t0);if(a>0){ctx.globalAlpha=a*2;oval(g.x,g.y-2,10,11,'#8fdcf7');}}ctx.globalAlpha=1;
  GFX.trail=GFX.trail.filter(g=>T-g.t0<.2);
  // jumping for the hammer's ground pound
@@ -9757,7 +9764,7 @@ function drawEli(){
  const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
  const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
- ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
+ ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09+slipK()*(P.slipDir||1)*.75-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
  // his joints. The hips and chest move ahead of the feet, and the head follows a beat later
  const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;

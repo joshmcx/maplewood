@@ -80,7 +80,9 @@ const MELEE={
   heavy:{dmg:34,cd:.5,arc:3.3,st:31,kb:3.5}},
  plunger:{name:'Super Plunger',short:'Plunger',job:'Softer hits, but every one slurps health back out of the monster. Hold for a mega slurp',
   dmg:14,cd:.46,range:60,arc:1.9,st:17,kb:1,  armor:1,len:39,wind:.06,act:.13,step:14,trail:'255,170,190',leech:.15,
-  heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3}},
+  heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3},
+  // there are two in the game: the farmhouse chest and the Hall Monitor's last round. The second one Eli gets turns it into this
+  plus:{name:'Super Plunger +1',short:'Plunger +1',job:'Hits harder and slurps more health back',dmg:17,leech:.18,leechMost:.13,heavy:{dmg:34,leech:.34}}},
  hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
   dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
   heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands

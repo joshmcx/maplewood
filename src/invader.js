@@ -241,7 +241,7 @@ function updYank(e,m,dt){
 function monitorHurts(e,power){
  const hp=P.hp;hurtEli(e.dmg*power,e);
  if(P.hp<hp&&e.R.plunger&&e.hp>0){const n=Math.min(e.maxHp-e.hp,Math.round(e.maxHp*MONITOR.slurp));if(n>0){e.hp+=n;float(e.x,e.y-76,'slurp +'+n,'#ff9ab0',1.1);}}
- if(phase==='dead'){SAVE.flags.monitorWon=1;saveGame();float(e.x,e.y-70,'Tardy!',HALLWAY.col,2);}
+ if(phase==='dead'||phase==='crawl'){SAVE.flags.monitorWon=1;saveGame();float(e.x,e.y-70,'Tardy!',HALLWAY.col,2);}
 }
 
 /* ---------- how it looks ---------- */

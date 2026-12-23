@@ -36,7 +36,7 @@ const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statS
 const eliPower=()=>1+statSum('damage'),swingSpeed=()=>1+statSum('speed'),atTop=k=>!STATS[k].noTop&&(P.lvl[k]||0)>=TUNE.maxUpgrade;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+statSum('stamina');}
-function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
+function refill(){stats();P.crawled=false;P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
 // hitting things up close puts shots back in the blaster
@@ -234,6 +234,7 @@ function hurtEli(dmg,from){
 }
 const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
+ if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
  SAVE.flags.falls=(SAVE.flags.falls||0)+1;
  P.hp=0;phase='dead';deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
@@ -450,6 +451,7 @@ function loop(now){
  const frozen=phase==='play'&&stop>0;   // a hit freezes the game for a few frames
  if(phase==='play'){if(frozen)stop-=dt;else{update(dt);animate(dt);}}
  else animate(dt);
+ if(phase==='crawl')updCrawl(dt);
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
  updFx(dt);
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts

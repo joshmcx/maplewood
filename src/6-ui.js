@@ -20,7 +20,7 @@ function useKeys(){isTouch=false;$('touch').classList.remove('on');resize();show
 if(coarse)useTouch();
 cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse')return;useTouch();
- const p=at(e);if(phase==='play'&&p.x<W*.5){   // a new thumb always takes over the stick
+ const p=at(e);if((phase==='play'||phase==='crawl')&&p.x<W*.5){   // a new thumb always takes over the stick
   // r: how far to push for full speed. Shorter close to the edge, so he never has to slide off the glass to run
   joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,r:clamp(Math.min(p.x,H-p.y)-10,30,JR),at:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
 });
@@ -184,7 +184,7 @@ function draw(){
  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
  vg.addColorStop(0,'rgba(20,5,40,0)');vg.addColorStop(1,`rgba(20,5,40,${.25+gloomAt(camX+vw/2,camY+vh/2)*.25})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  if(P.hurtF>0){const hg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);hg.addColorStop(0,'rgba(255,0,40,0)');hg.addColorStop(1,`rgba(255,0,40,${P.hurtF})`);ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);}
- drawLowHealth();
+ drawLowHealth();drawCrawlEdge();
  drawBigFlash();zoom=zoom0;
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}

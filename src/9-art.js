@@ -160,6 +160,7 @@ function drawEliHead(hx,hy,f,hat,now){
 function drawEli(){
  drawCharge();
  if(phase==='dead')return;
+ if(crawl){drawCrawl();return;}
  const{x,y}=P,f=A.look,rolling=P.rollT>0,S=P.swing,M=MELEE[P.melee];
  // speed ghosts while rolling
  if(rolling){const g=GFX.trail,l=g[g.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>9)g.push({x,y,t0:T});}

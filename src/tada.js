@@ -24,13 +24,15 @@ addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediat
 const tadaWeapon=(kind,k)=>{
  const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
  return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:W0.name,text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
-  item:()=>{if(M)drawMelee(k,-M.len*.62,0,0,0,1.3);else{ctx.scale(1.7,1.7);drawRanged(k,-6,0,{x:1,y:0});}}};
+  pose:'weapon',item:h=>{if(M)drawMelee(k,h.x,h.y,HOLD,0,62/M.len);else{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(HOLD);ctx.scale(2.5,-2.5);ctx.translate(-2.5,-6);drawRanged(k,0,0,{x:1,y:0});ctx.restore();}heroFist(h.x,h.y,M?HOLD:HOLD+1.571,!!M);}};
 };
-const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-3,13)});
-const UPLOOK={hp:['#ff4d6d',()=>heart(0,-9,26,'#ff4d6d')],st:['#3ddc84',()=>bolt(0,-8,27,'#3ddc84')],pw:['#ffcf3b',()=>{star(0,-3,18,OUT,-1.571+T);star(0,-3,14.5,GOLD,-1.571+T);star(0,-3,7,'#fff7c2',-1.571+T);}]};
+const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
+const HOLD=-1.95;                                                    // which way he points a new weapon: up, and over his head
+const UPLOOK={hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'};                  // the colors of the heart, the bolt and the star
 function tadaUpgrade(k,was){
  const now={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k],word={hp:'Health',st:'Stamina',pw:'Damage'}[k],pc=k==='pw'?'%':'';
- return {kind:'upgrade',col:UPLOOK[k][0],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,item:UPLOOK[k][1]};
+ return {kind:'upgrade',col:UPLOOK[k],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,pose:k==='st'?'weapon':'hold',
+  item:h=>{if(!h)return drawPrize(k,UPLOOK[k]);ctx.save();ctx.translate(h.x-5,h.y-25);ctx.rotate(-.45);drawPrize(k,UPLOOK[k]);ctx.restore();heroFist(h.x,h.y,HOLD,true);}};
 }
 
 const popIn=(t,at,len)=>{const q=clamp((t-at)/len,0,1)-1;return t<at?0:1+2.7*q*q*q+1.7*q*q;};   // grows a bit too far, then settles
@@ -38,7 +40,8 @@ function drawTada(dt){
  if(tada.t===0||tadaCv.width!==W*DPR||tadaCv.height!==H*DPR){tadaCv.width=W*DPR;tadaCv.height=H*DPR;}
  const o=tada,first=o.t===0;o.t+=dt;if(o.t>o.time){endTada();return;}
  const t=o.t,side=W>H*1.3,game=ctx,g=tadaCv.getContext('2d'),HIT=.16;                   // HIT: when the lightning lands
- const k=side?Math.min(H/98,W/190):Math.min(W/96,H/150),x=side?W*.31:W/2,y=side?H*.72:H*.5,ix=x,iy=y-44*k,big=Math.hypot(W,H);
+ // k = how big Eli is. He's 100 tall, and what he holds comes to 154
+ const gun=o.pose==='weapon',k=side?Math.min(H*.86/156,W*.42/110):Math.min(W/112,H*.53/156),x=side?W*.28:W/2,y=side?H*.93:H*.585,ix=x+(gun?9*k:0),iy=y-(gun?110:119)*k,big=Math.hypot(W,H);
  ctx=g;g.setTransform(DPR,0,0,DPR,0,0);
  const bg=g.createRadialGradient(ix,iy,10,ix,iy,big*.75);bg.addColorStop(0,mixCol(o.col,'#2a1250',.55));bg.addColorStop(.45,'#2a1250');bg.addColorStop(1,'#12081f');g.fillStyle=bg;g.fillRect(0,0,W,H);
  if(t>HIT){ // light rays
@@ -49,23 +52,21 @@ function drawTada(dt){
   g.globalAlpha=1;
  }
  // the sparkles: a big burst when it lands, then a few more all the time
- const add=(n,speed)=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(.35+Math.random());o.bits.push({x:ix,y:iy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*.25,r:(4+Math.random()*8)*Math.max(1,k/4),t:.7+Math.random()*.9,rot:Math.random()*6,col:[o.col,GOLD,'#fff',LIME,'#ff9ad1'][i%5]});}};
+ const add=(n,speed)=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(.35+Math.random());o.bits.push({x:ix,y:iy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*.25,r:(4+Math.random()*8)*Math.max(1,k/2.2),t:.7+Math.random()*.9,rot:Math.random()*6,col:[o.col,GOLD,'#fff',LIME,'#ff9ad1'][i%5]});}};
  if(!o.burst&&t>HIT){o.burst=true;add(calm?18:56,H*.95);}
- if(o.burst&&Math.random()<dt*14)o.bits.push({x:ix+(Math.random()-.5)*k*70,y:iy+(Math.random()-.5)*k*46,vx:0,vy:-14,r:5+Math.random()*7,t:.6,rot:0,col:'#fff'});
+ if(o.burst&&Math.random()<dt*14)o.bits.push({x:ix+(Math.random()-.5)*k*80,y:iy+(Math.random()-.5)*k*56,vx:0,vy:-14,r:5+Math.random()*7,t:.6,rot:0,col:'#fff'});
  for(const b of o.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-2.2*dt);b.vy=b.vy*Math.exp(-2.2*dt)+(b.vx?170*dt:0);b.t-=dt;b.rot+=dt*4;if(b.t>0){g.globalAlpha=Math.min(1,b.t*3);star(b.x,b.y,b.r*(.75+.25*Math.sin(b.t*22)),b.col,b.rot);}}
  o.bits=o.bits.filter(b=>b.t>0);g.globalAlpha=1;
- // Eli, arms up. He hops when it lands
- const hop=t>HIT?Math.max(0,Math.sin(Math.min(1,(t-HIT)/.42)*Math.PI))*7:0;
- g.save();g.translate(x,y-hop*k);g.scale(k,k);
- oval(0,13+hop,15,4.6,'rgba(10,0,25,.4)');
- const was={look:A.look,mv:A.mv,hurt:A.hurt,busy:A.busy,tired:A.tired,air:A.air,gunT:A.gunT,twist:A.twist,leanX:A.leanX,leanY:A.leanY,push:A.push},pw={iT:P.iT,rollT:P.rollT,swing:P.swing,charging:P.charging,healT:P.healT};
- Object.assign(A,{look:{x:.02,y:1},mv:0,hurt:0,busy:0,tired:0,air:0,gunT:0,twist:0,leanX:0,leanY:0,push:0,tada:true});Object.assign(P,{iT:0,rollT:0,swing:null,charging:false,healT:0});
- try{g.save();g.translate(-P.x,-P.y);drawEli();g.restore();}finally{Object.assign(A,was,{tada:false});Object.assign(P,pw);}
- const pop=popIn(t,HIT,.38);
- if(pop>0){g.save();g.translate(0,-37+Math.sin(t*3)*.8);glowAt(0,0,32,o.col,.75,true);g.scale(pop,pop);o.item();g.restore();}
+ // Eli. He crouches, jumps when it lands and comes down with a squash. His bear cheers next to him
+ const q=t-HIT,jump=q>0&&q<.42?Math.sin(q/.42*Math.PI)*11:0,squash=q<0?.1*clamp(t/HIT,0,1):q>.42?.13*Math.exp(-(q-.42)*7)*Math.cos((q-.42)*17):0,pop=popIn(t,HIT,.38);
+ g.save();g.translate(x,y);g.scale(k,k);
+ oval(0,1,24-jump*.5,4.6-jump*.1,'rgba(10,0,25,.42)');
+ if(pop>0)glowAt((ix-x)/k,(iy-y)/k-jump,58,o.col,.7,true);
+ {const bj=q>.12&&q<.5?Math.sin((q-.12)/.38*Math.PI)*8:calm?0:Math.max(0,Math.sin(t*6))*1.6;oval(36,1,9,2.4,'rgba(10,0,25,.4)');heroBear(36,-bj,1.05,q>0?.75+.25*Math.sin(t*9):0,true);}
+ drawHero(o.pose||'hold',{hop:jump,squash,item:h=>{if(pop<=0){if(h)heroFist(h.x,h.y,HOLD,true);return;}const c=h||{x:0,y:0};g.save();g.translate(c.x,c.y);g.scale(pop,pop);g.rotate(h?0:Math.sin(t*2.6)*.05);g.translate(-c.x,-c.y);o.item(h);g.restore();}});
  g.restore();
  // the words
- const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.66,z=clamp(side?H/420:W/400,.85,1.7);
+ const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.665,z=clamp(side?H/420:W/400,.85,1.7);
  const word=(txt,yy,size,col,p)=>{if(p<=0)return;g.save();g.translate(cx,yy);g.scale(p,p);g.font=`${size}px 'Luckiest Guy',Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=size*.22;g.strokeStyle=OUT;g.strokeText(txt,0,0,cw);g.fillStyle=col;g.fillText(txt,0,0,cw);g.restore();};
  const upg=o.kind==='upgrade';
  word(o.top,cy,(upg?54:27)*z,upg?GOLD:'#fff',popIn(t,HIT+.08,.35));

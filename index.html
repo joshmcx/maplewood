@@ -1403,7 +1403,7 @@ function animate(dt){
 
 // the ends of his red scarf: five dots on a string. Each one trails behind the one before it
 function updScarf(dt){
- const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:4);
+ const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:9);
  if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
  A.scarf.forEach((p,i)=>{
   if(!i){p.x=ax;p.y=ay;return;}
@@ -7956,6 +7956,199 @@ window.gameEval=code=>eval(code);   // lets a test script peek inside the game
 requestAnimationFrame(loop);
 
 /* ================================================================
+   HERO ELI: the big drawing of Eli for the big moments: the title screen,
+   an upgrade, a new weapon, a new badge.
+   The small Eli who runs around is drawEli in 9-art.js. Same boy, same colors (ELI),
+   but this one is drawn for a big size: real shoulders, elbows, hands and legs.
+   He stands on 0,0 and is about 100 tall. Up is minus.
+   ================================================================ */
+const HLINE=2;                                                    // how thick his outline is
+const lerp2=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+// where an elbow or knee goes, so two bones of length l1 and l2 reach from a to b. side = which way it bends (1 or -1)
+function elbow(a,b,l1,l2,side){
+ const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,far=d>=l1+l2-.01,m=far?d*l1/(l1+l2):(l1*l1-l2*l2+d*d)/(2*d),h=far?0:Math.sqrt(Math.max(0,l1*l1-m*m));
+ return{x:a.x+dx/d*m-dy/d*h*side,y:a.y+dy/d*m+dx/d*h*side};
+}
+// a path from a over e to b with a soft bend in the middle
+function bendPath(a,e,b,soft){const s=soft||.35,p=lerp2(e,a,s),q=lerp2(e,b,s);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(p.x,p.y);ctx.quadraticCurveTo(e.x,e.y,q.x,q.y);ctx.lineTo(b.x,b.y);}
+// a closed shape through points: [x,y] is a corner, [cx,cy,x,y] is a curve
+function shape(pts){ctx.beginPath();pts.forEach((p,i)=>p.length>2?ctx.quadraticCurveTo(...p):i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
+
+// long = how long each half of the arm looks. Shorter when it points at us
+function heroArm(s,h,side,long){
+ const e=elbow(s,h,long||19,(long||19)*.95,side),L=HLINE*2;ctx.lineCap='round';ctx.lineJoin='round';
+ bendPath(s,e,h);ctx.strokeStyle=OUT;ctx.lineWidth=7+L;ctx.stroke();ctx.strokeStyle='#eeb795';ctx.lineWidth=7;ctx.stroke();
+ ctx.save();ctx.translate(-.9,-.5);bendPath(s,e,h);ctx.strokeStyle=ELI.skin;ctx.lineWidth=5;ctx.stroke();ctx.restore();
+ // the sleeve gets wider toward its end
+ const d=Math.hypot(e.x-s.x,e.y-s.y)||1,ux=(e.x-s.x)/d,uy=(e.y-s.y)/d,nx=-uy,ny=ux,l=d*.8,p=(u,v)=>[s.x+ux*u+nx*v,s.y+uy*u+ny*v];
+ shape([p(-2,-5.4),p(l,-6.7),[...p(l+1.6,0),...p(l,6.7)],p(-2,5.4),[...p(-7,0),...p(-2,-5.4)]]);inked(ELI.shirt,HLINE);
+ ctx.lineWidth=1.1;ctx.strokeStyle=ELI.shirtDark;ctx.beginPath();ctx.moveTo(...p(l-2,-5.6));ctx.quadraticCurveTo(...p(l-.4,0),...p(l-2,5.6));ctx.stroke();
+ ctx.lineWidth=1.8;ctx.strokeStyle=ELI.shirtLight;ctx.beginPath();const hi=nx*1+ny*2<0?1:-1;ctx.moveTo(...p(1,3.4*hi));ctx.lineTo(...p(l-4.5,4.2*hi));ctx.stroke();
+ return e;
+}
+// a hand around something that lies along the x axis: four fingers over the top, a thumb across
+function heroFist(x,y,ang,flip){
+ ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(1,flip?-1:1);
+ rr(ctx,-5.8,-6,11.6,10,4);inked(ELI.glove,HLINE);
+ for(let i=0;i<4;i++){rr(ctx,-5.7+i*2.85,-1.6,2.85,6.8,1.4);inked(ELI.skin,1.1);}
+ ctx.strokeStyle='#55536b';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-3,-3.8);ctx.lineTo(3,-3.8);ctx.stroke();ctx.restore();
+}
+// an open hand that holds an edge. side = 1 for the hand on the right. part 0 = fingers (behind the thing), 1 = palm and thumb (in front)
+function heroHold(x,y,side,part){
+ ctx.save();ctx.translate(x,y);ctx.scale(-side,1);
+ if(!part)for(let i=0;i<4;i++){ctx.save();ctx.translate(2,-4+i*1.9);ctx.rotate(-.75+i*.16);rr(ctx,0,-1.5,9,3,1.5);inked(ELI.skin,1.2);ctx.restore();}
+ else{
+  shape([[-4.6,6],[-6.6,-2,-3.4,-5.4],[0,-8,3,-4.6],[4.6,0,3.4,6]]);inked(ELI.glove,HLINE);
+  ctx.save();ctx.translate(1.4,-.4);ctx.rotate(-.5);rr(ctx,-1,-2,9.6,4,2);inked(ELI.skin,1.3);rr(ctx,-2,-2.6,4.6,5.2,1.8);inked(ELI.glove,1.1);ctx.restore();
+  ctx.strokeStyle='#55536b';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-3.4,2.8);ctx.quadraticCurveTo(-.4,4,2.6,2.8);ctx.stroke();}
+ ctx.restore();
+}
+function heroLeg(hip,foot,side,turnOut){
+ const k=elbow(hip,foot,12.2,12,-side);ctx.lineCap='round';ctx.lineJoin='round';
+ const an={x:foot.x,y:foot.y-6};bendPath(hip,k,an,.4);ctx.strokeStyle=OUT;ctx.lineWidth=10+HLINE*2;ctx.stroke();ctx.strokeStyle='#3c61a0';ctx.lineWidth=10;ctx.stroke();
+ ctx.save();ctx.translate(-1,0);bendPath(hip,k,an,.4);ctx.strokeStyle=ELI.jeans;ctx.lineWidth=7;ctx.stroke();ctx.restore();
+ ctx.strokeStyle='#7fa3dc';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(k.x-3,k.y-1);ctx.quadraticCurveTo(k.x,k.y+1,k.x+2.6,k.y-.6);ctx.stroke();       // the knee
+ // red high-tops with white toes
+ ctx.save();ctx.translate(foot.x,foot.y);ctx.scale(side,1);ctx.rotate(turnOut||0);
+ shape([[-5.4,-1.4],[-5.8,-9.4],[0,-11,5.4,-9.4],[5.6,-6.4,9,-5],[12.6,-3.6,12.4,-1.2]]);inked(ELI.scarf,HLINE);
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(7,-1.4);ctx.quadraticCurveTo(7,-5,9.4,-4.8);ctx.quadraticCurveTo(12.2,-3.6,11.8,-1.4);ctx.closePath();ctx.fill();
+ rr(ctx,-6.4,-2.4,19.4,3.8,1.8);inked('#f7f7fc',1.7);
+ ctx.strokeStyle='#fff';ctx.lineWidth=1.3;for(const i of[0,1,2]){ctx.beginPath();ctx.moveTo(1+i*1.7,-9+i*1.6);ctx.lineTo(4.4+i*1.6,-7.6+i*1.3);ctx.stroke();}
+ circle(-2,-5.6,1.7,'#fff');rr(ctx,-6.6,-12.6,12.8,4.2,2);inked('#6f97d6',1.7);ctx.restore();                                       // rolled-up jeans
+}
+
+/* ---------- his head, with its middle at 0,0 ----------
+   lx,ly = where he looks (-1 to 1), mood = 'joy' or 'cool', sway = how far the hair lags behind */
+function heroHead(lx,ly,mood,hat,sway){
+ const X=lx*2.6,Y=ly*1.6,sw=sway||0;
+ for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*15.6-lx*1.6,1.6,3.2,4.4,s*.12,0,6.283);inked(ELI.skin,HLINE);ctx.strokeStyle='#dd9a7c';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(s*15.9-lx*1.6,1.8,1.9,s>0?-1.8:1.4,s>0?1.6:4.9);ctx.stroke();}
+ // the short hair at the sides goes all around, his face lies on top of it
+ const face=()=>{ctx.beginPath();ctx.moveTo(-15.4,-4);ctx.bezierCurveTo(-15.8,7,-10.5,15.8,0,16);ctx.bezierCurveTo(10.5,15.8,15.8,7,15.4,-4);ctx.bezierCurveTo(15.4,-22,-15.4,-22,-15.4,-4);ctx.closePath();};
+ face();inked(ELI.skin,HLINE*1.1);
+ ctx.save();face();ctx.clip();
+ ctx.fillStyle='#f3bd9b';ctx.beginPath();ctx.moveTo(-17,3);ctx.bezierCurveTo(-13,15,-6,14.6,0,14.4);ctx.bezierCurveTo(8,14.4,13,10,17,1);ctx.lineTo(17,20);ctx.lineTo(-17,20);ctx.fill();   // shade under the cheeks
+ ctx.fillStyle=ELI.hairShort;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*17-X*.5,-14);ctx.lineTo(s*11.4-X*.5,-12);ctx.quadraticCurveTo(s*12.6-X*.5,-4,s*13.6-X*.4,1.6);ctx.lineTo(s*17,2.4);ctx.fill();}
+ ctx.fillStyle='rgba(140,70,60,.25)';ctx.beginPath();ctx.ellipse(X,-10,15,8.6,0,0,6.283);ctx.fill();                              // the shadow of his hair
+ ctx.fillStyle='rgba(255,110,110,.33)';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(X+s*9.4,Y+7,3.4,2.2,0,0,6.283);ctx.fill();}
+ for(const[a,b,r]of[[-11,5.2,.62],[-9.2,6.9,.7],[-7.4,5.4,.6],[-5.6,6.9,.66],[-2.4,4.7,.55],[2.2,5,.6],[.2,6,.5],[5.4,6.8,.66],[7.6,5.5,.62],[9.3,7.1,.7],[11,5.3,.6]])circle(X+a,Y+b,r,ELI.freckle);
+ ctx.restore();
+ // eyes
+ const blinkNow=(T*.31+.2)%1<.03;
+ for(const s of[-1,1]){const x=X+s*6.3,y=Y-.6;ctx.lineCap='round';
+  if(blinkNow){ctx.strokeStyle='#24152e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(x-3.4,y+.6);ctx.quadraticCurveTo(x,y+2.4,x+3.4,y+.6);ctx.stroke();}
+  else{
+   ctx.save();ctx.beginPath();ctx.ellipse(x,y,3.9,mood==='cool'?4.1:4.8,0,0,6.283);ctx.fillStyle='#fff';ctx.fill();ctx.clip();
+   const ix=x+lx*1.5-s*.35,iy=y+ly*1+.2;oval(ix,iy,3.5,4.3,'#4e6f62');oval(ix,iy+.3,2.9,3.7,ELI.eyes);oval(ix,iy+2.2,2,1.3,'#c3e0cd');oval(ix,iy,1.8,2.2,'#1b1422');
+   circle(ix+1.2,iy-1.7,1.25,'#fff');circle(ix-1.2,iy+1.3,.6,'#fff');ctx.fillStyle='rgba(60,35,70,.28)';ctx.fillRect(x-5,y-5.4,10,2.6);ctx.restore();
+   ctx.strokeStyle='#24152e';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(x,y,4,mood==='cool'?4.2:4.9,0,s>0?3.5:3.3,s>0?6.12:5.93);ctx.stroke();}   // lashes
+  const up=mood==='cool'?(s>0?-2:0):-2.2,tilt=mood==='cool'?(s>0?-.6:1.1):-.4;                                                                                 // eyebrows
+  ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-s*3.6,y-6+up+tilt*1.2);ctx.quadraticCurveTo(x+s*.6,y-7.8+up,x+s*4.3,y-5.9+up);ctx.stroke();}
+ ctx.strokeStyle='#d08a6c';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X*1.25-1.5,Y+4.6);ctx.quadraticCurveTo(X*1.25+.2,Y+6,X*1.25+1.7,Y+4.5);ctx.stroke();                 // nose
+ // the grin
+ const m=Y+8.1,mx=X*1.05,g=()=>{ctx.beginPath();if(mood==='joy'){ctx.moveTo(mx-6.3,m-.4);ctx.quadraticCurveTo(mx,m+1.4,mx+6.3,m-.4);ctx.bezierCurveTo(mx+5.8,m+7.4,mx-5.8,m+7.4,mx-6.3,m-.4);}else{ctx.moveTo(mx-5.4,m+.9);ctx.quadraticCurveTo(mx+1,m+2,mx+6.4,m-1.5);ctx.bezierCurveTo(mx+5.6,m+4.4,mx-1.6,m+6.6,mx-5.4,m+.9);}ctx.closePath();};
+ g();ctx.fillStyle='#7d2636';ctx.fill();ctx.save();g();ctx.clip();if(mood==='joy')oval(mx,m+6,3.6,2.3,'#ff7f8e');
+ ctx.fillStyle='#fff';ctx.beginPath();if(mood==='joy'){ctx.moveTo(mx-7,m-2);ctx.lineTo(mx+7,m-2);ctx.lineTo(mx+5.4,m+1.8);ctx.quadraticCurveTo(mx,m+3.4,mx-5.4,m+1.8);}else ctx.rect(mx-7,m-3,14,9);ctx.fill();
+ ctx.strokeStyle='rgba(90,40,60,.28)';ctx.lineWidth=.6;ctx.beginPath();for(const q of[-2.9,0,2.9]){ctx.moveTo(mx+q,m-1);ctx.lineTo(mx+q,m+(mood==='joy'?2.6:5));}ctx.stroke();ctx.restore();
+ g();ctx.lineJoin='round';ctx.lineWidth=1.3;ctx.strokeStyle='#4a1a2a';ctx.stroke();
+ // messy hair: every tuft goes up to a tip and curls over to the right
+ const b=sw,H=[[-16,-3],[-19.4,-9,-20.5+b,-12.6],[-17,-11.6,-15.4,-13.4],[-18,-18.6,-17+b*1.2,-22.4],[-13.4,-19.4,-11,-19.6],[-11.4,-25,-7+b*1.4,-28.6],[-5.4,-24,-3.4,-22.8],[-1.4,-27.6,5+b*1.4,-29.4],[4.6,-25.4,5.8,-23],[9.4,-26,14.6+b*1.3,-25.4],[12,-22.4,12.2,-19.6],[16,-20.4,20+b*1.1,-17],[16.6,-15.6,15.9,-12.6],[19,-11,19.6+b*.7,-7.4],[17,-7.6,16.2,-3.4],
+  [14.6,-7.6,13,-10],[12.8,-7.4,9.6+b*.5,-5],[9.8,-8.6,7.4,-11.6],[5.8,-7.4,.6+b*.5,-5.4],[2.2,-9,-.8,-12],[-3.4,-6.8,-9+b*.4,-4.4],[-7.4,-8.4,-9.8,-10.6],[-12,-5.4,-14.4,-2.4],[-14.6,-4,-16,-3]];
+ ctx.save();if(hat){ctx.beginPath();ctx.rect(-40,-14,80,60);ctx.clip();}   // a hat presses his hair flat
+ shape(H);ctx.fillStyle=ELI.hair;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=1.1;ctx.strokeStyle='#38200f';ctx.stroke();
+ ctx.beginPath();H.slice(0,15).forEach((p,i)=>i?ctx.quadraticCurveTo(...p):ctx.moveTo(...p));ctx.lineWidth=HLINE*1.2;ctx.strokeStyle=OUT;ctx.stroke();
+ ctx.save();shape(H);ctx.clip();ctx.lineCap='round';
+ for(const[w,c,q]of[[3,ELI.hairDark,[[-15,-5,-15,-12,-11,-15],[-6.5,-9,-7,-15,-2,-19],[1.6,-9,2,-16,7,-19],[10.6,-8.6,12,-14,15.5,-14]]],[2.6,ELI.hairLight,[[-12,-7.5,-13,-15,-7.5,-19.5],[-3.6,-9,-3.8,-17,2.4,-22.4],[5.8,-9,6.2,-15,11.6,-19.6]]],[1.2,'#dcb27c',[[-10.2,-11,-10,-16,-6.4,-19],[-1.6,-13,-1,-18,2.6,-21],[7.8,-12.6,8.4,-16,11.4,-18]]]]){ctx.strokeStyle=c;ctx.lineWidth=w;for(const[x0,y0,cx,cy,x1,y1]of q){ctx.beginPath();ctx.moveTo(x0+X*.3,y0);ctx.quadraticCurveTo(cx+b*.6,cy,x1+b,y1);ctx.stroke();}}
+ ctx.restore();
+ ctx.restore();
+ if(hat){ctx.save();ctx.translate(0,-7.6);ctx.scale(1.5,1.5);drawHat(hat,0,0,{x:lx*.4,y:.92},sw*.6);ctx.restore();}
+}
+// his gray teddy bear. arms = 1 when it cheers
+function heroBear(x,y,s,arms,body){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);const c='#a9adbd',d='#8b8fa3',l=HLINE/s*.85;
+ if(body){
+  for(const o of[-1,1]){ctx.beginPath();ctx.ellipse(o*4.6,-2.4,3.4,2.9,o*.3,0,6.283);inked(c,l);oval(o*4.9,-2.2,1.7,1.5,'#e9dfcc');}
+  for(const o of[-1,1]){ctx.lineCap='round';ctx.beginPath();ctx.moveTo(o*4.6,-10);ctx.lineTo(o*(8+arms*.6),-9-arms*7+(1-arms)*4);ctx.strokeStyle=OUT;ctx.lineWidth=4+l*2;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=4;ctx.stroke();}
+  ctx.beginPath();ctx.ellipse(0,-7,6.2,6.4,0,0,6.283);inked(c,l);oval(0,-6.4,3.7,4,'#d3d0cf');}
+ ctx.translate(0,body?-17.6:0);
+ for(const o of[-1,1]){ctx.beginPath();ctx.arc(o*6,-5.4,3.3,0,6.283);inked(c,l);circle(o*6,-5.2,1.6,'#e0b9b4');}
+ ctx.beginPath();ctx.ellipse(0,0,8,7.2,0,0,6.283);inked(c,l);oval(-2.8,-4,2.8,1.3,'rgba(255,255,255,.4)',-.3);
+ oval(0,2.6,3.9,3,'#e9dfcc');oval(0,1.1,1.6,1.1,OUT);ctx.strokeStyle=OUT;ctx.lineWidth=.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-1.7,3.2);ctx.quadraticCurveTo(-.8,4.4,0,3.2);ctx.quadraticCurveTo(.8,4.4,1.7,3.2);ctx.stroke();
+ for(const o of[-1,1]){circle(o*3.7,-1,1.15,OUT);circle(o*3.7+.35,-1.4,.4,'#fff');}
+ ctx.restore();
+}
+
+/* ---------- all of him ----------
+   pose 'hold'  : both arms up, holding the thing that item() draws (its middle at 0,-119)
+        'weapon': one arm up with the weapon that item() draws in his hand, the other fist on his hip
+        'stand' : the title screen, bat over his shoulder
+   o.hop = how high he is off the ground, o.squash = pressed flat after landing */
+function drawHero(pose,o){
+ const t=T,hop=o.hop||0,sq=o.squash||0,air=clamp(hop/8,0,1),br=Math.sin(t*2.6)*.5,joy=pose!=='stand',hat=P.hats.on;
+ ctx.save();ctx.translate(0,-hop);ctx.scale(1+sq*.5,1-sq);
+ const lean=pose==='weapon'?-.05:0,W1=Math.sin(t*2.1);
+ const sL={x:-12.4,y:-53+br*.5},sR={x:12.4,y:-53+br*.5},up=pose==='hold';
+ const hL=up?{x:-24.5,y:-88+br}:{x:-13.5,y:-32},hR=up?{x:24.5,y:-88+br}:pose==='weapon'?{x:27,y:-84+br}:{x:26,y:-43+br*.6};
+ // the ends of the scarf stream out behind him
+ for(const[n,w,len,dy]of[[0,6,25,5],[1,7,31,0]]){const x0=8,y0=-55+dy*.4,wv=i=>Math.sin(t*4-i*1.5+n)*(1+i*1.3),P0=[0,1,2,3].map(i=>[x0+len*i/3,y0+dy*i/2.4+(up?6:3)*i/2-(i*i)*.5+wv(i)]);
+  const e=P0[3],side=v=>{ctx.bezierCurveTo(P0[1][0],P0[1][1]+v,P0[2][0],P0[2][1]+v,e[0],e[1]+v*1.25);};
+  ctx.beginPath();ctx.moveTo(P0[0][0],P0[0][1]-w/2);side(-w/2);ctx.lineTo(e[0]-2.4,e[1]+.4);ctx.lineTo(e[0]+.6,e[1]+w*.62);ctx.bezierCurveTo(P0[2][0],P0[2][1]+w/2,P0[1][0],P0[1][1]+w/2,P0[0][0],P0[0][1]+w/2);ctx.closePath();inked(n?ELI.scarf:ELI.scarfDark,HLINE);}
+ // backpack, and the bear in it when he isn't cheering next to him
+ if(!joy)heroBear(-20,-66,.95,0,false);
+ rr(ctx,-17,-56,34,31,9);inked('#237a57',HLINE);rr(ctx,-15.4,-54,6,25,3);ctx.fillStyle='#2b9a6e';ctx.fill();
+ if(pose==='stand')o.item(hR);                                       // the bat goes behind his head
+ // legs
+ const st=pose==='weapon'?11.5:9.6;heroLeg({x:-5.4,y:-27},{x:-st-air*2,y:-air*3},-1,air*.35);heroLeg({x:5.4,y:-27},{x:st+air*1.5,y:-air*7},1,air*.5);
+ ctx.save();ctx.translate(0,-27);ctx.rotate(lean);ctx.translate(0,27);
+ // raised arms go behind his head, but in front of the backpack
+ if(up)for(const s of[-1,1])heroArm(s<0?sL:sR,s<0?hL:hR,s<0?-1:1,20.5);
+ if(pose==='weapon')heroArm(sR,hR,1);
+ // T-shirt
+ const shirt=()=>shape([[-7,-57.4],[-12.6,-57,-15.4,-52.6],[-13.4,-46,-11.6,-42],[-10.6,-34,-11.4,-25.4],[0,-22.4,11.4,-25.4],[10.6,-34,11.6,-42],[13.4,-46,15.4,-52.6],[12.6,-57,7,-57.4]]);
+ shirt();inked(ELI.shirt,HLINE*1.1);ctx.save();shirt();ctx.clip();
+ ctx.fillStyle=ELI.shirtDark;ctx.beginPath();ctx.moveTo(15,-58);ctx.quadraticCurveTo(5,-40,8,-22);ctx.lineTo(18,-20);ctx.lineTo(18,-58);ctx.fill();oval(0,-55,12,5.4,ELI.shirtDark);
+ ctx.strokeStyle=ELI.shirtDark;ctx.lineWidth=1.3;ctx.lineCap='round';for(const[a,b,c,d]of[[-10.6,-30,-5,-28.4],[-10.8,-34,-7,-33.4],[-12,-27,12,-27]]){ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo((a+c)/2,Math.max(b,d)+1.4,c,d);ctx.stroke();}
+ ctx.restore();
+ shape([[3.6,-49.6],[-5.6,-38.6],[-1,-38.2],[-3.4,-28.8],[6,-40.8],[1.2,-41.2]]);ctx.lineJoin='round';ctx.lineWidth=1.6;ctx.strokeStyle='#1d5f8f';ctx.stroke();ctx.fillStyle=ELI.print;ctx.fill();shape([[2.4,-47.4],[-3.2,-40],[-1.6,-40]]);ctx.fillStyle='#a9e6ff';ctx.fill();
+ // the straps of his backpack
+ for(const s of[-1,1]){ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(s*9.4,-57);ctx.quadraticCurveTo(s*9.8,-44,s*12.4,-36);ctx.strokeStyle=OUT;ctx.lineWidth=6.2;ctx.stroke();ctx.strokeStyle='#2b9a6e';ctx.lineWidth=3.4;ctx.stroke();rr(ctx,s*10-2.5,-46.6,5,2.6,.8);inked(GOLD,1);}
+ // sleeves lie over the straps, so his shoulders look like shoulders
+ if(!up)heroArm(sL,hL,1);
+ if(pose==='stand')heroArm(sR,hR,1,12.5);
+ if(!up){ctx.save();ctx.translate(hL.x+1,hL.y);ctx.rotate(.5);rr(ctx,-4.4,-5,9.4,9,4);inked(ELI.glove,HLINE);for(let i=0;i<3;i++){rr(ctx,1.6,-4+i*2.6,4.4,2.6,1.3);inked(ELI.skin,1);}ctx.restore();}
+ // scarf around the neck
+ shape([[-11.4,-58.6],[-12.6,-53.6,-6,-51.6],[0,-49.8,6,-51.6],[12.6,-53.6,11.4,-58.6],[0,-62,-11.4,-58.6]]);inked(ELI.scarf,HLINE);
+ ctx.strokeStyle=ELI.scarfDark;ctx.lineWidth=1.6;ctx.lineCap='round';for(const[a,b,c,d,e,f]of[[-10,-56.6,-2,-52.6,7,-54],[-7,-58,1,-55.6,9.6,-57.2]]){ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(c,d,e,f);ctx.stroke();}
+ ctx.beginPath();ctx.ellipse(8.4,-54.2,3.9,3.4,.3,0,6.283);inked(ELI.scarf,HLINE*.9);
+ // head
+ ctx.save();ctx.translate(0,-73+br*.8);ctx.rotate(pose==='weapon'?.06:pose==='hold'?W1*.02:-.05);heroHead(pose==='weapon'?.45:pose==='stand'?.25:0,joy?-.35:.05,joy?'joy':'cool',hat,Math.sin(t*2.3)*.5-hop*.05);ctx.restore();
+ // what he's holding
+ if(up){for(const s of[-1,1])heroHold(s*24.5,-91+br,s,0);ctx.save();ctx.translate(0,-119+br);o.item();ctx.restore();for(const s of[-1,1])heroHold(s*24.5,-91+br,s,1);}
+ if(pose==='weapon'){o.item(hR);}
+ ctx.restore();
+ if(pose==='stand')heroFist(hR.x,hR.y,-1.2,false);
+ ctx.restore();
+}
+
+/* ---------- the shiny things he holds up, about 32 in each direction, middle at 0,0 ---------- */
+function prizePath(kind,s){
+ ctx.beginPath();
+ if(kind==='st'){for(const[i,[x,y]]of[[7,-27],[-17,4],[-3.5,4],[-9,26],[17,-7],[3.5,-7]].entries())i?ctx.lineTo(x*s,y*s):ctx.moveTo(x*s,y*s);ctx.closePath();}
+ else if(kind==='hp'){ctx.moveTo(0,23*s);ctx.bezierCurveTo(-34*s,2*s,-25*s,-25*s,-11*s,-22*s);ctx.bezierCurveTo(-4*s,-21*s,-1*s,-16*s,0,-12*s);ctx.bezierCurveTo(1*s,-16*s,4*s,-21*s,11*s,-22*s);ctx.bezierCurveTo(25*s,-25*s,34*s,2*s,0,23*s);ctx.closePath();}
+ else{ // a fat star with soft points
+  const p=i=>{const a=-1.571+i*.6283,r=(i%2?13.6:27)*s;return[Math.cos(a)*r,Math.sin(a)*r];};
+  for(let i=0;i<10;i++){const a=p(i),b=p(i+1),c=p(i+9),k=i%2?.12:.2,q=lerp2({x:a[0],y:a[1]},{x:c[0],y:c[1]},k),r=lerp2({x:a[0],y:a[1]},{x:b[0],y:b[1]},k);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);ctx.quadraticCurveTo(a[0],a[1],r.x,r.y);}ctx.closePath();}
+}
+function drawPrize(kind,col){
+ const S=kind==='pw'?1.28:kind==='hp'?1.22:1.12;ctx.save();ctx.scale(S,S);
+ ctx.lineJoin='round';prizePath(kind,1);ctx.lineWidth=HLINE*2.6;ctx.strokeStyle=OUT;ctx.stroke();ctx.fillStyle=darker(col,.22);ctx.fill();   // the dark lower edge
+ ctx.save();prizePath(kind,1);ctx.clip();ctx.translate(-.8,-2.6);prizePath(kind,.98);ctx.fillStyle=col;ctx.fill();
+ ctx.translate(-.6,-1);prizePath(kind,.7);ctx.fillStyle=lighter(col,.28);ctx.fill();ctx.translate(-1,-1);prizePath(kind,.4);ctx.fillStyle=lighter(col,.6);ctx.fill();
+ ctx.restore();
+ // a shine that slides over it
+ ctx.save();prizePath(kind,1);ctx.clip();const q=(T*.55)%1.6*70-45;ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(q,-30);ctx.lineTo(q+8,-30);ctx.lineTo(q-14,30);ctx.lineTo(q-22,30);ctx.closePath();ctx.fill();ctx.restore();ctx.restore();
+}
+
+/* ================================================================
    TA-DA! Eli holds up what he just got, with light rays, sparkles and a pop.
    Used for campfire upgrades, new weapons and new badges.
    It also tells Eli when he has enough goo for an upgrade.
@@ -7981,13 +8174,15 @@ addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediat
 const tadaWeapon=(kind,k)=>{
  const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
  return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:W0.name,text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
-  item:()=>{if(M)drawMelee(k,-M.len*.62,0,0,0,1.3);else{ctx.scale(1.7,1.7);drawRanged(k,-6,0,{x:1,y:0});}}};
+  pose:'weapon',item:h=>{if(M)drawMelee(k,h.x,h.y,HOLD,0,62/M.len);else{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(HOLD);ctx.scale(2.5,-2.5);ctx.translate(-2.5,-6);drawRanged(k,0,0,{x:1,y:0});ctx.restore();}heroFist(h.x,h.y,M?HOLD:HOLD+1.571,!!M);}};
 };
-const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-3,13)});
-const UPLOOK={hp:['#ff4d6d',()=>heart(0,-9,26,'#ff4d6d')],st:['#3ddc84',()=>bolt(0,-8,27,'#3ddc84')],pw:['#ffcf3b',()=>{star(0,-3,18,OUT,-1.571+T);star(0,-3,14.5,GOLD,-1.571+T);star(0,-3,7,'#fff7c2',-1.571+T);}]};
+const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
+const HOLD=-1.95;                                                    // which way he points a new weapon: up, and over his head
+const UPLOOK={hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'};                  // the colors of the heart, the bolt and the star
 function tadaUpgrade(k,was){
  const now={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k],word={hp:'Health',st:'Stamina',pw:'Damage'}[k],pc=k==='pw'?'%':'';
- return {kind:'upgrade',col:UPLOOK[k][0],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,item:UPLOOK[k][1]};
+ return {kind:'upgrade',col:UPLOOK[k],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,pose:k==='st'?'weapon':'hold',
+  item:h=>{if(!h)return drawPrize(k,UPLOOK[k]);ctx.save();ctx.translate(h.x-5,h.y-25);ctx.rotate(-.45);drawPrize(k,UPLOOK[k]);ctx.restore();heroFist(h.x,h.y,HOLD,true);}};
 }
 
 const popIn=(t,at,len)=>{const q=clamp((t-at)/len,0,1)-1;return t<at?0:1+2.7*q*q*q+1.7*q*q;};   // grows a bit too far, then settles
@@ -7995,7 +8190,8 @@ function drawTada(dt){
  if(tada.t===0||tadaCv.width!==W*DPR||tadaCv.height!==H*DPR){tadaCv.width=W*DPR;tadaCv.height=H*DPR;}
  const o=tada,first=o.t===0;o.t+=dt;if(o.t>o.time){endTada();return;}
  const t=o.t,side=W>H*1.3,game=ctx,g=tadaCv.getContext('2d'),HIT=.16;                   // HIT: when the lightning lands
- const k=side?Math.min(H/98,W/190):Math.min(W/96,H/150),x=side?W*.31:W/2,y=side?H*.72:H*.5,ix=x,iy=y-44*k,big=Math.hypot(W,H);
+ // k = how big Eli is. He's 100 tall, and what he holds comes to 154
+ const gun=o.pose==='weapon',k=side?Math.min(H*.86/156,W*.42/110):Math.min(W/112,H*.53/156),x=side?W*.28:W/2,y=side?H*.93:H*.585,ix=x+(gun?9*k:0),iy=y-(gun?110:119)*k,big=Math.hypot(W,H);
  ctx=g;g.setTransform(DPR,0,0,DPR,0,0);
  const bg=g.createRadialGradient(ix,iy,10,ix,iy,big*.75);bg.addColorStop(0,mixCol(o.col,'#2a1250',.55));bg.addColorStop(.45,'#2a1250');bg.addColorStop(1,'#12081f');g.fillStyle=bg;g.fillRect(0,0,W,H);
  if(t>HIT){ // light rays
@@ -8006,23 +8202,21 @@ function drawTada(dt){
   g.globalAlpha=1;
  }
  // the sparkles: a big burst when it lands, then a few more all the time
- const add=(n,speed)=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(.35+Math.random());o.bits.push({x:ix,y:iy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*.25,r:(4+Math.random()*8)*Math.max(1,k/4),t:.7+Math.random()*.9,rot:Math.random()*6,col:[o.col,GOLD,'#fff',LIME,'#ff9ad1'][i%5]});}};
+ const add=(n,speed)=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(.35+Math.random());o.bits.push({x:ix,y:iy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*.25,r:(4+Math.random()*8)*Math.max(1,k/2.2),t:.7+Math.random()*.9,rot:Math.random()*6,col:[o.col,GOLD,'#fff',LIME,'#ff9ad1'][i%5]});}};
  if(!o.burst&&t>HIT){o.burst=true;add(calm?18:56,H*.95);}
- if(o.burst&&Math.random()<dt*14)o.bits.push({x:ix+(Math.random()-.5)*k*70,y:iy+(Math.random()-.5)*k*46,vx:0,vy:-14,r:5+Math.random()*7,t:.6,rot:0,col:'#fff'});
+ if(o.burst&&Math.random()<dt*14)o.bits.push({x:ix+(Math.random()-.5)*k*80,y:iy+(Math.random()-.5)*k*56,vx:0,vy:-14,r:5+Math.random()*7,t:.6,rot:0,col:'#fff'});
  for(const b of o.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.exp(-2.2*dt);b.vy=b.vy*Math.exp(-2.2*dt)+(b.vx?170*dt:0);b.t-=dt;b.rot+=dt*4;if(b.t>0){g.globalAlpha=Math.min(1,b.t*3);star(b.x,b.y,b.r*(.75+.25*Math.sin(b.t*22)),b.col,b.rot);}}
  o.bits=o.bits.filter(b=>b.t>0);g.globalAlpha=1;
- // Eli, arms up. He hops when it lands
- const hop=t>HIT?Math.max(0,Math.sin(Math.min(1,(t-HIT)/.42)*Math.PI))*7:0;
- g.save();g.translate(x,y-hop*k);g.scale(k,k);
- oval(0,13+hop,15,4.6,'rgba(10,0,25,.4)');
- const was={look:A.look,mv:A.mv,hurt:A.hurt,busy:A.busy,tired:A.tired,air:A.air,gunT:A.gunT,twist:A.twist,leanX:A.leanX,leanY:A.leanY,push:A.push},pw={iT:P.iT,rollT:P.rollT,swing:P.swing,charging:P.charging,healT:P.healT};
- Object.assign(A,{look:{x:.02,y:1},mv:0,hurt:0,busy:0,tired:0,air:0,gunT:0,twist:0,leanX:0,leanY:0,push:0,tada:true});Object.assign(P,{iT:0,rollT:0,swing:null,charging:false,healT:0});
- try{g.save();g.translate(-P.x,-P.y);drawEli();g.restore();}finally{Object.assign(A,was,{tada:false});Object.assign(P,pw);}
- const pop=popIn(t,HIT,.38);
- if(pop>0){g.save();g.translate(0,-37+Math.sin(t*3)*.8);glowAt(0,0,32,o.col,.75,true);g.scale(pop,pop);o.item();g.restore();}
+ // Eli. He crouches, jumps when it lands and comes down with a squash. His bear cheers next to him
+ const q=t-HIT,jump=q>0&&q<.42?Math.sin(q/.42*Math.PI)*11:0,squash=q<0?.1*clamp(t/HIT,0,1):q>.42?.13*Math.exp(-(q-.42)*7)*Math.cos((q-.42)*17):0,pop=popIn(t,HIT,.38);
+ g.save();g.translate(x,y);g.scale(k,k);
+ oval(0,1,24-jump*.5,4.6-jump*.1,'rgba(10,0,25,.42)');
+ if(pop>0)glowAt((ix-x)/k,(iy-y)/k-jump,58,o.col,.7,true);
+ {const bj=q>.12&&q<.5?Math.sin((q-.12)/.38*Math.PI)*8:calm?0:Math.max(0,Math.sin(t*6))*1.6;oval(36,1,9,2.4,'rgba(10,0,25,.4)');heroBear(36,-bj,1.05,q>0?.75+.25*Math.sin(t*9):0,true);}
+ drawHero(o.pose||'hold',{hop:jump,squash,item:h=>{if(pop<=0){if(h)heroFist(h.x,h.y,HOLD,true);return;}const c=h||{x:0,y:0};g.save();g.translate(c.x,c.y);g.scale(pop,pop);g.rotate(h?0:Math.sin(t*2.6)*.05);g.translate(-c.x,-c.y);o.item(h);g.restore();}});
  g.restore();
  // the words
- const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.66,z=clamp(side?H/420:W/400,.85,1.7);
+ const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.665,z=clamp(side?H/420:W/400,.85,1.7);
  const word=(txt,yy,size,col,p)=>{if(p<=0)return;g.save();g.translate(cx,yy);g.scale(p,p);g.font=`${size}px 'Luckiest Guy',Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=size*.22;g.strokeStyle=OUT;g.strokeText(txt,0,0,cw);g.fillStyle=col;g.fillText(txt,0,0,cw);g.restore();};
  const upg=o.kind==='upgrade';
  word(o.top,cy,(upg?54:27)*z,upg?GOLD:'#fff',popIn(t,HIT+.08,.35));
@@ -8080,7 +8274,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='2a9e9a59e9',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='6a3a70c02f',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -8200,7 +8394,8 @@ const ELI={skin:'#ffd9bd',hair:'#85592f',hairLight:'#b98a56',hairDark:'#553719',
  shirt:'#4b4a5a',shirtLight:'#6a6980',shirtDark:'#34333f',print:'#35bdf2',jeans:'#4d78bd',shoes:'#f4f4fa',
  scarf:'#f0353f',scarfDark:'#b81f33',glove:'#2f2d3c',laces:'#ff4d6d'};
 // his messy hair: long and swept over on top, short at the sides. bx,by nudge the tips so it bounces when he moves
-function drawEliHair(hx,hy,f,bx,by){
+// topOnly = just the outline over the top, without the fringe
+function drawEliHair(hx,hy,f,bx,by,topOnly){
  const away=f.y<-.3,side=Math.abs(f.x),s=f.x<-.3?-1:1,R=10.6;
  ctx.beginPath();
  // the messy outline, from his left ear over the top to the right one
@@ -8209,6 +8404,7 @@ function drawEliHair(hx,hy,f,bx,by){
  for(const[a0,t]of tips){const a=s>0?a0:-Math.PI-a0,lean=.24*s;
   const v=a-.2*s,u=a+.02*s;ctx.lineTo(hx+Math.cos(v)*(R-.2),hy+Math.sin(v)*(R-.2));
   ctx.quadraticCurveTo(hx+Math.cos(u)*(R+t+.6),hy+Math.sin(u)*(R+t+.6),hx+Math.cos(a+lean)*(R+t)+bx*t*.4,hy+Math.sin(a+lean)*(R+t)+by*t*.35);}
+ if(topOnly){ctx.lineTo(hx+R*s,hy+1);return;}
  // the bottom edge: hair falling over his forehead, or down the back of his head
  const edge=away?[[1,1],[.72,4.6],[.5,2.6],[.2,5.4],[-.1,3],[-.4,5.2],[-.62,2.8],[-.85,4.4],[-1,1]]
   :side>.55?[[1.02,-3.4],[.86,.4],[.66,-2.6],[.42,-.4],[.2,-3.2],[-.05,-1],[-.24,-2.2],[-.42,.6],[-.66,4.6],[-.8,3],[-1,3.6]]
@@ -8256,7 +8452,7 @@ function drawEliHead(hx,hy,f,hat,now){
  }
  // the messy hair on top, and a hat if he's wearing one
  const hbx=-A.leanX*1.6+Math.sin(T*1.9)*.25,hby=Math.sin(w*2-1.4)*1.3*mv-A.sq*6;
- drawEliHair(hx,hy,f,hbx,hby);inked(ELI.hair,2.2);
+ drawEliHair(hx,hy,f,hbx,hby);ctx.fillStyle=ELI.hair;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=1;ctx.strokeStyle='#38200f';ctx.stroke();ctx.beginPath();drawEliHair(hx,hy,f,hbx,hby,true);ctx.lineWidth=2.3;ctx.strokeStyle=OUT;ctx.stroke();
  ctx.save();drawEliHair(hx,hy,f,hbx,hby);ctx.clip();ctx.lineCap='round';
  {const q=f.x<-.3?-1:1;ctx.strokeStyle=ELI.hairLight;ctx.lineWidth=1.7;for(const[a,b,c,d]of[[-6,-7,-2,-11.5],[-2.5,-5.5,3,-10.5],[2.5,-4.5,7.5,-7.5]]){ctx.beginPath();ctx.moveTo(hx+a*q,hy+b);ctx.quadraticCurveTo(hx+(a+.6)*q,hy+d,hx+c*q+2*q,hy+d+1);ctx.stroke();}
   ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=1;for(const[a,b,c,d]of[[-4.5,-4,-1,-8.5],[1,-2.5,5,-7]]){ctx.beginPath();ctx.moveTo(hx+a*q,hy+b);ctx.quadraticCurveTo(hx+a*q,hy+d,hx+c*q,hy+d);ctx.stroke();}}
@@ -8277,105 +8473,118 @@ function drawEli(){
  oval(x,y+12,12-air*.12,4.6-air*.05,'rgba(10,0,25,.32)');
  drawSwoosh();
  if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
- if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-29,'#fff',12);return;}
+ if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-33,'#fff',12);return;}
  const away=f.y<-.3,swinging=!!S&&S.t<S.act+.1,winding=P.charging&&P.charge>.03,full=P.chargeFull,mv=A.mv;
  const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
  ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
- // hips and chest move ahead of the feet, and the head follows a beat later
- const lx=A.leanX*2.2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv;
- // ---- hands ----
- const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1;
+ // his joints. The hips and chest move ahead of the feet, and the head follows a beat later
+ const lx=A.leanX*2+A.push*P.face.x,ly=A.leanY*1.2+A.push*P.face.y*.5,hb=-Math.abs(Math.sin(w-.5))*2.2*mv,sway=Math.sin(w)*mv,cy=bob-1;
+ const ang=A.ang,busy=swinging||winding,reach=swinging?13:busy?9:7.5,sd=f.x>=0?1:-1,wide=Math.abs(f.y),side=Math.abs(f.x)>.55;
  const Y=STYLE[P.melee],sp=S&&S.started?clamp(S.t/S.act,0,1):0,arcY=M.slam?0:swinging?-Y.high*Math.pow(2*sp-1,2)+Y.low*(1-Math.pow(2*sp-1,2)):winding?-Y.high:0;   // the hands go down and up again
- const mix=(a,b)=>({x:a.x+(b.x-a.x)*A.busy,y:a.y+(b.y-a.y)*A.busy});
- const wh=mix({x:lx+f.x*6+(-f.y)*5*(away?-1:1)*.9+sd*1.5,y:bob+2+f.y*2.5+Math.sin(w)*1.2*mv},
-  {x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-6:1)+arcY});
+ const mix=(a,b)=>({x:a.x+(b.x-a.x)*A.busy,y:a.y+(b.y-a.y)*A.busy}),step=Math.sin(w)*mv;
+ // shoulders: far apart when he looks at us, close together from the side. W = the arm with the weapon, O = the other one
+ const tw=A.twist*1.5,W={x:lx-sd*wide*6.2+f.x*(side?.6:0)+tw*.5,y:cy-5.2+(side?.7:0)},O={x:lx+sd*wide*6.2+f.x*(side?1.6:0)-tw*.5,y:cy-5.2-(side?.5:0)};
+ // ---- hands ----
+ const wh=mix({x:lx-sd*wide*9+f.x*(5.6-step*1.4),y:cy+3.4-wide*step*1.6},
+  {x:lx+Math.cos(ang)*reach*(.4+.6*A.k),y:bob-1+Math.sin(ang)*reach*.8*A.k+(M.slam&&Math.sin(ang)<0?-7:1)+arcY});
+ // hands held up high go next to his head, so his arms don't vanish behind it
+ const lift=away?0:clamp(-Math.sin(ang)*1.4-.2,0,1)*A.busy;if(lift){const to=lx+(M.slam?-sd:clamp(Math.cos(ang)*3,-1,1))*12;if(M.slam||Math.abs(wh.x-lx)<12)wh.x+=(to-wh.x)*lift;}
  const gunOut=A.gunT>0&&P.ranged!=='none'&&!busy,gf=P.face;
- const oh=gunOut?{x:lx+gf.x*(12-A.recoil*5),y:bob+gf.y*9+1-A.recoil}
+ const oh=gunOut?{x:lx+gf.x*(13-A.recoil*5),y:cy-1.5+gf.y*9-A.recoil}
   :busy?{x:wh.x+Math.cos(ang)*5*A.k,y:wh.y+Math.sin(ang)*5*A.k}                    // both hands on the handle
-  :{x:lx+f.y*8.5*(away?-1:1)*(away?-1:1)-sd*Math.abs(f.x)*3-f.x*Math.sin(w)*5.5*mv,y:bob+4.5-f.y*Math.sin(w)*2.5*mv+(1-mv)*1.2};
- if(A.tada){Object.assign(wh,{x:lx+12.5,y:bob-27});Object.assign(oh,{x:lx-12.5,y:bob-27});}   // both arms up, see tada.js
- const arm=(h,sx)=>{const ax=lx+sx,ay=bob-1.5,ex=(ax+h.x)/2+sx*.35,ey=(ay+h.y)/2+2;ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=6.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ex,ey,h.x,h.y);ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.6;ctx.stroke();
-  // the T-shirt sleeve
-  const qx=ax+(ex-ax)*.8+(h.x-ax)*.06,qy=ay+(ey-ay)*.8+(h.y-ay)*.06;ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(qx,qy);ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.8;ctx.stroke();};
- const hand=h=>{ctx.beginPath();ctx.arc(h.x,h.y,3.2,0,6.283);inked(ELI.glove,1.8);circle(h.x+.5,h.y+.9,1.5,ELI.skin);};   // gloves with the fingers cut off
- const wSide=wh.x-lx>=0?1:-1,wBehind=busy?Math.sin(ang)<-.15:!away;
- const weapon=()=>{if(A.tada)return;const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
+  :{x:lx+sd*wide*9.4-f.x*(1+step*6.5),y:cy+5-Math.abs(step)*1.4+wide*step*2};
+ // an arm: shoulder, elbow, hand. The elbow bends away from his body, or down when he reaches
+ const arm=(s,h,out)=>{const d=Math.hypot(h.x-s.x,h.y-s.y),l=Math.max(6,d*.53),e=elbow(s,h,l,l,(h.x-s.x)*.2+out*(h.y>s.y?1:-1)*3>0?-1:1);if(e.y<Math.min(s.y,h.y)-1){e.y=Math.min(s.y,h.y)-1;}
+  const c=lerp2(s,e,.56);ctx.lineCap='round';ctx.lineJoin='round';
+  bendPath(s,e,h);ctx.strokeStyle=OUT;ctx.lineWidth=6.1;ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.7;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(c.x,c.y);ctx.strokeStyle=OUT;ctx.lineWidth=7.2;ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.9;ctx.stroke();            // the T-shirt sleeve
+  ctx.save();ctx.translate(-.7,-.8);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(c.x,c.y);ctx.strokeStyle=ELI.shirtLight;ctx.lineWidth=1.5;ctx.stroke();ctx.restore();};
+ // a fist in a glove, with his fingers around whatever lies at angle a
+ const hand=(h,a)=>{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(a||0);rr(ctx,-3,-3.1,6,6.2,2.6);inked(ELI.glove,1.8);rr(ctx,-2.5,.1,5,2.7,1.3);ctx.fillStyle=ELI.skin;ctx.fill();ctx.strokeStyle='#b8745a';ctx.lineWidth=.6;ctx.beginPath();for(const k of[-.9,.8]){ctx.moveTo(k,.5);ctx.lineTo(k,2.5);}ctx.stroke();ctx.restore();};
+ const wBehind=busy?Math.sin(ang)<-.15:!away;
+ const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
   // see-through copies of the weapon where it just was
   if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
-  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:Math.cos(0)*3),wh.y,0,full?1:0,big);ctx.restore();
+  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:3),wh.y,0,full?1:0,big);ctx.restore();
   if(A.glint>0){const g=A.glint/.3,L=M.len*A.k;star(wh.x+Math.cos(ang)*L,wh.y+Math.sin(ang)*L,16*Math.sin(g*Math.PI)+3,'#fff',T*6);}};
- const mainHand=()=>{arm(wh,wSide*6);hand(wh);},offHand=()=>{arm(oh,busy?-wSide*6:oh.x-lx>=0?6:-6);if(gunOut){drawRanged(P.ranged,oh.x,oh.y,gf);if(A.recoil>.55)star(oh.x+gf.x*22,oh.y+gf.y*22,11,'#fff7c2',T*9);}hand(oh);};
- const offBehind=gunOut?gf.y<-.2:busy?wBehind:away||oh.x*f.x<-1;
+ // ---- head, worked out early: raised arms must know where his face is ----
+ const hx=lx*1.3+f.x*1.5+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-18.2+hb+ly*.4+A.tired*1.5;
+ const mainHand=()=>{arm(W,wh,-sd);hand(wh,busy?ang:-.3*sd);},offHand=()=>{arm(O,oh,sd);if(gunOut){drawRanged(P.ranged,oh.x,oh.y,gf);if(A.recoil>.55)star(oh.x+gf.x*22,oh.y+gf.y*22,11,'#fff7c2',T*9);}hand(oh,gunOut?Math.atan2(gf.y,gf.x):busy?ang:.3*sd);};
+ // when each arm gets drawn: 0 = behind his body, 1 = over his body but behind his head, 2 = over everything
+ const over=(s,h)=>!away&&hidesFace(s.x,s.y,(s.x+h.x)/2,(s.y+h.y)/2,h.x,h.y,7,hx,hy+2,8,7)?1:2;
+ const wWhen=busy?wBehind?0:over(W,wh):over(W,wh),oWhen=gunOut?gf.y<-.2?0:over(O,oh):busy?wBehind?0:over(O,oh):away||side?0:over(O,oh);
  if(wBehind)weapon();
- if(busy&&wBehind)mainHand();if(offBehind)offHand();
- // ---- legs: the feet swing along the way he's walking ----
- {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.35:1,legs=[];
- for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.4*mv,up=Math.max(0,Math.cos(ph))*4.2*mv;
-  const stance=A.busy*(1-mv)*(S?1:.7),px=o*(3.2+Math.abs(f.y)*1.1)*spread+o*P.face.x*4*stance,py=-o*f.x*1.3+o*P.face.y*2.2*stance;   // one foot in front when he fights
-  legs.push({hx:lx+px*.8,hy:6+bob*.6,fx:px+ux*st+f.x*1.2,fy:10.8+py+uy*st*.55-up});}
- legs.sort((a,b)=>a.fy-b.fy);
- for(const l of legs){ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(l.hx,l.hy);ctx.lineTo(l.fx,l.fy-1.5);ctx.stroke();ctx.strokeStyle=ELI.jeans;ctx.lineWidth=4;ctx.stroke();
-  ctx.lineCap='butt';ctx.strokeStyle=ELI.laces;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(l.fx,l.fy-3.6);ctx.lineTo(l.fx,l.fy-.6);ctx.stroke();ctx.lineCap='round';   // high-tops
-  ctx.beginPath();ctx.ellipse(l.fx+f.x*1.4,l.fy+.6,4,2.6,0,0,6.283);inked(ELI.shoes,1.8);ctx.fillStyle=ELI.laces;ctx.fillRect(l.fx+f.x*1.4-2,l.fy-.2,4,1.2);}}
+ if(!oWhen)offHand();if(!wWhen)mainHand();
+ // ---- legs: the feet swing along the way he's walking, and the knees bend ----
+ {const vx=mv>.05?A.leanX:0,vy=mv>.05?A.leanY:0,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl,spread=winding||swinging?1.4:1,legs=[];
+ for(const o of[-1,1]){const ph=w+(o>0?Math.PI:0),st=Math.sin(ph)*6.8*mv,up=Math.max(0,Math.cos(ph))*4.6*mv;
+  const stance=A.busy*(1-mv)*(S?1:.7),px=o*(2.4+wide*1.7)*spread+o*P.face.x*4.4*stance,py=-o*f.x*1.2+o*P.face.y*2.2*stance;   // one foot in front when he fights
+  legs.push({h:{x:lx*.8+o*(1.4+wide*1.7),y:3.6+bob*.7},k:up,f:{x:px+ux*st+f.x*.8,y:11+py+uy*st*.55-up}});}
+ legs.sort((a,b)=>a.f.y-b.f.y);
+ for(const l of legs){const an={x:l.f.x-f.x*.4,y:l.f.y-2.6},kn={x:(l.h.x+an.x)/2+f.x*(.5+l.k*.7),y:(l.h.y+an.y)/2-l.k*.25};ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(l.h.x,l.h.y);ctx.quadraticCurveTo(kn.x,kn.y,an.x,an.y);ctx.strokeStyle=OUT;ctx.lineWidth=7.4;ctx.stroke();ctx.strokeStyle=ELI.jeans;ctx.lineWidth=4.7;ctx.stroke();
+  // red high-tops with white soles and toes
+  const X=l.f.x+f.x*1.3,Yf=l.f.y;ctx.beginPath();ctx.ellipse(X,Yf-.2,3.5+Math.abs(f.x)*.9,3,0,0,6.283);inked(ELI.scarf,1.8);
+  ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(X-6,Yf+1.1,12,3);if(!away)oval(X+f.x*3.2,Yf+1.2,2.3,1.7,'#fff');ctx.restore();}}
  // ---- body, a little behind the bounce ----
  const packY=Math.sin(w*2-1)*1.1*mv;
- // his gray teddy bear rides along in the backpack and looks out over the top
- const bear=()=>{const front=!away&&Math.abs(f.x)<.55,x=lx+(front?10.5*sd:away?f.x*-9:-f.x*13),y=bob-(front?6:away?7.5:7)+packY*1.6;
+ // his gray teddy bear rides along in the backpack and looks out over his shoulder
+ const bear=()=>{const front=!away&&!side,x=lx+(front?10.4*sd:away?f.x*-8:-f.x*11.5),y=cy-(front?9:away?11:10.5)+packY*1.6;
   for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*3.7,y-3.4,2.1,0,6.283);inked('#a9adbd',1.7);}
   ctx.beginPath();ctx.ellipse(x,y,4.9,4.5,0,0,6.283);inked('#a9adbd',1.9);oval(x-1.4,y-2.4,1.9,1,'rgba(255,255,255,.4)');
   const m=away?0:f.x*-.6;oval(x+m,y+1.7,2.5,1.9,'#e9dfcc');oval(x+m,y+.9,1,.7,OUT);for(const o of[-1,1])circle(x+m+o*2.1,y-.9,.75,OUT);};
- const pack=()=>{const px=lx-f.x*8.5,py=bob+(away?1:0)+packY;bear();rr(ctx,px-6,py-6,12,13,4);inked('#2b9a6e',2.2);ctx.fillStyle='#237a57';ctx.fillRect(px-4,py+1,8,4);ctx.fillStyle=GOLD;ctx.fillRect(px-1,py-3.4,2,2);
+ const pack=()=>{const px=lx-f.x*7.4,py=cy-2+packY,pw=away?12.5:side?9:15;bear();rr(ctx,px-pw/2,py-6,pw,12.4,4);inked('#2b9a6e',2.2);if(away||side){ctx.fillStyle='#237a57';ctx.fillRect(px-pw/2+2,py+1,pw-4,3.6);ctx.fillStyle=GOLD;ctx.fillRect(px-1,py-3.4,2,2);}
   if(P.ranged!=='none'&&!gunOut){ctx.save();ctx.translate(px-(away?-4:3)*sd,py-2);ctx.scale(.62,.62);drawRanged(P.ranged,0,0,{x:.25*sd,y:.97});ctx.restore();}};   // the blaster hangs on his pack
  if(!away){pack();drawScarf(x,y);}
- ctx.save();ctx.translate(lx,bob);ctx.rotate(sway*.06+A.twist*.13);
- const bw=16-Math.abs(f.x)*2;
- rr(ctx,-bw/2,-5,bw,13.5,5.5);inked(ELI.shirt,2.4);
- ctx.fillStyle=ELI.shirtLight;rr(ctx,-bw/2+1.6,-3.4,2.8,8.2,1.4);ctx.fill();
- ctx.fillStyle=ELI.shirtDark;ctx.fillRect(-bw/2+1,5.8,bw-2,1.6);
+ ctx.save();ctx.translate(lx,cy);ctx.rotate(sway*.05+A.twist*.12);
+ // wide at the shoulders, narrow at the waist. From the side he's slimmer
+ const sh=5+wide*2.4,wa=4.6+wide*1.1,bx=f.x*.5;
+ shape([[-sh+2,-8.4],[-sh-.3,-8.2,-sh,-5],[-wa,-1,-wa,5.2],[0,6.8,wa,5.2],[wa,-1,sh,-5],[sh+.3,-8.2,sh-2,-8.4]]);inked(ELI.shirt,2.3);
+ ctx.save();ctx.clip();ctx.fillStyle=ELI.shirtDark;ctx.fillRect(wa-2,-9,6,16);ctx.fillRect(-9,3.6,18,1.1);ctx.restore();
+ ctx.fillStyle=ELI.shirtLight;rr(ctx,-sh+1.3,-5.4,1.6,6.4,.8);ctx.fill();
  if(!away){ // a bright blue lightning bolt on his chest. It slides around as his shoulders turn
-  const cx=f.x*3+A.twist*1.6+(Math.abs(f.x)<.55?2.6:0);ctx.beginPath();for(const[a,b]of[[2.4,.2],[-3.2,4.4],[-.6,4.4],[-2,8],[3.4,3.2],[.8,3.2]])ctx.lineTo(cx+a,b);ctx.closePath();ctx.fillStyle=ELI.print;ctx.fill();
- }
- if(!away&&Math.abs(f.x)<.75){ctx.strokeStyle='#237a57';ctx.lineWidth=2;for(const o of[-1,1]){ctx.beginPath();ctx.moveTo(o*4.6,-4.4);ctx.lineTo(o*5.6,4.6);ctx.stroke();}}
+  const cx=bx+f.x*2+A.twist*1.4;ctx.beginPath();for(const[a,b]of[[1.7,-4.4],[-2.7,.3],[-.5,.4],[-1.5,4],[2.8,-.9],[.7,-1]])ctx.lineTo(cx+a,b);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=.9;ctx.strokeStyle='#1d5f8f';ctx.stroke();ctx.fillStyle=ELI.print;ctx.fill();}
+ if(!away&&!side){ctx.strokeStyle='#2b9a6e';ctx.lineWidth=1.9;ctx.lineCap='butt';for(const o of[-1,1]){ctx.beginPath();ctx.moveTo(o*4.7+bx,-8);ctx.quadraticCurveTo(o*4.6+bx,-2.5,o*5.6+bx,1);ctx.stroke();}}
  ctx.restore();
  if(away)pack();
+ if(wWhen===1)mainHand();if(oWhen===1)offHand();
  // the scarf around his neck
- ctx.beginPath();ctx.ellipse(lx+f.x*.8,bob-2.2,8.4-Math.abs(f.x)*.8,3.3,sway*.05,0,6.283);inked(ELI.scarf,2.2);
- if(!away){ctx.beginPath();ctx.moveTo(lx+f.x*3-4.6,bob-.6);ctx.lineTo(lx+f.x*3+4.6,bob-.6);ctx.lineTo(lx+f.x*3.6,bob+3.8);ctx.closePath();inked(ELI.scarf,1.6);}
+ ctx.beginPath();ctx.ellipse(lx+f.x*.8,cy-8,7.4-Math.abs(f.x)*.9,2.9,sway*.05,0,6.283);inked(ELI.scarf,2.1);
+ if(!away){ctx.beginPath();ctx.ellipse(lx+f.x*2+sd*3.2,cy-6.5,2.2,1.9,0,0,6.283);inked(ELI.scarf,1.5);}
  else drawScarf(x,y);
- // ---- head ----
- const hx=lx*1.35+f.x*1.6+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-12.5+hb+ly*.4+A.tired*1.5;
- drawEliHead(hx,hy,f,P.hats.on,{busy,swinging,mv,w});
+ ctx.save();ctx.translate(hx,hy);ctx.scale(.9,.9);drawEliHead(0,0,f,P.hats.on,{busy,swinging,mv,w});ctx.restore();
  if(!wBehind)weapon();
- if(!busy||!wBehind)mainHand();if(!offBehind)offHand();
+ if(wWhen===2)mainHand();if(oWhen===2)offHand();
+ if(busy&&!wBehind){if(wWhen===1)hand(wh,ang);if(oWhen===1)hand(oh,ang);}   // his fists always go around the handle
  ctx.restore();
  // out of breath: little sweat drops
- if(A.tired>.3)for(let i=0;i<2;i++){const q=(T*1.6+i/2)%1;ctx.globalAlpha=(1-q)*A.tired;oval(x+(i?11:-11)*(1+q*.4),y-20+q*q*14,1.8,2.8,'#8fdcff');}ctx.globalAlpha=1;
- if(P.healT>0){const jx=x+f.x*5+7,jy=y-13;rr(ctx,jx-4,jy-5,9,12,2);inked('#ff6b8b',2);ctx.fillStyle='#fff';ctx.fillRect(jx-2,jy-1,5,3);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(jx-1,jy-5);ctx.lineTo(jx-4,jy-8);ctx.stroke();
-  for(let i=0;i<3;i++){const p=(T*1.4+i/3)%1;ctx.globalAlpha=1-p;heart(x-10+i*10,y-26-p*16,6,'#7dff9b');}ctx.globalAlpha=1;}
- if(phase!=='title'&&!A.tada)label('Eli',x,y-air-30-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
+ if(A.tired>.3)for(let i=0;i<2;i++){const q=(T*1.6+i/2)%1;ctx.globalAlpha=(1-q)*A.tired;oval(x+(i?11:-11)*(1+q*.4),y-26+q*q*14,1.8,2.8,'#8fdcff');}ctx.globalAlpha=1;
+ if(P.healT>0){const jx=x+f.x*5+7,jy=y-18;rr(ctx,jx-4,jy-5,9,12,2);inked('#ff6b8b',2);ctx.fillStyle='#fff';ctx.fillRect(jx-2,jy-1,5,3);ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(jx-1,jy-5);ctx.lineTo(jx-4,jy-8);ctx.stroke();
+  for(let i=0;i<3;i++){const p=(T*1.4+i/3)%1;ctx.globalAlpha=1-p;heart(x-10+i*10,y-31-p*16,6,'#7dff9b');}ctx.globalAlpha=1;}
+ if(phase!=='title')label('Eli',x,y-air-35-(P.hats.on&&HATBOX[P.hats.on].tall||0),'#fff',12);
 }
-// Eli tucked into a ball. His hair, face, sneakers and backpack go around it the way he's rolling
-// a big Eli on the title screen, drawn with the same code as the small one
+// a big Eli on the title screen. hero.js draws him
 function drawTitleEli(){
- const c=$('titleEli'),game=ctx,{x,y}=P,look=A.look;ctx=c.getContext('2d');
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,330,330);if((P.hats.on&&HATBOX[P.hats.on].tall||0)>8)ctx.setTransform(5.4,0,0,5.4,172,240);else ctx.setTransform(6.4,0,0,6.4,172,222);   // a tall hat needs more room
- P.x=P.y=0;A.look={x:.22,y:.97};
- try{drawEli();}finally{P.x=x;P.y=y;A.look=look;ctx=game;}
+ const c=$('titleEli'),game=ctx,tall=(P.hats.on&&HATBOX[P.hats.on].tall||0)>8,z=tall?2.25:2.62;ctx=c.getContext('2d');
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,330,330);ctx.setTransform(z,0,0,z,161,309);oval(0,1,24,4.5,'rgba(10,0,25,.4)');
+ try{drawHero('stand',{item:h=>drawMelee('bat',h.x,h.y,-1.2,0,1.6)});}finally{ctx=game;}
 }
+// a somersault: chin on his chest, arms around his knees
 function drawEliBall(){
- const p=1-P.rollT/TUNE.rollTime,d=P.rollDir,hop=Math.sin(Math.min(1,p*1.25)*Math.PI)*7,R=11,spin=p*7.6;
- const st=.16*Math.sin(p*Math.PI);ctx.save();ctx.translate(P.x,P.y+1-hop);
- const a=Math.atan2(d.y,d.x);ctx.rotate(a);ctx.scale(1+st,1-st);ctx.rotate(-a);
- // things that stick out past the ball: hair, sneakers, backpack
- for(const[at,out,l,w,col]of[[.05,R+.5,3.6,7,P.hats.on?HATBOX[P.hats.on].col:ELI.hair],[2.6,R+1.5,3.6,3,ELI.shoes],[4.5,R-1,5,7.5,'#2b9a6e']]){const q=at+spin,s=Math.sin(q);if(Math.abs(s)<.45)continue;
-  for(const o of col===ELI.shoes?[-4,4]:[0]){ctx.save();ctx.rotate(a);ctx.beginPath();ctx.ellipse(s*out,o,l,w,0,0,6.283);inked(col,2.2);ctx.restore();}}
- ctx.beginPath();ctx.arc(0,0,R,0,6.283);inked(ELI.shirt,2.6);ctx.save();ctx.beginPath();ctx.arc(0,0,R-1,0,6.283);ctx.clip();
- for(const[at,w,l,col]of[[0,10,9,P.hats.on?HATBOX[P.hats.on].col:ELI.hair],[.95,7,4,ELI.skin],[2.1,8,5,ELI.jeans],[2.75,8,3.4,ELI.shoes],[4.5,8,8,'#2b9a6e']]){
-  const q=at+spin,c=Math.cos(q);if(c<=.05)continue;const s=Math.sin(q)*R*.9;
-  ctx.save();ctx.translate(d.x*s,d.y*s);ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,0,l*c,w,0,0,6.283);inked(col,1.8);ctx.restore();}
- ctx.restore();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,R-3,3.7,4.8);ctx.stroke();ctx.restore();
+ const p=1-P.rollT/TUNE.rollTime,s=P.rollDir.x<0?-1:1,hop=Math.sin(Math.min(1,p*1.25)*Math.PI)*7,st=.1*Math.sin(p*Math.PI);
+ ctx.save();ctx.translate(P.x,P.y-1-hop);ctx.scale(s*(1+st),1-st);ctx.rotate((p*p*.35+p*.65)*6.283);ctx.translate(-1,1);
+ rr(ctx,-13,-6,8,13,4);inked('#2b9a6e',2.2);ctx.fillStyle='#237a57';ctx.fillRect(-11.4,0,3,5);
+ ctx.beginPath();ctx.ellipse(-2,1.6,7.6,8.6,-.35,0,6.283);inked(ELI.shirt,2.3);ctx.strokeStyle=ELI.shirtLight;ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();ctx.arc(-2,1.6,5.6,2.7,3.9);ctx.stroke();
+ ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-1,8);ctx.lineTo(8,3.4);ctx.lineTo(5,10.4);ctx.strokeStyle=OUT;ctx.lineWidth=7.4;ctx.stroke();ctx.strokeStyle=ELI.jeans;ctx.lineWidth=4.7;ctx.stroke();   // knees up
+ ctx.beginPath();ctx.ellipse(6.6,12,4.3,3,.1,0,6.283);inked(ELI.scarf,1.8);ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(0,13.3,14,3);oval(10.2,12.8,2,1.8,'#fff');ctx.restore();
+ ctx.save();ctx.translate(4.4,-6.6);ctx.rotate(.45);ctx.scale(.84,.84);drawEliHead(0,0,{x:.95,y:.25},P.hats.on,{busy:true,swinging:false,mv:0,w:0});ctx.restore();
+ ctx.beginPath();ctx.ellipse(-1.4,-3,4.6,2.4,.7,0,6.283);inked(ELI.scarf,1.6);
+ bendPath({x:-2.6,y:0},{x:1.6,y:5.4},{x:8,y:5});ctx.strokeStyle=OUT;ctx.lineWidth=6.1;ctx.stroke();ctx.strokeStyle=ELI.skin;ctx.lineWidth=3.7;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-2.6,0);ctx.lineTo(.2,3.4);ctx.strokeStyle=OUT;ctx.lineWidth=7.2;ctx.stroke();ctx.strokeStyle=ELI.shirt;ctx.lineWidth=4.9;ctx.stroke();
+ rr(ctx,6,2.2,6,6,2.6);inked(ELI.glove,1.8);rr(ctx,8.6,2.8,2.8,4.8,1.3);ctx.fillStyle=ELI.skin;ctx.fill();
+ ctx.restore();
 }
 function drawCharge(){
  if(P.charge<.12)return;const k=Math.min(1,(P.charge-.12)/(TUNE.chargeTime-.12)),full=P.chargeFull,R=28;

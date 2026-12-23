@@ -128,7 +128,7 @@ function animate(dt){
 
 // the ends of his red scarf: five dots on a string. Each one trails behind the one before it
 function updScarf(dt){
- const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:4);
+ const q=A.scarf,ball=P.rollT>0,ax=P.x+A.push*P.face.x-(ball?P.rollDir.x*8:A.look.x*5.5),ay=P.y-A.air-(ball?2:9);
  if(q.length<5||Math.hypot(q[0].x-ax,q[0].y-ay)>90)A.scarf=Array.from({length:5},(_,i)=>({x:ax,y:ay+i*3.6}));
  A.scarf.forEach((p,i)=>{
   if(!i){p.x=ax;p.y=ay;return;}

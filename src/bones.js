@@ -61,11 +61,11 @@ function drawOneBone(x,y,a,len,col,w){
  for(const[g,q]of[[2.2,OUT],[0,col]]){ctx.strokeStyle=ctx.fillStyle=q;ctx.lineWidth=w+g*2-1;ctx.beginPath();ctx.moveTo(x-c,y-s);ctx.lineTo(x+c,y+s);ctx.stroke();
   ctx.beginPath();for(const o of[-1,1])for(const v of[-1,1]){const bx=x+c*o+nx*v,by=y+s*o+ny*v;ctx.moveTo(bx+k+g,by);ctx.arc(bx,by,k+g,0,6.283);}ctx.fill();}
 }
-function drawBonesSkull(x,y,a,C,lx,ly,eyes,jaw){
+function drawBonesSkull(x,y,a,C,lx,ly,eyes,jaw,e){
  ctx.save();ctx.translate(x,y);ctx.rotate(a);
  rr(ctx,-6,5+jaw,12,6.5,2.5);inked(C('#e2d6bb'),2);
  ctx.beginPath();ctx.ellipse(0,-1,12.5,11,0,0,6.283);inked(C('#f8f1de'),2.5);oval(-5,-7,4.2,2.4,'#fff',-.5);
- const X=lx*3.4,Y=ly*2;for(const o of[-1,1]){oval(X+o*4.8,Y,3.7,4.3,'#2a1640');if(eyes)circle(X+o*4.8+lx*1.2,Y+ly*1.2,1.7,eyes);}
+ const X=lx*3.4,Y=ly*2;for(const o of[-1,1]){oval(X+o*4.8,Y,3.7,4.3,'#2a1640');if(eyes)circle(X+o*4.8+lx*1.2,Y+ly*1.2,1.7,eyes);if(eyes&&e)glowEye(e,X+o*4.8,Y,3.4);}
  ctx.fillStyle='#2a1640';ctx.beginPath();ctx.moveTo(X,Y+3.4);ctx.lineTo(X+1.7,Y+6);ctx.lineTo(X-1.7,Y+6);ctx.fill();
  ctx.strokeStyle='#2a1640';ctx.lineWidth=1.2;for(const o of[-3,0,3]){ctx.beginPath();ctx.moveTo(o,7.5+jaw*.6);ctx.lineTo(o,10.5+jaw);ctx.stroke();}
  ctx.restore();
@@ -96,7 +96,7 @@ function drawBones(e,C,lx,ly){
   // the price tag
   ctx.save();ctx.translate(-side*7,0);ctx.rotate(.35+Math.sin(T*4+e.wob)*.2+Math.sin(wk)*.3*mv);ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,4);ctx.stroke();rr(ctx,-3.5,4,7,9,1.5);inked(C('#ffe36b'),1.4);ctx.fillStyle='#c0392b';ctx.fillRect(-1.8,7,3.6,1.2);ctx.fillRect(-1.8,9.5,3.6,1.2);ctx.restore();ctx.restore();}
  // the skull. Its eyes go out when it falls apart, and come back on when it's about to get up
- const head=()=>{const[x,y,a]=at(5,lx*2,-21+bob-up*2,Math.sin(wk)*.1*mv+lx*.08,5,3,.4);drawBonesSkull(x,y,a,C,lx,ly,q>.3&&!rat?'':wind?'#ff3b4d':'#3df5c8',(wind?3:0)+(rat?Math.abs(Math.sin(T*22))*3*rat:0));};
+ const head=()=>{const[x,y,a]=at(5,lx*2,-21+bob-up*2,Math.sin(wk)*.1*mv+lx*.08,5,3,.4);drawBonesSkull(x,y,a,C,lx,ly,q>.3&&!rat?'':wind?'#ff3b4d':'#3df5c8',(wind?3:0)+(rat?Math.abs(Math.sin(T*22))*3*rat:0),e);};
  // the club arm: up and back, then down on the red
  const club=()=>{const hit=clamp(atk/.3,0,1),hx=side*9,hy=-7+bob,ha=wind||atk>0?(atk>0?A2:-1.571+side*(.55-.2*up)):-1.571+side*.55,ex=hx+(atk>0?Math.cos(A2)*12:side*(5+6*up)),ey=hy+(atk>0?Math.sin(A2)*10:6-up*14);
   bone(6,hx,hy,ex,ey,20,16,.5,b,3.6);const len=atk>0?26+hit*8:22;bone(7,ex,ey,ex+Math.cos(ha)*len,ey+Math.sin(ha)*len,7,17,-.12,b,5.2);};

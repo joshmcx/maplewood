@@ -365,7 +365,7 @@ function drawShambler(e,C,lx,ly){
   const lid=wind?0:down>.2||rest?.5:(T*.31+wob)%1<.03?1:.24;
   for(const[ox,oy,r,pr]of[[-6,0,6,2.6],[6,1,4.6,2]]){const x=ex+ox,y=ey+oy;ctx.beginPath();ctx.arc(x,y,r,0,6.283);inked('#fffbe0',1.8);
    circle(x+lx*r*.42+Math.sin(T*3+wob+ox)*.5,y+ly*r*.36+lid*1.2,wind?pr*.72:pr,'#111');
-   if(lid>0){ctx.save();ctx.beginPath();ctx.arc(x,y,r-.7,0,6.283);ctx.clip();ctx.fillStyle=skin;ctx.fillRect(x-r,y-r,r*2,r*2*lid);ctx.fillStyle=OUT;ctx.fillRect(x-r,y-r+r*2*lid,r*2,1.4);ctx.restore();}}
+   glowEye(e,x,y,r-.6);if(lid>0&&!e.rare){ctx.save();ctx.beginPath();ctx.arc(x,y,r-.7,0,6.283);ctx.clip();ctx.fillStyle=skin;ctx.fillRect(x-r,y-r,r*2,r*2*lid);ctx.fillStyle=OUT;ctx.fillRect(x-r,y-r+r*2*lid,r*2,1.4);ctx.restore();}}
   ctx.strokeStyle=OUT;ctx.lineCap='round';ctx.lineWidth=2.2;
   if(wind){ctx.beginPath();ctx.moveTo(ex-12,ey-8);ctx.lineTo(ex-3,ey-5);ctx.moveTo(ex+11,ey-6);ctx.lineTo(ex+3,ey-4);ctx.stroke();}
   const open=wind?4.8:down>.2?1.6:2.6+Math.sin(T*2+wob)*.8,mw=wind?6.4:5.6,my=ey+9.4;
@@ -404,7 +404,7 @@ function drawCritter(e,C,lx,ly){
  ctx.strokeStyle=OUT;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-r+1);ctx.quadraticCurveTo(1,-r-7,6+Math.sin(T*6+wob)*1.5,-r-6);ctx.stroke();ctx.strokeStyle=C('#4fbf3a');ctx.lineWidth=1.8;ctx.stroke();
  // angry little face
  const ex=lx*3,ey=ly*2.4-.5;
- for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*3.6,ey,2.9,0,6.283);inked('#ff3b3b',1.4);circle(ex+o*3.6+lx,ey+ly,1.2,'#fff3a0');}
+ for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*3.6,ey,2.9,0,6.283);inked('#ff3b3b',1.4);circle(ex+o*3.6+lx,ey+ly,1.2,'#fff3a0');glowEye(e,ex+o*3.6,ey,3);}
  ctx.strokeStyle=OUT;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(ex-7.4,ey-4.6);ctx.lineTo(ex-1.4,ey-2.4);ctx.moveTo(ex+7.4,ey-4.6);ctx.lineTo(ex+1.4,ey-2.4);ctx.stroke();
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ex-3.4,ey+4);ctx.lineTo(ex-2,ey+7);ctx.lineTo(ex-.6,ey+4);ctx.moveTo(ex+.6,ey+4);ctx.lineTo(ex+2,ey+7);ctx.lineTo(ex+3.4,ey+4);ctx.fill();
  ctx.restore();

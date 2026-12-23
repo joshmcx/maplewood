@@ -16,7 +16,7 @@ const STANCE={
  kneel:2.6, glordKneel:3.2,                 // seconds on its knee
  crit:2.5,                                  // how much harder a critical hit is
 };
-const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ?STANCE.named:1);
+const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ||e.rare?STANCE.named:1);
 const kneeling=e=>e.state==='kneel';
 // Eli rolled through an attack: his next hit rattles whoever he hits
 function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}

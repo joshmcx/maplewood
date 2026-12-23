@@ -1104,8 +1104,9 @@ function hit(e,dmg,kb,crack,fromBullet){
 function beat(e,dx,dy,kb){
  if(fallsApart(e))return;   // Rattlebones needs one more hit: bones.js
  e.dead=true;knockOut(e,dx,dy,kb);
- juicePay(e);
- if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
+ juicePay(e);if(e.rare)rareBeaten(e);
+ const times=streakBeat(e);   // the goo streak: streak.js
+ if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()*times),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
  if(e.champ){if(e.brain&&e.brain.beaten)e.brain.beaten(e);else winBadge(e.champ);gooBurst(e.x,e.y);}
 }
@@ -1117,7 +1118,7 @@ function hurtEli(dmg,from){
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ P.hp-=dmg;streakHit();P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
@@ -1154,7 +1155,7 @@ function makeMonster(type,x,y,minion){
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
   wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
 }
-function spawnMonsters(){settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));}
+function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();}
 function updMonsters(dt){
  const nt=night(),real=dt;countAttackers();
  for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
@@ -1179,6 +1180,7 @@ function updMonsters(dt){
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
   else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
+  else if(updRare(e,{d,ux,uy},dt)){}   // glowing eyes: rare.js
   else if(e.brain&&bossLeap(e,{d,ux,uy},dt)){}   // Eli found a spot where nothing reaches him: stan.js
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
@@ -1202,7 +1204,7 @@ function updMonsters(dt){
     if(e.type==='crit'){e.state='lunge';e.t=.32;e.hitP=false;}
     else if(e.type==='spit'){ // lob a ball of goo where Eli is heading
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
-     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
+     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
     }
@@ -1507,7 +1509,7 @@ function drawScarf(ox,oy){ // two ends, one a bit shorter
 function drawMoving(e){
  if(e.sq===undefined){drawEnemy(e);return;}
  const fy=e.y+e.r*.8,jx=stop>0&&e.hitT>.1?(Math.random()-.5)*5:0,s=clamp(e.sq,-.3,.35);
- const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:1;   // the tough ones with names are drawn bigger
+ const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:e.rare&&e.type!=='jelly'?RARE.size:1;   // the tough ones with names are drawn bigger
  ctx.save();ctx.translate(e.x+jx,fy-(e.lift||0));ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
 }
 function drawFall(f){
@@ -2012,7 +2014,7 @@ const BRAINS={
    for(const o of enemies)if(o!==e&&!o.dead&&!e.bowled.has(o)&&Math.abs(o.x-e.x)<60&&Math.hypot(o.x-e.x,o.y-e.y)<e.r+o.r+4){e.bowled.add(o);bowlOver(o,e);}
    collide(e);
    if(e.hitWall){e.state='rec';e.t=.4;e.cd=1.6;e.stun=1.9;e.sqv+=16;shake=Math.max(shake,8);dust(e.x,e.y,10,120);float(e.x,e.y-e.r-26,'BONK!','#ffcf3b');}
-   else if(e.t<=0){if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.6;}else{e.again=false;e.state='rec';e.t=1.1;e.cd=1.6;}}   // Old Rusty turns around for a second go
+   else if(e.t<=0){if((e.champ||e.rare)&&!e.again){e.again=true;e.state='wind';e.t=.6;}else{e.again=false;e.state='rec';e.t=1.1;e.cd=1.6;}}   // Old Rusty turns around for a second go
   }
  },
  jelly(e,m){hopper(e,m,190,.5,e.champ?84:56);},
@@ -2111,7 +2113,7 @@ function drawMow(e,C,lx,ly){
  if(s<=0)handle();
  if(s>-.75)for(const o of[-1,1]){const[x,y]=at(9,o*7.5,17);ctx.beginPath();ctx.arc(x,y,5.6,0,6.283);inked('#fffbe0',1.8);
   if(e.stun>0){ctx.strokeStyle='#111';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-2.5,y-2.5);ctx.lineTo(x+2.5,y+2.5);ctx.moveTo(x+2.5,y-2.5);ctx.lineTo(x-2.5,y+2.5);ctx.stroke();}
-  else{circle(x+c*2.2,y+s*2,2.4,wind||go?'#ff2b2b':'#111');ctx.strokeStyle=OUT;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-5,y-(o*(c>=0?1:1)>0?4:7));ctx.lineTo(x+5,y-(o>0?7:4));ctx.stroke();}}
+  else{circle(x+c*2.2,y+s*2,2.4,wind||go?'#ff2b2b':'#111');glowEye(e,x,y,5.2);ctx.strokeStyle=OUT;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-5,y-(o*(c>=0?1:1)>0?4:7));ctx.lineTo(x+5,y-(o>0?7:4));ctx.stroke();}}
  if(e.brain)drawRustyHat(...at(-5,0,30),C,c*.12);
  if(wind)bang(e.x,e.y-(e.brain?62:46));
 }
@@ -2130,7 +2132,7 @@ function drawJelly(e,C,lx,ly){
  dome();ctx.lineWidth=big?2.6:2;ctx.strokeStyle=OUT;ctx.stroke();
  oval(-r*.45,-r*1.15,r*.26,r*.13,'rgba(255,255,255,.75)',-.6);circle(-r*.72,-r*.72,r*.07,'rgba(255,255,255,.7)');
  const ex=lx*r*.24,ey=-r*(big?1.02:.85)+ly*r*.12,es=e.brain?r*.17:big?4.6:2.9;
- for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*es*1.45,ey,es,0,6.283);inked('#fffbe0',1.6);circle(ex+o*es*1.45+lx*es*.4,ey+ly*es*.35,es*.5,'#111');}
+ for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*es*1.45,ey,es,0,6.283);inked('#fffbe0',1.6);circle(ex+o*es*1.45+lx*es*.4,ey+ly*es*.35,es*.5,'#111');glowEye(e,ex+o*es*1.45,ey,es);}
  if(e.brain&&!e.flat)mamaFace(e,C,r,ex,ey,es);else{ctx.beginPath();ctx.ellipse(ex,ey+es*1.75,es*(wind?.9:.75),es*(wind||hop?.8:.35),0,0,6.283);ctx.fillStyle='#17414f';ctx.fill();}
  ctx.restore();
  if(wind&&big)bang(e.x,e.y-r*2-12);
@@ -2375,11 +2377,11 @@ function drawOneBone(x,y,a,len,col,w){
  for(const[g,q]of[[2.2,OUT],[0,col]]){ctx.strokeStyle=ctx.fillStyle=q;ctx.lineWidth=w+g*2-1;ctx.beginPath();ctx.moveTo(x-c,y-s);ctx.lineTo(x+c,y+s);ctx.stroke();
   ctx.beginPath();for(const o of[-1,1])for(const v of[-1,1]){const bx=x+c*o+nx*v,by=y+s*o+ny*v;ctx.moveTo(bx+k+g,by);ctx.arc(bx,by,k+g,0,6.283);}ctx.fill();}
 }
-function drawBonesSkull(x,y,a,C,lx,ly,eyes,jaw){
+function drawBonesSkull(x,y,a,C,lx,ly,eyes,jaw,e){
  ctx.save();ctx.translate(x,y);ctx.rotate(a);
  rr(ctx,-6,5+jaw,12,6.5,2.5);inked(C('#e2d6bb'),2);
  ctx.beginPath();ctx.ellipse(0,-1,12.5,11,0,0,6.283);inked(C('#f8f1de'),2.5);oval(-5,-7,4.2,2.4,'#fff',-.5);
- const X=lx*3.4,Y=ly*2;for(const o of[-1,1]){oval(X+o*4.8,Y,3.7,4.3,'#2a1640');if(eyes)circle(X+o*4.8+lx*1.2,Y+ly*1.2,1.7,eyes);}
+ const X=lx*3.4,Y=ly*2;for(const o of[-1,1]){oval(X+o*4.8,Y,3.7,4.3,'#2a1640');if(eyes)circle(X+o*4.8+lx*1.2,Y+ly*1.2,1.7,eyes);if(eyes&&e)glowEye(e,X+o*4.8,Y,3.4);}
  ctx.fillStyle='#2a1640';ctx.beginPath();ctx.moveTo(X,Y+3.4);ctx.lineTo(X+1.7,Y+6);ctx.lineTo(X-1.7,Y+6);ctx.fill();
  ctx.strokeStyle='#2a1640';ctx.lineWidth=1.2;for(const o of[-3,0,3]){ctx.beginPath();ctx.moveTo(o,7.5+jaw*.6);ctx.lineTo(o,10.5+jaw);ctx.stroke();}
  ctx.restore();
@@ -2410,13 +2412,150 @@ function drawBones(e,C,lx,ly){
   // the price tag
   ctx.save();ctx.translate(-side*7,0);ctx.rotate(.35+Math.sin(T*4+e.wob)*.2+Math.sin(wk)*.3*mv);ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,4);ctx.stroke();rr(ctx,-3.5,4,7,9,1.5);inked(C('#ffe36b'),1.4);ctx.fillStyle='#c0392b';ctx.fillRect(-1.8,7,3.6,1.2);ctx.fillRect(-1.8,9.5,3.6,1.2);ctx.restore();ctx.restore();}
  // the skull. Its eyes go out when it falls apart, and come back on when it's about to get up
- const head=()=>{const[x,y,a]=at(5,lx*2,-21+bob-up*2,Math.sin(wk)*.1*mv+lx*.08,5,3,.4);drawBonesSkull(x,y,a,C,lx,ly,q>.3&&!rat?'':wind?'#ff3b4d':'#3df5c8',(wind?3:0)+(rat?Math.abs(Math.sin(T*22))*3*rat:0));};
+ const head=()=>{const[x,y,a]=at(5,lx*2,-21+bob-up*2,Math.sin(wk)*.1*mv+lx*.08,5,3,.4);drawBonesSkull(x,y,a,C,lx,ly,q>.3&&!rat?'':wind?'#ff3b4d':'#3df5c8',(wind?3:0)+(rat?Math.abs(Math.sin(T*22))*3*rat:0),e);};
  // the club arm: up and back, then down on the red
  const club=()=>{const hit=clamp(atk/.3,0,1),hx=side*9,hy=-7+bob,ha=wind||atk>0?(atk>0?A2:-1.571+side*(.55-.2*up)):-1.571+side*.55,ex=hx+(atk>0?Math.cos(A2)*12:side*(5+6*up)),ey=hy+(atk>0?Math.sin(A2)*10:6-up*14);
   bone(6,hx,hy,ex,ey,20,16,.5,b,3.6);const len=atk>0?26+hit*8:22;bone(7,ex,ey,ex+Math.cos(ha)*len,ey+Math.sin(ha)*len,7,17,-.12,b,5.2);};
  if(ly<-.3){club();head();}else{head();club();}
  ctx.restore();
  if(wind)bang(e.x,e.y-50);
+}
+
+/* ================================================================
+   GLOOM-EYED MONSTERS: rare, strong versions of the normal ones.
+   Any monster can be one. You can tell by its glowing eyes, even far away in the dark.
+   It's bigger, a few levels stronger, and it has a trick the normal ones don't know:
+     GLOOM DASH   Its eyes flare, a red lane shows on the ground, and then it shoots down that lane.
+     Spitters     throw three balls of goo at once.
+     Mowbeasts    turn around and charge a second time.
+   It pays a LOT of goo. Fight it, or sneak past?
+   Which monsters have glowing eyes changes once every game day. Resting or loading the game
+   doesn't change it, and one that Eli beat stays an ordinary monster until the next day.
+   ================================================================ */
+const RARE={
+ chance:.045,            // about 1 in 22 monsters
+ fromLevel:2,            // none on the very first streets
+ hp:{sham:7,crit:16,spit:10,armor:3.5,mow:3.7,jelly:6.5,bones:6},   // which kinds can be one, and how many times the health of a normal one of that level
+ levels:3,               // this many levels above the others here
+ power:1.25, speed:1.12, size:1.28, goo:7,   // times what a normal one of that level has
+ day:540,                // seconds of playing until other monsters get the eyes
+ dash:{from:300,near:105,wind:.7,lock:.16,far:250,time:.34,rest:.95,every:[3.4,5.2],power:1.15},   // from, near = how far away Eli is when it dashes. lock = it stops turning this long before it goes
+ eye:'#ffe14a',
+};
+const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx)+','+Math.round(e.hy);
+const rareName=e=>'Gloom-Eyed '+ETYPES[e.type].name;
+// always the same number from 0 to 1 for the same spot on the same day
+function rareLuck(e){
+ if(!SAVE.flags.rareSeed)SAVE.flags.rareSeed=1+Math.floor(Math.random()*1e6);
+ let h=2166136261;for(const c of SAVE.flags.rareSeed+'/'+rareDay()+'/'+rareAt(e)){h=Math.imul(h^c.charCodeAt(0),16777619);}
+ h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return(h>>>0)/4294967296;
+}
+function pickRares(){
+ const done=SAVE.flags.rareDone,gone=done&&done.day===rareDay()?done.at:[],groups=new Set();
+ for(const e of enemies){
+  if(e.champ||e.minion||!RARE.hp[e.type]||e.level<RARE.fromLevel||rareLuck(e)>=RARE.chance||gone.includes(rareAt(e)))continue;
+  if(e.group!==undefined){if(groups.has(e.group))continue;groups.add(e.group);}   // one in a group is plenty
+  makeRare(e);
+ }
+}
+function makeRare(e){
+ const S=ETYPES[e.type];e.rare=true;e.level+=RARE.levels;const up=e.level-1;
+ e.hp=e.maxHp=Math.round(S.hp*(1+TUNE.monsterHealthPerLevel*up)*RARE.hp[e.type]);e.dmg=S.dmg*(1+TUNE.monsterPowerPerLevel*up)*RARE.power;
+ e.goo=S.goo*(1+TUNE.monsterGooPerLevel*up)*RARE.goo;e.r=Math.round(S.r*RARE.size);e.stats={...S,spd:S.spd*RARE.speed};e.dashT=.5;
+ return e;
+}
+function rareBeaten(e){
+ const day=rareDay(),f=SAVE.flags;if(!f.rareDone||f.rareDone.day!==day)f.rareDone={day,at:[]};
+ f.rareDone.at.push(rareAt(e));gooBurst(e.x,e.y);felled(1,rareName(e));saveGame();
+}
+
+/* ---------- the gloom dash ----------
+   returns true while it's busy with it */
+ATTACKING.rwind=ATTACKING.rdash=1;
+const dashes=e=>e.rare&&e.type!=='mow'&&e.type!=='spit';
+function updRare(e,m,dt){
+ if(!e.rare)return false;
+ const D=RARE.dash;e.dashT-=dt;
+ if(!e.spotted&&m.d<330&&e.state!=='idle'){e.spotted=true;if(!seenTypes.rare){seenTypes.rare=1;float(P.x,P.y-62,'Why are its eyes GLOWING?!','#fff',1.6);}}
+ if(!dashes(e))return false;
+ if(e.state==='chase'){
+  if(e.dashT>0||m.d>D.from||m.d<D.near||!clearLine(e.x,e.y,P.x,P.y)||!mayAttack(e))return false;
+  e.state='rwind';e.t=e.t0=windUp(e,D.wind);e.dir={x:m.ux,y:m.uy};e.sqv=(e.sqv||0)+9;e.hitP=false;return true;
+ }
+ if(e.state==='rwind'){
+  if(e.t>D.lock)faceEli(e,m,4*dt);
+  if(e.t<=0){e.state='rdash';e.t=D.time;e.sqv=(e.sqv||0)-10;dust(e.x,e.y+10,8,90);}
+  return true;
+ }
+ if(e.state==='rdash'){
+  const v=D.far/D.time;e.x+=e.dir.x*v*dt;e.y+=e.dir.y*v*dt;
+  parts.push({x:e.x,y:e.y-6,vx:0,vy:0,t:.22,col:RARE.eye,r:3,spark:true});
+  if(!e.hitP&&Math.hypot(P.x-e.x,P.y-e.y)<e.r+P.r*.6){e.hitP=true;hurtEli(e.dmg*D.power,e);}
+  if(e.t<=0||blocked(e.x+e.dir.x*e.r,e.y+e.dir.y*e.r)){e.state='rec';e.t=D.rest;e.cd=Math.max(e.cd,D.rest+.3);e.dashT=D.every[0]+Math.random()*(D.every[1]-D.every[0]);dust(e.x,e.y+10,6,80);}
+  return true;
+ }
+ return false;
+}
+// a spitter with the eyes: two more balls, one on each side of the first
+function rareLobs(e,x,y){
+ if(!e.rare)return;const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1;
+ for(const s of[-1,1])lobs.push({x0:e.x,y0:e.y-14,x:x-dy/d*84*s,y:y+dx/d*84*s,t:0,dur:1+.12*s,dmg:e.dmg});
+}
+
+/* ---------- how it looks ---------- */
+// the lane on the ground. As wide as the monster, and exactly as long as the dash
+function drawRareFloor(e){
+ if(e.state!=='rwind')return;
+ const p=clamp(1-e.t/e.t0,0,1),w=e.r+4,L=RARE.dash.far+e.r;ctx.save();ctx.translate(e.x,e.y+4);ctx.rotate(Math.atan2(e.dir.y,e.dir.x));
+ rr(ctx,0,-w,L,w*2,w);ctx.fillStyle=`rgba(255,60,80,${.1+p*.12})`;ctx.fill();ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*90;ctx.stroke();ctx.setLineDash([]);
+ rr(ctx,0,-w,Math.max(w*2,L*p),w*2,w);ctx.fillStyle='rgba(255,60,80,.24)';ctx.fill();ctx.restore();
+}
+// the drawing code in 9-art.js, monsters.js and bones.js calls this for every eye it draws
+let glows=[];
+function glowEye(e,x,y,r){
+ if(!e.rare||e.gone||e.dead)return;
+ const hot=e.state==='rwind'||e.state==='wind',k=(hot?1.5:1)*(1+Math.sin(T*5+e.wob)*.08);
+ glowAt(x,y,r*5*k,RARE.eye,hot?1:.8,true);circle(x,y,r*.92,RARE.eye);circle(x,y,r*.5,'#fffbe0');
+ const m=ctx.getTransform();glows.push({x:(m.a*x+m.c*y+m.e)/DPR,y:(m.b*x+m.d*y+m.f)/DPR,r:r*Math.hypot(m.a,m.b)/DPR*k});
+}
+// once more on top of the dark, so the eyes are the first thing Eli sees at night
+function drawRareGlow(){
+ const d=darkness();
+ if(d>.02)for(const g of glows){ctx.globalAlpha=Math.min(1,d*1.3);glowAt(g.x,g.y,g.r*5,RARE.eye,.75,true);circle(g.x,g.y,g.r*.9,RARE.eye);circle(g.x,g.y,g.r*.45,'#fff');}
+ ctx.globalAlpha=1;glows=[];
+}
+
+/* ================================================================
+   THE GOO STREAK: beat monsters without getting hit and they pay more.
+   One hit and it's back to normal. So is resting at a campfire, because that brings the monsters back.
+   So Eli has to choose: go back and spend his goo, or push on while everything pays more?
+   A roll or a lucky "Miss!" keeps it going, and so does lighting a new fire without resting.
+   Bosses, the Hall Monitor and glowing-eyed monsters count for the streak, but always pay the same: that's a lot already.
+   Little Wobblers don't count, and neither do Glord's helpers.
+   ================================================================ */
+const STREAK={
+ steps:[[3,1.5],[8,2],[15,2.5],[25,3]],   // after this many monsters, goo is worth this many times as much
+ rare:3,                                   // a monster with glowing eyes counts as this many
+};
+let streak=0,streakPop=0;   // not saved: loading the game starts at a campfire, and that's a rest
+const streakAt=n=>{let k=1;for(const[need,times]of STREAK.steps)if(n>=need)k=times;return k;},gooTimes=()=>streakAt(streak);
+// beat() asks this for every monster: how many times its goo is it worth? The monster itself counts already
+function streakBeat(e){
+ if(e.minion||e.baby)return 1;
+ if(e.type!=='mini'||e.champ){
+  const was=gooTimes();streak+=e.rare?STREAK.rare:1;
+  if(gooTimes()>was){streakPop=T+.5;float(P.x,P.y-56,'x'+gooTimes()+' goo!',GOLD,1.4);}
+ }
+ return e.champ||e.rare?1:gooTimes();
+}
+function streakHit(){if(gooTimes()>1)float(P.x,P.y-52,'Streak over','#c9cdd6',1.2);streak=0;}   // Eli got hit
+// the number next to his goo, with a thin line that fills up toward the next step
+const streakText=()=>gooTimes()>1?'x'+gooTimes():'';
+function drawStreak(x,y,gooW){
+ const next=STREAK.steps.find(s=>s[0]>streak),from=[...STREAK.steps].reverse().find(s=>s[0]<=streak)||[0];
+ if(streak){const k=next?(streak-from[0])/(next[0]-from[0]):1;if(k>0){rr(ctx,x-gooW-1,y+4,gooW*k,2.5,1.2);ctx.fillStyle=GOLD;ctx.fill();}}
+ const txt=streakText();if(!txt)return;
+ const s=1+.5*clamp((streakPop-T)/.5,0,1);ctx.save();ctx.translate(x+7,y);ctx.scale(s,s);ctx.textAlign='left';ctx.fillStyle=GOLD;ctx.fillText(txt,0,0);ctx.restore();
 }
 
 /* ================================================================
@@ -2602,7 +2741,7 @@ function slipAway(from){
 const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
-const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
+const BUSY={wind:1,rwind:1,rdash:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
  if(e.brain){e.bal+=12;return false;}   // you can't just stop a boss, but it rattles him
@@ -2614,7 +2753,7 @@ function trickShot(e){
  if(e===B){
   if(!(B.state==='slamW'||B.state==='chargeW')||B.bigT>T)return;
   B.bigT=T+K.glordRest;B.state='rec';B.t=.4;
- }else if(e.state!=='wind')return;
+ }else if(e.state!=='wind'&&e.state!=='rwind')return;
  else if(e.brain){if(e.trickT>T)return;e.trickT=T+.6;e.bal+=K.bar;e.balT=T;float(e.x,e.y-e.r-96,'Trick shot!',K.col);return;}
  else{e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);}
  e.stun=K.dizzy;shake=Math.max(shake,5);float(e.x,e.y-e.r-34,'TRICK SHOT!',K.col,1.2);
@@ -2702,7 +2841,7 @@ const STANCE={
  kneel:2.6, glordKneel:3.2,                 // seconds on its knee
  crit:2.5,                                  // how much harder a critical hit is
 };
-const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ?STANCE.named:1);
+const stanceMax=e=>e===B?STANCE.glord:(STANCE.max[e.type]||0)*(e.champ||e.rare?STANCE.named:1);
 const kneeling=e=>e.state==='kneel';
 // Eli rolled through an attack: his next hit rattles whoever he hits
 function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
@@ -9336,7 +9475,7 @@ function draw(){
  drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
- for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
+ for(const e of enemies)if(!e.dead&&on(e.x,e.y)){drawSweepFloor(e);drawRareFloor(e);}
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>{drawMoving(e);drawCold(e);}]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>{drawGlord(B);drawCold(B);}]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
@@ -9348,7 +9487,7 @@ function draw(){
  if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<100)drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
  drawBeam();
- ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();
+ ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();drawRareGlow();
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
  if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
@@ -9410,8 +9549,8 @@ function drawEnemy(e){
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  drawHuh(e,e.y-e.r-top-22);
  // its level, once it's awake
- if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
- if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
+ if(!e.brain&&!e.baby&&(e.state!=='idle'||e.rare&&d<430)&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
+ if(night()&&e.state!=='idle'&&!e.rare){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
 function drawHelmet(e,C){
@@ -9433,7 +9572,7 @@ function drawSpitter(e,C,lx,ly){
  for(const[sx,sy]of[[-7,2],[6,-12],[8,3]])circle(sx,sy,2,'rgba(80,0,80,.3)');
  const mx=lx*5,my=-3+ly*4;ctx.beginPath();ctx.arc(mx,my,wind?6:4,0,6.283);inked('#3a1430',1.6);
  if(wind)circle(mx,my,3,'#e07ad0');
- for(const o of[-1,1]){circle(mx+o*6-lx*2,my-7,2.6,'#fffbe0');circle(mx+o*6,my-7+ly,1.3,'#111');}
+ for(const o of[-1,1]){circle(mx+o*6-lx*2,my-7,2.6,'#fffbe0');circle(mx+o*6,my-7+ly,1.3,'#111');glowEye(e,mx+o*6-lx*2,my-7,3);}
  ctx.restore();
  if(wind)bang(e.x,e.y-34);
 }
@@ -9535,7 +9674,7 @@ function drawHUD(){
  const long=clamp(room-48,120,340),base=small?.62:.5,len=l=>long*(base+(1-base)*l/TUNE.maxUpgrade);
  if(barLen.long!==long)Object.assign(barLen,{long,hp:len(P.lvl.hp),st:len(P.lvl.st)});
  if(phase==='play')for(const k of['hp','st'])barLen[k]+=clamp(len(P.lvl[k])-barLen[k],-2,.6);   // back from the campfire, he sees it grow
- const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10;   // under = the row with goo and level
+ const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10+(streakText()?ctx.measureText(streakText()).width+7:0);   // under = the row with goo and level
  const pw=Math.max(bw+48,sw+48,under),jx=small?0:pw+8,jy=small?98:3;
  hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};juiceBox={x:SA.l+10+jx*sc,y:SA.t+10+jy*sc,w:stripW(mj)*sc,h:32*sc};
  rr(ctx,0,0,pw,92,16);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
@@ -9549,7 +9688,7 @@ function drawHUD(){
  for(let i=0;i<mj;i++){ctx.save();ctx.translate(jx+7+i*JW,jy+3);ctx.scale(JS,JS);juiceIcon(0,0,i<P.juice);ctx.restore();}
  ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=14;
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
- circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
+ circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;{const g=P.goo+(P.ranged==='none'?' goo':''),gw=ctx.measureText(g).width;ctx.fillText(g,x+22,81);drawStreak(x+22+gw,81,gw);}
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);
  const bx=small?stripW(mj)+8:0;P.badges.on.forEach((k,i)=>drawBadge(ctx,k,bx+(small?13:20)+i*32,small?114:112,13));   // on a phone they come after the juice boxes
  drawUpgradeSign(bx+(small?0:6)+P.badges.on.length*32,small?114:112);
@@ -9974,7 +10113,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='6e94a62280',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='ded0d9d912',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -10372,7 +10511,7 @@ function drawShambler(e,C,lx,ly){
   const lid=wind?0:down>.2||rest?.5:(T*.31+wob)%1<.03?1:.24;
   for(const[ox,oy,r,pr]of[[-6,0,6,2.6],[6,1,4.6,2]]){const x=ex+ox,y=ey+oy;ctx.beginPath();ctx.arc(x,y,r,0,6.283);inked('#fffbe0',1.8);
    circle(x+lx*r*.42+Math.sin(T*3+wob+ox)*.5,y+ly*r*.36+lid*1.2,wind?pr*.72:pr,'#111');
-   if(lid>0){ctx.save();ctx.beginPath();ctx.arc(x,y,r-.7,0,6.283);ctx.clip();ctx.fillStyle=skin;ctx.fillRect(x-r,y-r,r*2,r*2*lid);ctx.fillStyle=OUT;ctx.fillRect(x-r,y-r+r*2*lid,r*2,1.4);ctx.restore();}}
+   glowEye(e,x,y,r-.6);if(lid>0&&!e.rare){ctx.save();ctx.beginPath();ctx.arc(x,y,r-.7,0,6.283);ctx.clip();ctx.fillStyle=skin;ctx.fillRect(x-r,y-r,r*2,r*2*lid);ctx.fillStyle=OUT;ctx.fillRect(x-r,y-r+r*2*lid,r*2,1.4);ctx.restore();}}
   ctx.strokeStyle=OUT;ctx.lineCap='round';ctx.lineWidth=2.2;
   if(wind){ctx.beginPath();ctx.moveTo(ex-12,ey-8);ctx.lineTo(ex-3,ey-5);ctx.moveTo(ex+11,ey-6);ctx.lineTo(ex+3,ey-4);ctx.stroke();}
   const open=wind?4.8:down>.2?1.6:2.6+Math.sin(T*2+wob)*.8,mw=wind?6.4:5.6,my=ey+9.4;
@@ -10411,7 +10550,7 @@ function drawCritter(e,C,lx,ly){
  ctx.strokeStyle=OUT;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-r+1);ctx.quadraticCurveTo(1,-r-7,6+Math.sin(T*6+wob)*1.5,-r-6);ctx.stroke();ctx.strokeStyle=C('#4fbf3a');ctx.lineWidth=1.8;ctx.stroke();
  // angry little face
  const ex=lx*3,ey=ly*2.4-.5;
- for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*3.6,ey,2.9,0,6.283);inked('#ff3b3b',1.4);circle(ex+o*3.6+lx,ey+ly,1.2,'#fff3a0');}
+ for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*3.6,ey,2.9,0,6.283);inked('#ff3b3b',1.4);circle(ex+o*3.6+lx,ey+ly,1.2,'#fff3a0');glowEye(e,ex+o*3.6,ey,3);}
  ctx.strokeStyle=OUT;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(ex-7.4,ey-4.6);ctx.lineTo(ex-1.4,ey-2.4);ctx.moveTo(ex+7.4,ey-4.6);ctx.lineTo(ex+1.4,ey-2.4);ctx.stroke();
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ex-3.4,ey+4);ctx.lineTo(ex-2,ey+7);ctx.lineTo(ex-.6,ey+4);ctx.moveTo(ex+.6,ey+4);ctx.lineTo(ex+2,ey+7);ctx.lineTo(ex+3.4,ey+4);ctx.fill();
  ctx.restore();

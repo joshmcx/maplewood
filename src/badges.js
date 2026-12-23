@@ -80,7 +80,7 @@ function slipAway(from){
 const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
 const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
-const BUSY={wind:1,sweep:1,lunge:1,charge:1,hop:1};
+const BUSY={wind:1,rwind:1,rdash:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
  if(!wears('big')||!P.swing||!P.swing.heavy||!BUSY[e.state])return false;
  if(e.brain){e.bal+=12;return false;}   // you can't just stop a boss, but it rattles him
@@ -92,7 +92,7 @@ function trickShot(e){
  if(e===B){
   if(!(B.state==='slamW'||B.state==='chargeW')||B.bigT>T)return;
   B.bigT=T+K.glordRest;B.state='rec';B.t=.4;
- }else if(e.state!=='wind')return;
+ }else if(e.state!=='wind'&&e.state!=='rwind')return;
  else if(e.brain){if(e.trickT>T)return;e.trickT=T+.6;e.bal+=K.bar;e.balT=T;float(e.x,e.y-e.r-96,'Trick shot!',K.col);return;}
  else{e.state='rec';e.t=.3;e.cd=Math.max(e.cd,1.5);}
  e.stun=K.dizzy;shake=Math.max(shake,5);float(e.x,e.y-e.r-34,'TRICK SHOT!',K.col,1.2);

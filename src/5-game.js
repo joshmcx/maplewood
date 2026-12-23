@@ -222,8 +222,9 @@ function hit(e,dmg,kb,crack,fromBullet){
 function beat(e,dx,dy,kb){
  if(fallsApart(e))return;   // Rattlebones needs one more hit: bones.js
  e.dead=true;knockOut(e,dx,dy,kb);
- juicePay(e);
- if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
+ juicePay(e);if(e.rare)rareBeaten(e);
+ const times=streakBeat(e);   // the goo streak: streak.js
+ if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()*times),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
  if(e.champ){if(e.brain&&e.brain.beaten)e.brain.beaten(e);else winBadge(e.champ);gooBurst(e.x,e.y);}
 }
@@ -235,7 +236,7 @@ function hurtEli(dmg,from){
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ P.hp-=dmg;streakHit();P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
@@ -272,7 +273,7 @@ function makeMonster(type,x,y,minion){
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
   wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
 }
-function spawnMonsters(){settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));}
+function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();}
 function updMonsters(dt){
  const nt=night(),real=dt;countAttackers();
  for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
@@ -297,6 +298,7 @@ function updMonsters(dt){
    else{e.x+=Math.sin(T*.7+e.wob)*8*dt;e.y+=Math.cos(T*.5+e.wob)*6*dt;}   // shuffling around at rest
   }
   else if(kneeling(e)&&!e.brain){}   // waiting for the critical hit: stance.js
+  else if(updRare(e,{d,ux,uy},dt)){}   // glowing eyes: rare.js
   else if(e.brain&&bossLeap(e,{d,ux,uy},dt)){}   // Eli found a spot where nothing reaches him: stan.js
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
@@ -320,7 +322,7 @@ function updMonsters(dt){
     if(e.type==='crit'){e.state='lunge';e.t=.32;e.hitP=false;}
     else if(e.type==='spit'){ // lob a ball of goo where Eli is heading
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
-     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
+     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
     }

@@ -154,7 +154,7 @@ function drawScarf(ox,oy){ // two ends, one a bit shorter
 function drawMoving(e){
  if(e.sq===undefined){drawEnemy(e);return;}
  const fy=e.y+e.r*.8,jx=stop>0&&e.hitT>.1?(Math.random()-.5)*5:0,s=clamp(e.sq,-.3,.35);
- const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:1;   // the tough ones with names are drawn bigger
+ const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:e.rare&&e.type!=='jelly'?RARE.size:1;   // the tough ones with names are drawn bigger
  ctx.save();ctx.translate(e.x+jx,fy-(e.lift||0));ctx.rotate(e.tilt);ctx.scale((1+s*.8)*big,(1-s)*big);ctx.translate(-e.x,-fy);if(big>1)e.r=ETYPES[e.type].r;drawEnemy(e);e.r=r0;ctx.restore();if(e.champ)drawChampName(e);
 }
 function drawFall(f){

@@ -84,7 +84,7 @@ const BRAINS={
    for(const o of enemies)if(o!==e&&!o.dead&&!e.bowled.has(o)&&Math.abs(o.x-e.x)<60&&Math.hypot(o.x-e.x,o.y-e.y)<e.r+o.r+4){e.bowled.add(o);bowlOver(o,e);}
    collide(e);
    if(e.hitWall){e.state='rec';e.t=.4;e.cd=1.6;e.stun=1.9;e.sqv+=16;shake=Math.max(shake,8);dust(e.x,e.y,10,120);float(e.x,e.y-e.r-26,'BONK!','#ffcf3b');}
-   else if(e.t<=0){if(e.champ&&!e.again){e.again=true;e.state='wind';e.t=.6;}else{e.again=false;e.state='rec';e.t=1.1;e.cd=1.6;}}   // Old Rusty turns around for a second go
+   else if(e.t<=0){if((e.champ||e.rare)&&!e.again){e.again=true;e.state='wind';e.t=.6;}else{e.again=false;e.state='rec';e.t=1.1;e.cd=1.6;}}   // Old Rusty turns around for a second go
   }
  },
  jelly(e,m){hopper(e,m,190,.5,e.champ?84:56);},
@@ -183,7 +183,7 @@ function drawMow(e,C,lx,ly){
  if(s<=0)handle();
  if(s>-.75)for(const o of[-1,1]){const[x,y]=at(9,o*7.5,17);ctx.beginPath();ctx.arc(x,y,5.6,0,6.283);inked('#fffbe0',1.8);
   if(e.stun>0){ctx.strokeStyle='#111';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-2.5,y-2.5);ctx.lineTo(x+2.5,y+2.5);ctx.moveTo(x+2.5,y-2.5);ctx.lineTo(x-2.5,y+2.5);ctx.stroke();}
-  else{circle(x+c*2.2,y+s*2,2.4,wind||go?'#ff2b2b':'#111');ctx.strokeStyle=OUT;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-5,y-(o*(c>=0?1:1)>0?4:7));ctx.lineTo(x+5,y-(o>0?7:4));ctx.stroke();}}
+  else{circle(x+c*2.2,y+s*2,2.4,wind||go?'#ff2b2b':'#111');glowEye(e,x,y,5.2);ctx.strokeStyle=OUT;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-5,y-(o*(c>=0?1:1)>0?4:7));ctx.lineTo(x+5,y-(o>0?7:4));ctx.stroke();}}
  if(e.brain)drawRustyHat(...at(-5,0,30),C,c*.12);
  if(wind)bang(e.x,e.y-(e.brain?62:46));
 }
@@ -202,7 +202,7 @@ function drawJelly(e,C,lx,ly){
  dome();ctx.lineWidth=big?2.6:2;ctx.strokeStyle=OUT;ctx.stroke();
  oval(-r*.45,-r*1.15,r*.26,r*.13,'rgba(255,255,255,.75)',-.6);circle(-r*.72,-r*.72,r*.07,'rgba(255,255,255,.7)');
  const ex=lx*r*.24,ey=-r*(big?1.02:.85)+ly*r*.12,es=e.brain?r*.17:big?4.6:2.9;
- for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*es*1.45,ey,es,0,6.283);inked('#fffbe0',1.6);circle(ex+o*es*1.45+lx*es*.4,ey+ly*es*.35,es*.5,'#111');}
+ for(const o of[-1,1]){ctx.beginPath();ctx.arc(ex+o*es*1.45,ey,es,0,6.283);inked('#fffbe0',1.6);circle(ex+o*es*1.45+lx*es*.4,ey+ly*es*.35,es*.5,'#111');glowEye(e,ex+o*es*1.45,ey,es);}
  if(e.brain&&!e.flat)mamaFace(e,C,r,ex,ey,es);else{ctx.beginPath();ctx.ellipse(ex,ey+es*1.75,es*(wind?.9:.75),es*(wind||hop?.8:.35),0,0,6.283);ctx.fillStyle='#17414f';ctx.fill();}
  ctx.restore();
  if(wind&&big)bang(e.x,e.y-r*2-12);

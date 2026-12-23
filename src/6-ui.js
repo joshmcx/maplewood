@@ -167,7 +167,7 @@ function draw(){
  drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
- for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
+ for(const e of enemies)if(!e.dead&&on(e.x,e.y)){drawSweepFloor(e);drawRareFloor(e);}
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>{drawMoving(e);drawCold(e);}]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>{drawGlord(B);drawCold(B);}]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
@@ -179,7 +179,7 @@ function draw(){
  if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<100)drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
  drawBeam();
- ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();
+ ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();drawRareGlow();
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
  if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
@@ -241,8 +241,8 @@ function drawEnemy(e){
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
  drawHuh(e,e.y-e.r-top-22);
  // its level, once it's awake
- if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
- if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
+ if(!e.brain&&!e.baby&&(e.state!=='idle'||e.rare&&d<430)&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
+ if(night()&&e.state!=='idle'&&!e.rare){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
 function drawHelmet(e,C){
@@ -264,7 +264,7 @@ function drawSpitter(e,C,lx,ly){
  for(const[sx,sy]of[[-7,2],[6,-12],[8,3]])circle(sx,sy,2,'rgba(80,0,80,.3)');
  const mx=lx*5,my=-3+ly*4;ctx.beginPath();ctx.arc(mx,my,wind?6:4,0,6.283);inked('#3a1430',1.6);
  if(wind)circle(mx,my,3,'#e07ad0');
- for(const o of[-1,1]){circle(mx+o*6-lx*2,my-7,2.6,'#fffbe0');circle(mx+o*6,my-7+ly,1.3,'#111');}
+ for(const o of[-1,1]){circle(mx+o*6-lx*2,my-7,2.6,'#fffbe0');circle(mx+o*6,my-7+ly,1.3,'#111');glowEye(e,mx+o*6-lx*2,my-7,3);}
  ctx.restore();
  if(wind)bang(e.x,e.y-34);
 }
@@ -366,7 +366,7 @@ function drawHUD(){
  const long=clamp(room-48,120,340),base=small?.62:.5,len=l=>long*(base+(1-base)*l/TUNE.maxUpgrade);
  if(barLen.long!==long)Object.assign(barLen,{long,hp:len(P.lvl.hp),st:len(P.lvl.st)});
  if(phase==='play')for(const k of['hp','st'])barLen[k]+=clamp(len(P.lvl[k])-barLen[k],-2,.6);   // back from the campfire, he sees it grow
- const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10;   // under = the row with goo and level
+ const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10+(streakText()?ctx.measureText(streakText()).width+7:0);   // under = the row with goo and level
  const pw=Math.max(bw+48,sw+48,under),jx=small?0:pw+8,jy=small?98:3;
  hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};juiceBox={x:SA.l+10+jx*sc,y:SA.t+10+jy*sc,w:stripW(mj)*sc,h:32*sc};
  rr(ctx,0,0,pw,92,16);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
@@ -380,7 +380,7 @@ function drawHUD(){
  for(let i=0;i<mj;i++){ctx.save();ctx.translate(jx+7+i*JW,jy+3);ctx.scale(JS,JS);juiceIcon(0,0,i<P.juice);ctx.restore();}
  ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=14;
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
- circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
+ circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;{const g=P.goo+(P.ranged==='none'?' goo':''),gw=ctx.measureText(g).width;ctx.fillText(g,x+22,81);drawStreak(x+22+gw,81,gw);}
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);
  const bx=small?stripW(mj)+8:0;P.badges.on.forEach((k,i)=>drawBadge(ctx,k,bx+(small?13:20)+i*32,small?114:112,13));   // on a phone they come after the juice boxes
  drawUpgradeSign(bx+(small?0:6)+P.badges.on.length*32,small?114:112);

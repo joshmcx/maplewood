@@ -26,7 +26,7 @@ const STAN={
  kneel:3.4,                                 // seconds on his knee. The critical hit is in stance.js
 };
 const SIGNPOST={x:2812,y:2012};             // where the stop sign stands before he takes it
-CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
+keepClear(2530,1690,560,460);              // no trees in the way of the fight
 
 const stanBeaten=()=>!!SAVE.flags.stanBeaten;
 const bossFight=()=>enemies.some(e=>e.brain&&!e.dead&&e.state!=='idle'&&e.state!=='home');
@@ -68,7 +68,7 @@ function flying(e,size){
 }
 function stanPick(e,m){
  const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
- if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a hedge won't help
+ if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a house won't help
  if(!see||m.d>STAN.slam.reach+20)return'';
  const can=['slam','slow','sweep'];if(e.sign&&e.spinT<=0)can.push('spin','spin');
  const list=can.filter(k=>k!==e.last);return list[Math.floor(Math.random()*list.length)];   // never the same one twice in a row

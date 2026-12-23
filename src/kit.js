@@ -267,8 +267,10 @@ function saveGame(){
  try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
   p:{goo:P.goo,pile,badges:P.badges,hats:P.hats,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
 }
+// campfires that moved or went away: an old save gets the one that took over
+const OLDCAMPS={'Playground Camp':'Pumpkin Camp','Bus Stop Camp':'Parking Lot Camp'},campNow=n=>OLDCAMPS[n]||n;
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;
+ try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;s.camps=s.camps.map(campNow);s.p.camp=campNow(s.p.camp);
   for(const k of['gates','chests','sights','cats','flags','deaths','time','clock'])SAVE[k]=s[k]??SAVE[k];
   SAVE.seen=Uint8Array.from({length:SEEN.w*SEEN.h},(_,i)=>+(s.seen?.[i]||0));SAVE.camps={0:true};CAMPS.forEach((c,i)=>{if(s.camps.includes(c.name))SAVE.camps[i]=true;});
   pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}

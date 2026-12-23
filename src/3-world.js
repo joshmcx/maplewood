@@ -71,19 +71,6 @@ const HOUSES=[
  [1650,2050,170,120,0],[1950,2050,180,120,0],[2300,2050,170,120,0],[2600,2050,170,120,0],
 ];
 
-// hedges make the backyard blocks into places you cut through, with gaps
-function hedgeLine(x1,y1,x2,y2,gaps){
- const out=[],horiz=y1===y2,a0=horiz?x1:y1,a1=horiz?x2:y2;let a=a0;
- for(const [g0,g1] of (gaps||[]).concat([[a1,a1]])){if(g0>a)out.push(horiz?{x:a,y:y1-10,w:g0-a,h:20,kind:'hedge'}:{x:x1-10,y:a,w:20,h:g0-a,kind:'hedge'});a=g1;}
- return out;
-}
-const HEDGES=[].concat(
- hedgeLine(1562,566,2732,566,[[2000,2085]]),hedgeLine(1562,1126,2732,1126,[[1630,1720],[2450,2540]]),
- hedgeLine(1562,566,1562,1126),hedgeLine(2732,566,2732,1126,[[800,885]]),
- hedgeLine(1562,1274,2732,1274,[[2400,2490]]),hedgeLine(1562,1880,2732,1880,[[1880,1980]]),
- hedgeLine(1562,1274,1562,1880,[[1500,1585]]),hedgeLine(2732,1274,2732,1880),
-);
-
 // things in the way: a car pileup that closed Elm Avenue for good
 const PILEUP={x:2120,y:1118,w:90,h:164,kind:'pile'};
 
@@ -114,11 +101,12 @@ const CARS=[[1000,1162,74,36,'#4f81bd'],[3020,1208,74,36,'#d9534f'],[2300,462,74
 const BUS=[5000,1630,210,58];
 
 // campfires: rest, level up, and travel between the ones you've lit
+// Keep them well apart, at least 1300 steps. tools/check.mjs tells you when two are too close
 const CAMPS=[
  {x:TREEHOUSE.x,y:TREEHOUSE.y,name:'The Treehouse',tree:true},
- {x:2250,y:1540,name:'Pumpkin Camp'},            // halfway between the treehouse and the creek
+ {x:2250,y:1540,name:'Pumpkin Camp'},            // halfway between the treehouse and the creek, and the fire closest to Slowpoke Stan
  {x:3950,y:1500,name:'Creek Camp'},
- {x:4930,y:1520,name:'Bus Stop Camp'},
+ {x:5310,y:1545,name:'Parking Lot Camp'},
 ];
 
 // treasure chests: weapons and goo stashes
@@ -162,7 +150,7 @@ const inBox=(x,y,b,m)=>x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m;
 function buildWorld(){
  walls=[];
  for(const h of HOUSES)walls.push({x:h[0],y:h[1],w:h[2],h:h[3],kind:'house'});
- walls.push(...HEDGES,PILEUP,...FENCE.map(f=>({...f,kind:'fence'})),{...SCHOOL,kind:'school'},...GYMWALLS.map(w=>({...w,kind:'gym'})));
+ walls.push(PILEUP,...FENCE.map(f=>({...f,kind:'fence'})),{...SCHOOL,kind:'school'},...GYMWALLS.map(w=>({...w,kind:'gym'})));
  for(const c of CARS)walls.push({...R2(c),kind:'car'});
  walls.push({...R2(BUS),kind:'car'});
  // the creek is a row of water blocks, with gaps for the bridges

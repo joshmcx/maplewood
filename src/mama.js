@@ -23,7 +23,7 @@ const MAMA={
  apart:{count:10,far:215,daze:1.5,speed:74,time:9,least:.17,each:.035},                 // the second half starts with 17% health, plus 3.5% for every baby that made it
  balance:105, quick:.5, heavy:.9, brave:24, shot:1, calm:2.5, calmDown:9, kneel:3,    // these work like Stan's
 };
-CAMPS.push({x:1935,y:-385,name:'Lookout Camp'});keepClear(1875,-445,120,120);keepClear(2110,-500,560,215);
+CAMPS.push({x:1900,y:-20,name:'Lookout Camp'});keepClear(1840,-80,120,120);keepClear(2110,-500,560,215);
 
 const theMama=()=>enemies.find(e=>e.champ&&e.champ.id==='mama'&&!e.dead);
 const babies=()=>enemies.filter(o=>o.baby&&!o.dead);

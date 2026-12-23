@@ -30,7 +30,7 @@ SPAWNS.splice(0,SPAWNS.length,
  ['sham',2930,620],['spit',3445,2080],['crit',2930,1760],['crit',2965,1785],['sham',3445,2260],                // Creek Park
  ['sham',3830,300],['sham',3880,330],['spit',4450,1340],['crit',4380,1660],['crit',4410,1690],['sham',3860,2210],
  ['armor',5290,565],['crit',4680,480],['crit',4710,500],['spit',5930,240],                                     // the school
- ['armor',5560,1190],['sham',5400,1640],['armor',5880,1880],['crit',5120,2180],['crit',5150,2205],['sham',5760,1090],
+ ['armor',5560,1190],['sham',4950,1500],['armor',5880,1880],['crit',5120,2180],['crit',5150,2205],['sham',5760,1090],
  ['sham',5900,1215],['armor',6090,1010],['sham',6900,2180],['armor',6980,980]);                                // Glord's doorstep
 
 /* ================= FURNITURE =================
@@ -328,7 +328,7 @@ home({x:1870,y:185,w:240,h:185,i:11,door:'#5cb85c',wall:'#dfe9f2',boards:'#8f7a9
  ['rug',86,84,80,56,'#2e6bff'],['bed',22,44,44,64,'#5ec8f2'],['table',86,42,84,32,'#6f7787'],['shelf',178,30,42,58,'#6f7787'],['crate',192,118,28,24]],
  more(g,x,y){for(const[a,c]of[[92,'#5cb85c'],[116,'#e84a4a'],[142,'#ffcf3b']]){bx(g,x+a,y+46,20,16,'#22222c',2,1.5);bx(g,x+a+3,y+49,14,8,c,1,1);}const R=seeded(5);for(let i=0;i<16;i++){const a=x+76+R()*110,b=y+80+R()*78;ln(g,[a,b,a+8-R()*16,b+6],['#e84a4a','#ffcf3b','#5cb85c'][i%3],2);}},
  roof(g,x,y,w,h){bx(g,x+130,y+h-62,96,22,'#22222c',3);gText(g,'RADIO JUN',x+178,y+h-46,14,'#b6ff3b','900 ');}});
-thing({x:1998,y:272,r:50,verb:'Read',title:'Note 2, from Jun',text:'Eli! I built an antenna. All it picks up is snoring. HUGE snoring. Dev is saving you a spot in his blanket fort, across Oak and through the hedge. Jun'});
+thing({x:1998,y:272,r:50,verb:'Read',title:'Note 2, from Jun',text:'Eli! I built an antenna. All it picks up is snoring. HUGE snoring. Dev is saving you a spot in his blanket fort, across Oak, behind the houses. Jun'});
 thing({x:2068,y:318,r:44,verb:'Press',title:'A robot hand',text:['It gives you a high five. Then another. Then you have to leave the room.','THUMBS UP. THUMBS UP. THUMBS UP.'],act(){float(2075,290,'high five!','#5ec8f2',1.2);poof(2075,300,'#5ec8f2',6);}});
 let radio=0;keepClear(2095,20,170,200);
 prop({x:2180,y:330,w:110,h:310,box:[-26,-22,52,24],paint(g){gShadow(g,10,4,44,10);bar(g,[-26,0,-6,-230],'#c9cdd6',4);bar(g,[26,0,6,-230],'#c9cdd6',4);for(let i=0;i<7;i++){const a=26-i*2.9,b=26-(i+1)*2.9,y=-i*33;ln(g,[-a,y,b,y-33],'#9aa3b5',3);ln(g,[a,y,-b,y-33],'#9aa3b5',3);bar(g,[-a,y,a,y],'#c9cdd6',2);}egg(g,-14,-170,24,18,'#dfe3ee',2.5,-.4);bar(g,[-14,-170,-30,-184],'#e84a4a',3);bar(g,[-34,-222,34,-222],'#ff8a3d',4);bar(g,[-24,-240,24,-240],'#ff8a3d',4);bar(g,[0,-226,0,-276],'#c9cdd6',4);dot(g,34,-120,9,'#ffcf3b');egg(g,20,-60,13,17,'#c0504d');gText(g,'toaster',20,-57,6,'#fff');}});

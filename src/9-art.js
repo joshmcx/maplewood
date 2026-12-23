@@ -658,14 +658,12 @@ function paintHouse(g,h,i){
    if(j%2){g.fillStyle='rgba(226,198,255,.35)';g.beginPath();g.arc(a-3,b,7,0,6.283);g.fill();g.fillStyle='#f3e4ff';g.beginPath();g.arc(a-3,b,2.6,0,6.283);g.fill();}});}
 }
 function paintYard(g,h,i){
- const[x,y,w,hh]=h,X=x-40,Y=y-36,Wd=w+80,Hd=hh+72,south=h[4],dx=x+w*.35,gateY=south?Y+Hd:Y;
+ const[x,y,w,hh]=h,X=x-40,Y=y-36,Wd=w+80,Hd=hh+72;
  g.save();rr(g,X,Y,Wd,Hd,16);g.fillStyle='#62a84c';g.fill();g.clip();
  for(let k=-Hd;k<Wd;k+=28){g.fillStyle='rgba(255,255,255,.055)';g.beginPath();g.moveTo(X+k,Y);g.lineTo(X+k+14,Y);g.lineTo(X+k+14+Hd,Y+Hd);g.lineTo(X+k+Hd,Y+Hd);g.fill();}   // mowing stripes
  g.restore();
- // hedge made of round bushes, with a gap where the front path goes
- const sick=gloomAt(x,y),pts=[];
- for(let k=X+8;k<=X+Wd-8;k+=13){pts.push([k,Y],[k,Y+Hd]);}for(let k=Y+13;k<Y+Hd-6;k+=13){pts.push([X,k],[X+Wd,k]);}
- const keep=pts.filter(([a,b])=>!(Math.abs(a-dx)<17&&b===gateY)&&(a*7+b*13)%11>sick*3);
+ // a few round bushes against the front corners of the house
+ const sick=gloomAt(x,y),keep=[4,17,w-17,w-4].filter((a,k)=>(i+k)%5).map(a=>[x+a,y+hh+7]);
  for(const[a,b]of keep){g.fillStyle='rgba(10,0,25,.25)';g.beginPath();g.ellipse(a+3,b+5,9,6,0,0,6.283);g.fill();}
  for(const[a,b]of keep){g.fillStyle='#1c3d1f';g.beginPath();g.arc(a,b,9.5,0,6.283);g.fill();}
  for(const[a,b]of keep){const q=(a*3+b*5)%7;g.fillStyle=q<sick*6?'#5b4a7a':q%2?'#2f6a2c':'#357532';g.beginPath();g.arc(a,b,7.5,0,6.283);g.fill();g.fillStyle=q<sick*6?'#7b68a6':'#55a047';g.beginPath();g.arc(a-2,b-2.5,3.2,0,6.283);g.fill();}

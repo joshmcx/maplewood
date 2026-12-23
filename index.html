@@ -418,19 +418,6 @@ const HOUSES=[
  [1650,2050,170,120,0],[1950,2050,180,120,0],[2300,2050,170,120,0],[2600,2050,170,120,0],
 ];
 
-// hedges make the backyard blocks into places you cut through, with gaps
-function hedgeLine(x1,y1,x2,y2,gaps){
- const out=[],horiz=y1===y2,a0=horiz?x1:y1,a1=horiz?x2:y2;let a=a0;
- for(const [g0,g1] of (gaps||[]).concat([[a1,a1]])){if(g0>a)out.push(horiz?{x:a,y:y1-10,w:g0-a,h:20,kind:'hedge'}:{x:x1-10,y:a,w:20,h:g0-a,kind:'hedge'});a=g1;}
- return out;
-}
-const HEDGES=[].concat(
- hedgeLine(1562,566,2732,566,[[2000,2085]]),hedgeLine(1562,1126,2732,1126,[[1630,1720],[2450,2540]]),
- hedgeLine(1562,566,1562,1126),hedgeLine(2732,566,2732,1126,[[800,885]]),
- hedgeLine(1562,1274,2732,1274,[[2400,2490]]),hedgeLine(1562,1880,2732,1880,[[1880,1980]]),
- hedgeLine(1562,1274,1562,1880,[[1500,1585]]),hedgeLine(2732,1274,2732,1880),
-);
-
 // things in the way: a car pileup that closed Elm Avenue for good
 const PILEUP={x:2120,y:1118,w:90,h:164,kind:'pile'};
 
@@ -461,11 +448,12 @@ const CARS=[[1000,1162,74,36,'#4f81bd'],[3020,1208,74,36,'#d9534f'],[2300,462,74
 const BUS=[5000,1630,210,58];
 
 // campfires: rest, level up, and travel between the ones you've lit
+// Keep them well apart, at least 1300 steps. tools/check.mjs tells you when two are too close
 const CAMPS=[
  {x:TREEHOUSE.x,y:TREEHOUSE.y,name:'The Treehouse',tree:true},
- {x:2250,y:1540,name:'Pumpkin Camp'},            // halfway between the treehouse and the creek
+ {x:2250,y:1540,name:'Pumpkin Camp'},            // halfway between the treehouse and the creek, and the fire closest to Slowpoke Stan
  {x:3950,y:1500,name:'Creek Camp'},
- {x:4930,y:1520,name:'Bus Stop Camp'},
+ {x:5310,y:1545,name:'Parking Lot Camp'},
 ];
 
 // treasure chests: weapons and goo stashes
@@ -509,7 +497,7 @@ const inBox=(x,y,b,m)=>x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m;
 function buildWorld(){
  walls=[];
  for(const h of HOUSES)walls.push({x:h[0],y:h[1],w:h[2],h:h[3],kind:'house'});
- walls.push(...HEDGES,PILEUP,...FENCE.map(f=>({...f,kind:'fence'})),{...SCHOOL,kind:'school'},...GYMWALLS.map(w=>({...w,kind:'gym'})));
+ walls.push(PILEUP,...FENCE.map(f=>({...f,kind:'fence'})),{...SCHOOL,kind:'school'},...GYMWALLS.map(w=>({...w,kind:'gym'})));
  for(const c of CARS)walls.push({...R2(c),kind:'car'});
  walls.push({...R2(BUS),kind:'car'});
  // the creek is a row of water blocks, with gaps for the bridges
@@ -626,7 +614,6 @@ function buildPaintList(){
  for(const b of BRIDGES)item(3460,b.y-20,3680,b.y+b.h+20,g=>paintBridge(g,b));
  item(WORLD.x,WORLD.y,WORLD.x+WORLD.w,WORLD.y+WORLD.h,paintGloom);
  item(PLAYGROUND.x-110,PLAYGROUND.y-90,PLAYGROUND.x+110,PLAYGROUND.y+90,paintPlayground);
- for(const w of HEDGES)itemBox(w,16,g=>paintHedge(g,w));
  layer('object');
  itemBox(PILEUP,90,g=>paintPile(g,PILEUP));
  CARS.forEach((c,i)=>item(c[0]-20,c[1]-20,c[0]+c[2]+20,c[1]+c[3]+20,g=>paintCar(g,c[0],c[1],c[2],c[3],c[4],gloomAt(c[0],c[1])>.3,i===0)));
@@ -765,13 +752,6 @@ function paintGloom(g,x0,y0,x1,y1){
  }
 }
 /* ---------- things on the ground ---------- */
-function paintHedge(g,w){
- const sick=gloomAt(w.x,w.y),horiz=w.w>w.h,pts=[];
- if(horiz)for(let x=w.x+8;x<=w.x+w.w-6;x+=13)pts.push([x,w.y+w.h/2]);else for(let y=w.y+8;y<=w.y+w.h-6;y+=13)pts.push([w.x+w.w/2,y]);
- for(const[a,b]of pts){g.fillStyle='rgba(10,0,25,.25)';g.beginPath();g.ellipse(a+3,b+6,12,8,0,0,6.283);g.fill();}
- for(const[a,b]of pts){g.fillStyle='#1c3d1f';g.beginPath();g.arc(a,b,12,0,6.283);g.fill();}
- for(const[a,b]of pts){const q=(a*3+b*5)%7;g.fillStyle=q<sick*5?'#5b4a7a':q%2?'#2f6a2c':'#357532';g.beginPath();g.arc(a,b,10,0,6.283);g.fill();g.fillStyle=q<sick*5?'#7b68a6':'#55a047';g.beginPath();g.arc(a-2,b-3,4,0,6.283);g.fill();}
-}
 function paintPile(g,w){
  g.fillStyle='rgba(10,0,25,.35)';g.beginPath();g.ellipse(w.x+w.w/2+6,w.y+w.h/2+10,w.w*.9,w.h*.6,0,0,6.283);g.fill();
  paintCar(g,w.x-6,w.y+4,36,72,'#5c6370',true);paintCar(g,w.x+34,w.y+46,36,72,'#d9534f',false);paintCar(g,w.x-4,w.y+90,36,72,'#4f81bd',true);
@@ -1765,8 +1745,10 @@ function saveGame(){
  try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
   p:{goo:P.goo,pile,badges:P.badges,hats:P.hats,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
 }
+// campfires that moved or went away: an old save gets the one that took over
+const OLDCAMPS={'Playground Camp':'Pumpkin Camp','Bus Stop Camp':'Parking Lot Camp'},campNow=n=>OLDCAMPS[n]||n;
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;
+ try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(!s)return;s.camps=s.camps.map(campNow);s.p.camp=campNow(s.p.camp);
   for(const k of['gates','chests','sights','cats','flags','deaths','time','clock'])SAVE[k]=s[k]??SAVE[k];
   SAVE.seen=Uint8Array.from({length:SEEN.w*SEEN.h},(_,i)=>+(s.seen?.[i]||0));SAVE.camps={0:true};CAMPS.forEach((c,i)=>{if(s.camps.includes(c.name))SAVE.camps[i]=true;});
   pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}
@@ -1812,7 +1794,7 @@ const windUp=(e,secs)=>secs*(e.hype>0?.78:1);               // yelled-at monster
 // is the way from a to b free of walls?
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/30);for(let i=1;i<n;i++)if(blocked(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true;}
 
-/* ---------- finding a way around houses and hedges ----------
+/* ---------- finding a way around houses and fences ----------
    Like water spreading out from Eli: every open square remembers how many squares it is from him.
    A monster that can't walk straight at Eli steps to the neighbor square with the smallest number. */
 const CELL=40,openCells=new Map();
@@ -2356,7 +2338,7 @@ const STAN={
  kneel:3.4,                                 // seconds on his knee. The critical hit is in stance.js
 };
 const SIGNPOST={x:2812,y:2012};             // where the stop sign stands before he takes it
-CAMPS.push({x:2890,y:1422,name:'Playground Camp'});keepClear(2830,1365,120,120);
+keepClear(2530,1690,560,460);              // no trees in the way of the fight
 
 const stanBeaten=()=>!!SAVE.flags.stanBeaten;
 const bossFight=()=>enemies.some(e=>e.brain&&!e.dead&&e.state!=='idle'&&e.state!=='home');
@@ -2398,7 +2380,7 @@ function flying(e,size){
 }
 function stanPick(e,m){
  const far=m.d>STAN.flop.from,see=clearLine(e.x,e.y,P.x,P.y);
- if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a hedge won't help
+ if(e.flopT<=0&&(far||!see))return'flop';               // running, drinking juice or hiding behind a house won't help
  if(!see||m.d>STAN.slam.reach+20)return'';
  const can=['slam','slow','sweep'];if(e.sign&&e.spinT<=0)can.push('spin','spin');
  const list=can.filter(k=>k!==e.last);return list[Math.floor(Math.random()*list.length)];   // never the same one twice in a row
@@ -2555,7 +2537,7 @@ const MAMA={
  apart:{count:10,far:215,daze:1.5,speed:74,time:9,least:.17,each:.035},                 // the second half starts with 17% health, plus 3.5% for every baby that made it
  balance:105, quick:.5, heavy:.9, brave:24, shot:1, calm:2.5, calmDown:9, kneel:3,    // these work like Stan's
 };
-CAMPS.push({x:1935,y:-385,name:'Lookout Camp'});keepClear(1875,-445,120,120);keepClear(2110,-500,560,215);
+CAMPS.push({x:1900,y:-20,name:'Lookout Camp'});keepClear(1840,-80,120,120);keepClear(2110,-500,560,215);
 
 const theMama=()=>enemies.find(e=>e.champ&&e.champ.id==='mama'&&!e.dead);
 const babies=()=>enemies.filter(o=>o.baby&&!o.dead);
@@ -3323,7 +3305,7 @@ SPAWNS.splice(0,SPAWNS.length,
  ['sham',2930,620],['spit',3445,2080],['crit',2930,1760],['crit',2965,1785],['sham',3445,2260],                // Creek Park
  ['sham',3830,300],['sham',3880,330],['spit',4450,1340],['crit',4380,1660],['crit',4410,1690],['sham',3860,2210],
  ['armor',5290,565],['crit',4680,480],['crit',4710,500],['spit',5930,240],                                     // the school
- ['armor',5560,1190],['sham',5400,1640],['armor',5880,1880],['crit',5120,2180],['crit',5150,2205],['sham',5760,1090],
+ ['armor',5560,1190],['sham',4950,1500],['armor',5880,1880],['crit',5120,2180],['crit',5150,2205],['sham',5760,1090],
  ['sham',5900,1215],['armor',6090,1010],['sham',6900,2180],['armor',6980,980]);                                // Glord's doorstep
 
 /* ================= FURNITURE =================
@@ -3621,7 +3603,7 @@ home({x:1870,y:185,w:240,h:185,i:11,door:'#5cb85c',wall:'#dfe9f2',boards:'#8f7a9
  ['rug',86,84,80,56,'#2e6bff'],['bed',22,44,44,64,'#5ec8f2'],['table',86,42,84,32,'#6f7787'],['shelf',178,30,42,58,'#6f7787'],['crate',192,118,28,24]],
  more(g,x,y){for(const[a,c]of[[92,'#5cb85c'],[116,'#e84a4a'],[142,'#ffcf3b']]){bx(g,x+a,y+46,20,16,'#22222c',2,1.5);bx(g,x+a+3,y+49,14,8,c,1,1);}const R=seeded(5);for(let i=0;i<16;i++){const a=x+76+R()*110,b=y+80+R()*78;ln(g,[a,b,a+8-R()*16,b+6],['#e84a4a','#ffcf3b','#5cb85c'][i%3],2);}},
  roof(g,x,y,w,h){bx(g,x+130,y+h-62,96,22,'#22222c',3);gText(g,'RADIO JUN',x+178,y+h-46,14,'#b6ff3b','900 ');}});
-thing({x:1998,y:272,r:50,verb:'Read',title:'Note 2, from Jun',text:'Eli! I built an antenna. All it picks up is snoring. HUGE snoring. Dev is saving you a spot in his blanket fort, across Oak and through the hedge. Jun'});
+thing({x:1998,y:272,r:50,verb:'Read',title:'Note 2, from Jun',text:'Eli! I built an antenna. All it picks up is snoring. HUGE snoring. Dev is saving you a spot in his blanket fort, across Oak, behind the houses. Jun'});
 thing({x:2068,y:318,r:44,verb:'Press',title:'A robot hand',text:['It gives you a high five. Then another. Then you have to leave the room.','THUMBS UP. THUMBS UP. THUMBS UP.'],act(){float(2075,290,'high five!','#5ec8f2',1.2);poof(2075,300,'#5ec8f2',6);}});
 let radio=0;keepClear(2095,20,170,200);
 prop({x:2180,y:330,w:110,h:310,box:[-26,-22,52,24],paint(g){gShadow(g,10,4,44,10);bar(g,[-26,0,-6,-230],'#c9cdd6',4);bar(g,[26,0,6,-230],'#c9cdd6',4);for(let i=0;i<7;i++){const a=26-i*2.9,b=26-(i+1)*2.9,y=-i*33;ln(g,[-a,y,b,y-33],'#9aa3b5',3);ln(g,[a,y,-b,y-33],'#9aa3b5',3);bar(g,[-a,y,a,y],'#c9cdd6',2);}egg(g,-14,-170,24,18,'#dfe3ee',2.5,-.4);bar(g,[-14,-170,-30,-184],'#e84a4a',3);bar(g,[-34,-222,34,-222],'#ff8a3d',4);bar(g,[-24,-240,24,-240],'#ff8a3d',4);bar(g,[0,-226,0,-276],'#c9cdd6',4);dot(g,34,-120,9,'#ffcf3b');egg(g,20,-60,13,17,'#c0504d');gText(g,'toaster',20,-57,6,'#fff');}});
@@ -4663,7 +4645,7 @@ CHESTS.push({x:1885,y:2688,melee:'plunger',inside:true});   // the Super Plunger
 light(1830,2800,130,.75,'#ffd66b');
 thing({x:1738,y:2700,r:60,verb:'Sniff',title:'Breakfast',text:['Two pancake stacks, one bite gone. The syrup is still dripping. Somebody left in a hurry.','You could eat one. But then you would be a pancake thief.','Fine. You ate one. It was stone cold and perfect.']});
 kidNote(1915,2830,'Plan, by Maya',["We sleep at the farm until the tractor works. Step 1: find tractor. Done! Step 2: fix it. Jun says easy. Step 3: learn to drive. Hmm."],'#ff6b8b');
-CAMPS.push({x:1850,y:3130,name:'Farmhouse Camp'});keepClear(1720,3000,280,260);
+CAMPS.push({x:2080,y:2945,name:'Farmhouse Camp'});keepClear(1720,3000,280,260);keepClear(2020,2885,120,120);
 
 // the clothesline: long underwear that waves
 let wave=0;
@@ -7410,7 +7392,7 @@ pack(2050,495,'sham sham crit');
 pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
 pack(2610,1470,'jelly');                       // the first Wobbler
 pack(2150,1945,'sham mow sham');
-pack(2795,990,'sham sham sham crit');         // far enough from Playground Camp to let Eli rest
+pack(2795,990,'sham sham sham crit');
 pack(3400,495,'crit crit crit sham');
 pack(3830,1200,'jelly crit crit');             // holding Elm Bridge
 pack(3760,1800,'jelly sham sham');
@@ -8310,7 +8292,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='57142d9f44',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='9b1d46e38a',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -9001,14 +8983,12 @@ function paintHouse(g,h,i){
    if(j%2){g.fillStyle='rgba(226,198,255,.35)';g.beginPath();g.arc(a-3,b,7,0,6.283);g.fill();g.fillStyle='#f3e4ff';g.beginPath();g.arc(a-3,b,2.6,0,6.283);g.fill();}});}
 }
 function paintYard(g,h,i){
- const[x,y,w,hh]=h,X=x-40,Y=y-36,Wd=w+80,Hd=hh+72,south=h[4],dx=x+w*.35,gateY=south?Y+Hd:Y;
+ const[x,y,w,hh]=h,X=x-40,Y=y-36,Wd=w+80,Hd=hh+72;
  g.save();rr(g,X,Y,Wd,Hd,16);g.fillStyle='#62a84c';g.fill();g.clip();
  for(let k=-Hd;k<Wd;k+=28){g.fillStyle='rgba(255,255,255,.055)';g.beginPath();g.moveTo(X+k,Y);g.lineTo(X+k+14,Y);g.lineTo(X+k+14+Hd,Y+Hd);g.lineTo(X+k+Hd,Y+Hd);g.fill();}   // mowing stripes
  g.restore();
- // hedge made of round bushes, with a gap where the front path goes
- const sick=gloomAt(x,y),pts=[];
- for(let k=X+8;k<=X+Wd-8;k+=13){pts.push([k,Y],[k,Y+Hd]);}for(let k=Y+13;k<Y+Hd-6;k+=13){pts.push([X,k],[X+Wd,k]);}
- const keep=pts.filter(([a,b])=>!(Math.abs(a-dx)<17&&b===gateY)&&(a*7+b*13)%11>sick*3);
+ // a few round bushes against the front corners of the house
+ const sick=gloomAt(x,y),keep=[4,17,w-17,w-4].filter((a,k)=>(i+k)%5).map(a=>[x+a,y+hh+7]);
  for(const[a,b]of keep){g.fillStyle='rgba(10,0,25,.25)';g.beginPath();g.ellipse(a+3,b+5,9,6,0,0,6.283);g.fill();}
  for(const[a,b]of keep){g.fillStyle='#1c3d1f';g.beginPath();g.arc(a,b,9.5,0,6.283);g.fill();}
  for(const[a,b]of keep){const q=(a*3+b*5)%7;g.fillStyle=q<sick*6?'#5b4a7a':q%2?'#2f6a2c':'#357532';g.beginPath();g.arc(a,b,7.5,0,6.283);g.fill();g.fillStyle=q<sick*6?'#7b68a6':'#55a047';g.beginPath();g.arc(a-2,b-2.5,3.2,0,6.283);g.fill();}

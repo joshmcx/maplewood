@@ -122,7 +122,7 @@ CHESTS.push({x:1885,y:2688,melee:'plunger',inside:true});   // the Super Plunger
 light(1830,2800,130,.75,'#ffd66b');
 thing({x:1738,y:2700,r:60,verb:'Sniff',title:'Breakfast',text:['Two pancake stacks, one bite gone. The syrup is still dripping. Somebody left in a hurry.','You could eat one. But then you would be a pancake thief.','Fine. You ate one. It was stone cold and perfect.']});
 kidNote(1915,2830,'Plan, by Maya',["We sleep at the farm until the tractor works. Step 1: find tractor. Done! Step 2: fix it. Jun says easy. Step 3: learn to drive. Hmm."],'#ff6b8b');
-CAMPS.push({x:1850,y:3130,name:'Farmhouse Camp'});keepClear(1720,3000,280,260);
+CAMPS.push({x:2080,y:2945,name:'Farmhouse Camp'});keepClear(1720,3000,280,260);keepClear(2020,2885,120,120);
 
 // the clothesline: long underwear that waves
 let wave=0;

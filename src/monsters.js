@@ -31,7 +31,7 @@ const windUp=(e,secs)=>secs*(e.hype>0?.78:1);               // yelled-at monster
 // is the way from a to b free of walls?
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/30);for(let i=1;i<n;i++)if(blocked(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true;}
 
-/* ---------- finding a way around houses and hedges ----------
+/* ---------- finding a way around houses and fences ----------
    Like water spreading out from Eli: every open square remembers how many squares it is from him.
    A monster that can't walk straight at Eli steps to the neighbor square with the smallest number. */
 const CELL=40,openCells=new Map();

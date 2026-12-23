@@ -53,7 +53,6 @@ function buildPaintList(){
  for(const b of BRIDGES)item(3460,b.y-20,3680,b.y+b.h+20,g=>paintBridge(g,b));
  item(WORLD.x,WORLD.y,WORLD.x+WORLD.w,WORLD.y+WORLD.h,paintGloom);
  item(PLAYGROUND.x-110,PLAYGROUND.y-90,PLAYGROUND.x+110,PLAYGROUND.y+90,paintPlayground);
- for(const w of HEDGES)itemBox(w,16,g=>paintHedge(g,w));
  layer('object');
  itemBox(PILEUP,90,g=>paintPile(g,PILEUP));
  CARS.forEach((c,i)=>item(c[0]-20,c[1]-20,c[0]+c[2]+20,c[1]+c[3]+20,g=>paintCar(g,c[0],c[1],c[2],c[3],c[4],gloomAt(c[0],c[1])>.3,i===0)));
@@ -192,13 +191,6 @@ function paintGloom(g,x0,y0,x1,y1){
  }
 }
 /* ---------- things on the ground ---------- */
-function paintHedge(g,w){
- const sick=gloomAt(w.x,w.y),horiz=w.w>w.h,pts=[];
- if(horiz)for(let x=w.x+8;x<=w.x+w.w-6;x+=13)pts.push([x,w.y+w.h/2]);else for(let y=w.y+8;y<=w.y+w.h-6;y+=13)pts.push([w.x+w.w/2,y]);
- for(const[a,b]of pts){g.fillStyle='rgba(10,0,25,.25)';g.beginPath();g.ellipse(a+3,b+6,12,8,0,0,6.283);g.fill();}
- for(const[a,b]of pts){g.fillStyle='#1c3d1f';g.beginPath();g.arc(a,b,12,0,6.283);g.fill();}
- for(const[a,b]of pts){const q=(a*3+b*5)%7;g.fillStyle=q<sick*5?'#5b4a7a':q%2?'#2f6a2c':'#357532';g.beginPath();g.arc(a,b,10,0,6.283);g.fill();g.fillStyle=q<sick*5?'#7b68a6':'#55a047';g.beginPath();g.arc(a-2,b-3,4,0,6.283);g.fill();}
-}
 function paintPile(g,w){
  g.fillStyle='rgba(10,0,25,.35)';g.beginPath();g.ellipse(w.x+w.w/2+6,w.y+w.h/2+10,w.w*.9,w.h*.6,0,0,6.283);g.fill();
  paintCar(g,w.x-6,w.y+4,36,72,'#5c6370',true);paintCar(g,w.x+34,w.y+46,36,72,'#d9534f',false);paintCar(g,w.x-4,w.y+90,36,72,'#4f81bd',true);

@@ -8,6 +8,7 @@ addEventListener('keydown',e=>{
  if((keymap[e.code]||actmap[e.code])&&isTouch&&!coarse)useKeys();
  if(keymap[e.code]){K[keymap[e.code]]=true;e.preventDefault();}
  if(actmap[e.code]){if(!e.repeat)act[actmap[e.code]]=true;hold[actmap[e.code]]=true;e.preventDefault();}
+ if(e.code==='Escape'&&phase==='rest'){$('leave').click();return;}
  if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM')pause(phase==='play');
 });
 addEventListener('keyup',e=>{if(keymap[e.code])K[keymap[e.code]]=false;if(actmap[e.code])hold[actmap[e.code]]=false;});

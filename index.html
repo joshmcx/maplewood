@@ -27,6 +27,9 @@ h3{font-size:20px;color:#b6ff3b;margin-top:14px}
 p{margin:6px 0}
 button{font:800 17px Nunito,sans-serif;min-height:44px;padding:10px 20px;border-radius:12px;border:0;background:#b6ff3b;color:#1d0f33;cursor:pointer;margin:6px}
 button.alt{background:#3a2160;color:#fff}
+/* the bar at the bottom of the campfire menu. It stays on screen while the rows scroll by, and has its own place below the last one */
+.foot{position:sticky;bottom:-16px;z-index:2;margin:14px -20px -20px;padding:8px 20px calc(8px + var(--sb));background:#24143d;border-top:2px solid #7d3cff;border-radius:0 0 15px 15px}
+.foot button{width:100%;max-width:340px;margin:0}.foot small{font-size:13px;opacity:.7}#touch.on~#ovRest .foot small{display:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:2px solid #7d3cff;background:#1a0e2e;color:#fff;padding:8px 12px;width:200px;text-align:center}
@@ -116,6 +119,7 @@ body.playing #keys.on{display:block}
 /* a phone held sideways: use the width, so the buttons and the map fit together */
 .short:not(.narrow) .ov{padding:10px calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl))}
 .short:not(.narrow) .card{padding:14px 18px}
+.short:not(.narrow) .foot{bottom:calc(-10px - var(--sb));margin:10px -18px -14px;padding:5px 18px calc(5px + var(--sb))}
 .short:not(.narrow) #ovPause .card{max-width:820px}
 .short:not(.narrow) #map{width:auto;max-width:100%;max-height:330px}
 .short:not(.narrow) .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:center}
@@ -197,7 +201,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <div id="hats" class="lo"></div>
  <h3 id="travelH">Travel</h3>
  <div id="travel" class="lo"></div>
- <button id="leave">Back to the fight</button>
+ <div class="foot"><button id="leave">Back to the fight<small> (Esc)</small></button></div>
 </div></div>
 
 <div class="ov" id="ovDead" style="background:rgba(60,0,30,.55);align-items:center"><div class="card">
@@ -8843,6 +8847,7 @@ addEventListener('keydown',e=>{
  if((keymap[e.code]||actmap[e.code])&&isTouch&&!coarse)useKeys();
  if(keymap[e.code]){K[keymap[e.code]]=true;e.preventDefault();}
  if(actmap[e.code]){if(!e.repeat)act[actmap[e.code]]=true;hold[actmap[e.code]]=true;e.preventDefault();}
+ if(e.code==='Escape'&&phase==='rest'){$('leave').click();return;}
  if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM')pause(phase==='play');
 });
 addEventListener('keyup',e=>{if(keymap[e.code])K[keymap[e.code]]=false;if(actmap[e.code])hold[actmap[e.code]]=false;});
@@ -9637,7 +9642,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='31e47dcffc',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='3787cfb0aa',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

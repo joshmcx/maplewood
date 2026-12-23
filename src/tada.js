@@ -23,7 +23,7 @@ addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediat
 
 const tadaWeapon=(kind,k)=>{
  const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
- return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:W0.name,text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
+ return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:weaponName(k),text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
   pose:'weapon',item:h=>{if(M)drawMelee(k,h.x,h.y,HOLD,0,62/M.len);else{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(HOLD);ctx.scale(2.5,-2.5);ctx.translate(-2.5,-6);drawRanged(k,0,0,{x:1,y:0});ctx.restore();}heroFist(h.x,h.y,M?HOLD:HOLD+1.571,!!M);}};
 };
 const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});

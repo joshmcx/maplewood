@@ -127,7 +127,7 @@ function swing(heavy){
  const foe=kneeler(M.range+50),quick=foe?1:swingSpeed();   // the big one on a kneeling monster (crit.js) keeps its own time
  const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge)/quick,
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1)/quick,arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
-  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
+  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
  if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
  P.swingCd=(heavy?Hv.cd:M.cd)/quick+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
@@ -173,7 +173,7 @@ function shoot(){
  const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
  for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
-  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
+  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
 }
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){

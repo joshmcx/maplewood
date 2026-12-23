@@ -172,7 +172,7 @@ function drawSwoosh(){
  const S=P.swing;if(!S||!S.started||S.slam)return;
  const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.15,0,1);if(fade<=0)return;
  const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.5)/S.act,0,1))*.92,S.spin?ease(pr)-4.4/S.arc:0),R=S.range,n=16;if(head-tail<.03)return;
- const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':M.trail;
+ const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':swingCol(P.melee,M.trail);
  // fat in the middle, pointy at both ends
  const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--){const t=i/n;at(i,out-thick*(.35+.65*fade)*Math.pow(t,1.2)*(1-Math.pow(t,9)));}ctx.closePath();ctx.fill();};
  if(P.melee==='broom'){ // a few scratchy lines, like the straws made them

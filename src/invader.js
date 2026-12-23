@@ -53,8 +53,8 @@ const roundsWon=()=>SAVE.flags.monitorWins??Math.min(1,SAVE.flags.monitorBeaten|
 const PLUNGER=MELEE.plunger,PLUNGER1={...PLUNGER,...PLUNGER.plus,heavy:{...PLUNGER.heavy,...PLUNGER.plus.heavy},isPlus:true};
 const plungerNow=()=>{MELEE.plunger=SAVE.flags.plungerPlus?PLUNGER1:PLUNGER;};
 function getPlunger(wait){
- const second=P.owned.melee.includes('plunger');if(second)SAVE.flags.plungerPlus=1;else P.owned.melee.push('plunger');
- plungerNow();P.melee='plunger';const t=tadaWeapon('melee','plunger');tadaSoon({...t,...(second?{top:'Two plungers! Upgraded!',text:MELEE.plunger.job+'.'}:{}),wait});
+ const second=P.owned.melee.includes('plunger');let back=0;if(second){const lv=weaponLv('plunger');SAVE.flags.plungerPlus=1;SAVE.flags['weapon plunger']=lv;if(!raiseWeapon('plunger')){back=weaponPrice('plunger',WEAPONUP.most-1);P.goo+=back;}}else P.owned.melee.push('plunger');
+ plungerNow();P.melee='plunger';const t=tadaWeapon('melee','plunger');tadaSoon({...t,...(second?{top:'Two plungers! Upgraded!',text:back?`Slurps more health back. It was already +${WEAPONUP.most}, so you get ${back} goo too.`:'Hits harder and slurps more health back.'}:{}),wait});
 }
 const INV={bye:null,wait:MONITOR.first,on:null,tweet:0,tw:0,deaths:0};
 const theMonitor=()=>enemies.find(e=>e.champ===HALLWAY&&!e.dead);

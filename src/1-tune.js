@@ -40,7 +40,7 @@ const TUNE={
  attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
  nightPower:1.3,          // monsters hit this much harder at night
  nightSpeed:1.15,         // and move this much faster
- glordHealth:1400, glordPower:1.7, glordSpeed:70,
+ glordHealth:1800, glordPower:1.7, glordSpeed:70,
  // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
  // level 1 near the treehouse, and one more for every 420 steps away from it (about 22 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
@@ -48,7 +48,7 @@ const TUNE={
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.25, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
+ monsterHealthPerLevel:.3, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  bossGoo:330, bossGooGrows:50, glordGoo:1600,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
@@ -93,8 +93,8 @@ const MELEE={
  plunger:{name:'Super Plunger',short:'Plunger',job:'Softer hits, but every one slurps health back out of the monster. Hold for a mega slurp',
   dmg:14,cd:.46,range:60,arc:1.9,st:17,kb:1,  armor:1,len:39,wind:.06,act:.13,step:14,trail:'255,170,190',leech:.15,
   heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3},
-  // there are two in the game: the farmhouse chest and the Hall Monitor's last round. The second one Eli gets turns it into this
-  plus:{name:'Super Plunger +1',short:'Plunger +1',job:'Hits harder and slurps more health back',dmg:17,leech:.18,leechMost:.13,heavy:{dmg:34,leech:.34}}},
+  // there are two in the game: the farmhouse chest and the Hall Monitor's last round. The second one Eli gets makes it golden: one free weapon level (weaponup.js) and more slurping
+  plus:{job:'Two plungers in one. Slurps more health back',leech:.18,leechMost:.13,heavy:{leech:.34}}},
  hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
   dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
   heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands

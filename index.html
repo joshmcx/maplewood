@@ -33,6 +33,7 @@ input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
 .up small{display:block;color:#c9b6ef}.up small b{color:#b6ff3b}
+.up button{margin:6px 0;padding:10px 14px}.narrow .up button{padding:10px 8px}
 .up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}
 .up{position:relative}.up.got{animation:got .7s ease-out}@keyframes got{from{background:var(--c);transform:scale(1.03)}}
 .gain{position:absolute;right:58px;top:0;font-size:24px;color:var(--c);text-shadow:0 2px 0 #12081f,0 0 6px #12081f;pointer-events:none;opacity:0;animation:gain .9s ease-out}@keyframes gain{0%{opacity:0;transform:translateY(12px) scale(.6)}25%{opacity:1;transform:translateY(-8px) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
@@ -186,6 +187,8 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <button id="sleep" class="alt">Sleep until morning</button>
  <p>You have <span class="goo" id="gooNow">0</span> goo.</p>
  <div id="ups"></div>
+ <h3>Weapons <small>(the ones you carry)</small></h3>
+ <div id="wups"></div>
  <h3>Badges <small>(wear two)</small></h3>
  <div id="badges" class="lo"></div>
  <h3>Carry</h3>
@@ -257,7 +260,7 @@ const TUNE={
  attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
  nightPower:1.3,          // monsters hit this much harder at night
  nightSpeed:1.15,         // and move this much faster
- glordHealth:1400, glordPower:1.7, glordSpeed:70,
+ glordHealth:1800, glordPower:1.7, glordSpeed:70,
  // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
  // level 1 near the treehouse, and one more for every 420 steps away from it (about 22 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
@@ -265,7 +268,7 @@ const TUNE={
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.25, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
+ monsterHealthPerLevel:.3, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  bossGoo:330, bossGooGrows:50, glordGoo:1600,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
@@ -310,8 +313,8 @@ const MELEE={
  plunger:{name:'Super Plunger',short:'Plunger',job:'Softer hits, but every one slurps health back out of the monster. Hold for a mega slurp',
   dmg:14,cd:.46,range:60,arc:1.9,st:17,kb:1,  armor:1,len:39,wind:.06,act:.13,step:14,trail:'255,170,190',leech:.15,
   heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3},
-  // there are two in the game: the farmhouse chest and the Hall Monitor's last round. The second one Eli gets turns it into this
-  plus:{name:'Super Plunger +1',short:'Plunger +1',job:'Hits harder and slurps more health back',dmg:17,leech:.18,leechMost:.13,heavy:{dmg:34,leech:.34}}},
+  // there are two in the game: the farmhouse chest and the Hall Monitor's last round. The second one Eli gets makes it golden: one free weapon level (weaponup.js) and more slurping
+  plus:{job:'Two plungers in one. Slurps more health back',leech:.18,leechMost:.13,heavy:{leech:.34}}},
  hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
   dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
   heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands
@@ -987,7 +990,7 @@ function swing(heavy){
  const foe=kneeler(M.range+50),quick=foe?1:swingSpeed();   // the big one on a kneeling monster (crit.js) keeps its own time
  const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge)/quick,
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1)/quick,arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
-  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
+  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
  if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
  P.swingCd=(heavy?Hv.cd:M.cd)/quick+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
@@ -1033,7 +1036,7 @@ function shoot(){
  const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
  for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
-  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
+  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
 }
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){
@@ -1492,7 +1495,7 @@ function drawSwoosh(){
  const S=P.swing;if(!S||!S.started||S.slam)return;
  const M=MELEE[P.melee],pr=clamp(S.t/S.act,0,1),fade=clamp(1-(S.t-S.act)/.15,0,1);if(fade<=0)return;
  const head=S.arc*ease(pr),tail=S.arc*Math.max(ease(clamp((S.t-S.act*.5)/S.act,0,1))*.92,S.spin?ease(pr)-4.4/S.arc:0),R=S.range,n=16;if(head-tail<.03)return;
- const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':M.trail;
+ const at=(i,r)=>{const a=S.a0+S.dir*(tail+(head-tail)*i/n);ctx.lineTo(P.x+Math.cos(a)*r,P.y-2+Math.sin(a)*r);},gold=S.heavy||S.spin,col=gold?'255,207,59':swingCol(P.melee,M.trail);
  // fat in the middle, pointy at both ends
  const moon=(out,thick)=>{ctx.beginPath();for(let i=0;i<=n;i++)at(i,out);for(let i=n;i>=0;i--){const t=i/n;at(i,out-thick*(.35+.65*fade)*Math.pow(t,1.2)*(1-Math.pow(t,9)));}ctx.closePath();ctx.fill();};
  if(P.melee==='broom'){ // a few scratchy lines, like the straws made them
@@ -3679,8 +3682,8 @@ const roundsWon=()=>SAVE.flags.monitorWins??Math.min(1,SAVE.flags.monitorBeaten|
 const PLUNGER=MELEE.plunger,PLUNGER1={...PLUNGER,...PLUNGER.plus,heavy:{...PLUNGER.heavy,...PLUNGER.plus.heavy},isPlus:true};
 const plungerNow=()=>{MELEE.plunger=SAVE.flags.plungerPlus?PLUNGER1:PLUNGER;};
 function getPlunger(wait){
- const second=P.owned.melee.includes('plunger');if(second)SAVE.flags.plungerPlus=1;else P.owned.melee.push('plunger');
- plungerNow();P.melee='plunger';const t=tadaWeapon('melee','plunger');tadaSoon({...t,...(second?{top:'Two plungers! Upgraded!',text:MELEE.plunger.job+'.'}:{}),wait});
+ const second=P.owned.melee.includes('plunger');let back=0;if(second){const lv=weaponLv('plunger');SAVE.flags.plungerPlus=1;SAVE.flags['weapon plunger']=lv;if(!raiseWeapon('plunger')){back=weaponPrice('plunger',WEAPONUP.most-1);P.goo+=back;}}else P.owned.melee.push('plunger');
+ plungerNow();P.melee='plunger';const t=tadaWeapon('melee','plunger');tadaSoon({...t,...(second?{top:'Two plungers! Upgraded!',text:back?`Slurps more health back. It was already +${WEAPONUP.most}, so you get ${back} goo too.`:'Hits harder and slurps more health back.'}:{}),wait});
 }
 const INV={bye:null,wait:MONITOR.first,on:null,tweet:0,tw:0,deaths:0};
 const theMonitor=()=>enemies.find(e=>e.champ===HALLWAY&&!e.dead);
@@ -3977,6 +3980,39 @@ function drawWhistle(){
  ctx.save();ctx.translate(x+Math.sin(T*55)*2*k,y);ctx.rotate(Math.sin(T*6)*.04-.06);ctx.globalAlpha=clamp(Math.min(k*3,(1-k)*8),0,1);
  ctx.font=`${W<600?22:30}px 'Luckiest Guy',Impact,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=OUT;ctx.strokeText('tweeeet!',0,0);ctx.fillStyle=HALLWAY.col;ctx.fillText('tweeeet!',0,0);ctx.restore();
 }
+
+/* ================================================================
+   WEAPON LEVELS: every weapon can go up to +1, +2 and +3 at a campfire.
+   Each level makes that weapon hit harder. It works together with Strength.
+   The row in the campfire menu is for the weapons Eli carries right now. To upgrade
+   another one, pick it under Carry first.
+   Finding the second Super Plunger gives it one level for free: getPlunger in invader.js.
+   ================================================================ */
+const WEAPONUP={
+ most:3,
+ damage:.2,                    // each level adds this much of the weapon's own damage (.2 = 20%)
+ price:[1,2.2,4.5],            // what +1, +2 and +3 cost, times the number below
+ cost:{broom:60,bat:120,blaster:150,stick:160,plunger:160,spread:170,hammer:320},
+ glow:['','255,236,140','255,190,60','255,140,40'],   // the color of a swing at +1, +2 and +3
+};
+const weaponLv=k=>SAVE.flags['weapon '+k]??(k==='plunger'&&SAVE.flags.plungerPlus?1:0);   // an older save with the golden plunger has a +1
+const weaponPrice=(k,lv=weaponLv(k))=>Math.round(WEAPONUP.cost[k]*WEAPONUP.price[lv]);
+const weaponK=k=>1+WEAPONUP.damage*weaponLv(k);
+const weaponName=(k,short)=>{const w=MELEE[k]||RANGED[k],lv=weaponLv(k);return(short?w.short:w.name)+(lv?' +'+lv:'');};
+const swingCol=(k,col)=>WEAPONUP.glow[weaponLv(k)]||col;
+// makes a weapon one level better. false = it's already the best it can be
+function raiseWeapon(k){const lv=weaponLv(k);if(lv>=WEAPONUP.most)return false;SAVE.flags['weapon '+k]=lv+1;return true;}
+
+function renderWeaponUps(){
+ $('wups').innerHTML=[P.melee,P.ranged].filter(k=>WEAPONUP.cost[k]).map(k=>{
+  const lv=weaponLv(k),top=lv>=WEAPONUP.most,w=MELEE[k]||RANGED[k],hit=n=>Math.round(w.dmg*(1+WEAPONUP.damage*n)*eliPower()),many=w.shots>1?' x '+w.shots:'';
+  return `<div class="up" data-w="${k}"><div><nobr><b>${weaponName(k)}</b></nobr><small>Damage <nobr>${hit(lv)}${top?'':` → <b>${hit(lv+1)}</b>`}${many}</nobr></small></div>${top?'<b class="goo">MAX</b>':`<button data-wup="${k}" ${P.goo<weaponPrice(k)?'disabled':''}>Make it +${lv+1}: <nobr>${weaponPrice(k)} goo</nobr></button>`}</div>`;}).join('');
+}
+$('wups').addEventListener('click',e=>{
+ const k=e.target.closest('[data-wup]')?.dataset.wup;if(!k)return;const c=weaponPrice(k);if(P.goo<c||!raiseWeapon(k))return;
+ P.goo-=c;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
+ const row=$('wups').querySelector(`[data-w="${k}"]`),b=document.createElement('b');row.style.setProperty('--c',GOLD);b.className='gain';b.textContent='+'+weaponLv(k)+'!';row.append(b);row.classList.add('got');   // the same small pop as the other upgrades
+});
 
 /* ================================================================
    THE CRAWL (Josh's idea). If Eli runs out of health near a campfire, he isn't gooed yet:
@@ -8559,11 +8595,12 @@ function renderRest(){
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
  $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
+ renderWeaponUps();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
   return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
-  return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?w.name:'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
+  return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
  $('loadout').innerHTML=lo(MELEE,'melee',P.melee)+lo(RANGED,'ranged',P.ranged);
  renderHats();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
@@ -8590,8 +8627,8 @@ const KEYCAPS=document.querySelectorAll('#keys [data-k]');
 function updButtons(){
  setUI('nAmmo','text',String(P.ammo));setUI('chg','cd',Math.min(1,P.charge/TUNE.chargeTime).toFixed(2));
  const sw=$('bSwing').querySelector('span'),sh=$('bShoot').querySelector('span');
- if(sw.textContent!==MELEE[P.melee].short)sw.textContent=MELEE[P.melee].short;
- if(sh.textContent!==RANGED[P.ranged].short)sh.textContent=RANGED[P.ranged].short;
+ const mw=weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;
+ if(sh.textContent!==rw)sh.textContent=rw;
  setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
@@ -8601,7 +8638,7 @@ function updButtons(){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
   setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
@@ -9155,7 +9192,7 @@ addEventListener('keydown',e=>{if(!tada)return;e.preventDefault();e.stopImmediat
 
 const tadaWeapon=(kind,k)=>{
  const M=MELEE[k],W0=M||RANGED[k],times=M?Math.round(M.dmg/MELEE.broom.dmg*2)/2:0;
- return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:W0.name,text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
+ return {kind:'weapon',col:M?GOLD:W0.col,top:'New weapon!',name:weaponName(k),text:W0.job.replace(/\.$/,'')+'.'+(times>=1.5?` Hits ${times===2?'twice':times+' times'} as hard as the broom.`:M?'':' Hitting monsters up close reloads it.'),
   pose:'weapon',item:h=>{if(M)drawMelee(k,h.x,h.y,HOLD,0,62/M.len);else{ctx.save();ctx.translate(h.x,h.y);ctx.rotate(HOLD);ctx.scale(2.5,-2.5);ctx.translate(-2.5,-6);drawRanged(k,0,0,{x:1,y:0});ctx.restore();}heroFist(h.x,h.y,M?HOLD:HOLD+1.571,!!M);}};
 };
 const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
@@ -9256,7 +9293,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='085eecaf35',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='317c266322',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

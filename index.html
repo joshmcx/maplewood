@@ -33,7 +33,10 @@ input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
 .up small{display:block;color:#c9b6ef}
-.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
+.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}
+.up{position:relative}.up.got{animation:got .7s ease-out}@keyframes got{from{background:var(--c);transform:scale(1.03)}}
+.gain{position:absolute;right:58px;top:0;font-size:24px;color:var(--c);text-shadow:0 2px 0 #12081f,0 0 6px #12081f;pointer-events:none;opacity:0;animation:gain .9s ease-out}@keyframes gain{0%{opacity:0;transform:translateY(12px) scale(.6)}25%{opacity:1;transform:translateY(-8px) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
 #tada{position:absolute;left:0;top:0;width:100%;height:100%;display:none;z-index:50;touch-action:none}#tada.on{display:block}
 .goo{color:#b6ff3b;font-weight:800}
 details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;color:#ffcf3b;text-align:center;min-height:32px}
@@ -256,6 +259,9 @@ const TUNE={
  // level 1 near the treehouse, and one more for every 480 steps away from it (about 19 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
  safeZone:900, levelEvery:480,
+ // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
+ // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
+ levelMedium:-1, levelHard:3, levelSkull:10,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
@@ -2534,7 +2540,7 @@ function signAngle(e,lx,ly,up,down,out){
 function drawBossBars(e){
  if(e.hidden)return;
  if(e.brain.top)e.brain.top(e);
- const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
+ const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);levelTag(e.level,e.x,y-28,14);
  rr(ctx,e.x-w/2-3,y-3,w+6,19,6);ctx.fillStyle=OUT;ctx.fill();
  rr(ctx,e.x-w/2,y,Math.max(3,w*Math.max(0,e.hp)/e.maxHp),7,3);ctx.fillStyle=e.half?'#ff3b6b':'#ff5a78';ctx.fill();
  const k=e.state==='kneel'?1:e.bal/e.brain.balance;if(k>.02){rr(ctx,e.x-w/2,y+9,w*k,4,2);ctx.fillStyle=e.state==='kneel'&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();}
@@ -7717,7 +7723,7 @@ function renderRest(){
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
 }
-$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;const was={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k];P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();showTada(tadaUpgrade(k,was));upTold=true;});
+$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();upPop(k);upTold=true;});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
@@ -7798,6 +7804,20 @@ function draw(){
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}
 }
+// a monster's level, colored by how hard it is for Eli right now: green easy, yellow medium, red hard.
+// Way above him it's just a skull. Buying an upgrade changes the colors right away. The limits are in TUNE
+function levelTag(level,x,y,size){
+ const more=level-eliLevel();
+ if(more>=TUNE.levelSkull){drawSkull(x,y-size*.65,size*.75);return;}
+ label('Lv '+level,x,y,more>=TUNE.levelHard?'#ff5252':more>=TUNE.levelMedium?'#ffd84a':'#7dff8a',size);
+}
+function drawSkull(x,y,r){
+ const shape=()=>{ctx.beginPath();ctx.arc(x,y-r*.15,r*.95,2.5,6.924);ctx.lineTo(x+r*.52,y+r*.95);ctx.lineTo(x-r*.52,y+r*.95);ctx.closePath();};
+ ctx.lineJoin='round';shape();ctx.lineWidth=5;ctx.strokeStyle='rgba(15,5,30,.9)';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();
+ for(const o of[-1,1])oval(x+o*r*.4,y-r*.05,r*.27,r*.31,'#1a0d2b');                        // eyes
+ ctx.fillStyle='#1a0d2b';ctx.beginPath();ctx.moveTo(x,y+r*.22);ctx.lineTo(x+r*.13,y+r*.45);ctx.lineTo(x-r*.13,y+r*.45);ctx.fill();   // nose
+ ctx.strokeStyle='#1a0d2b';ctx.lineWidth=Math.max(1,r*.11);for(const o of[-.2,.2]){ctx.beginPath();ctx.moveTo(x+o*r,y+r*.65);ctx.lineTo(x+o*r,y+r*.95);ctx.stroke();}   // teeth
+}
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
  if(!e.gone&&!e.inAir&&!e.hidden){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
@@ -7819,8 +7839,8 @@ function drawEnemy(e){
  if(!e.champ&&!e.gone)stanceBar(e.x,e.y-e.r-top+5,33,e);
  if(kneeling(e)&&!e.brain&&!e.gone)dizzyStars(e.x,e.y-e.r-6,e.r*.9+4,3);
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
- // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
- if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
+ // its level, once it's awake
+ if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
@@ -7944,7 +7964,7 @@ function drawHUD(){
   rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
-  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);
+  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
  drawFelled();
  if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
@@ -8233,12 +8253,11 @@ function drawFelled(){
 
 /* ================================================================
    TA-DA! Eli holds up what he just got, with light rays, sparkles and a pop.
-   Used for campfire upgrades, new weapons and new badges.
+   Used for things he finds or wins: weapons and badges. Campfire upgrades only get a small pop, see upPop.
    It also tells Eli when he has enough goo for an upgrade.
    ================================================================ */
 const TADA={
- upgrade:{time:2.2,skip:.45},    // seconds on screen, and how soon a tap closes it
- weapon: {time:7,  skip:1.1},    // longer, so there's time to read what it does. A tap in the middle of a fight shouldn't close it right away
+ weapon: {time:7,  skip:1.1},    // seconds on screen, and how soon a tap closes it. A tap in the middle of a fight shouldn't close it right away
  badge:  {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -8261,12 +8280,6 @@ const tadaWeapon=(kind,k)=>{
 };
 const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
 const HOLD=-1.95;                                                    // which way he points a new weapon: up, and over his head
-const UPLOOK={hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'};                  // the colors of the heart, the bolt and the star
-function tadaUpgrade(k,was){
- const now={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k],word={hp:'Health',st:'Stamina',pw:'Damage'}[k],pc=k==='pw'?'%':'';
- return {kind:'upgrade',col:UPLOOK[k],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,pose:k==='st'?'weapon':'hold',
-  item:h=>{if(!h)return drawPrize(k,UPLOOK[k]);ctx.save();ctx.translate(h.x-5,h.y-25);ctx.rotate(-.45);drawPrize(k,UPLOOK[k]);ctx.restore();heroFist(h.x,h.y,HOLD,true);}};
-}
 
 const popIn=(t,at,len)=>{const q=clamp((t-at)/len,0,1)-1;return t<at?0:1+2.7*q*q*q+1.7*q*q;};   // grows a bit too far, then settles
 function drawTada(dt){
@@ -8301,13 +8314,12 @@ function drawTada(dt){
  // the words
  const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.665,z=clamp(side?H/420:W/400,.85,1.7);
  const word=(txt,yy,size,col,p)=>{if(p<=0)return;g.save();g.translate(cx,yy);g.scale(p,p);g.font=`${size}px 'Luckiest Guy',Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=size*.22;g.strokeStyle=OUT;g.strokeText(txt,0,0,cw);g.fillStyle=col;g.fillText(txt,0,0,cw);g.restore();};
- const upg=o.kind==='upgrade';
- word(o.top,cy,(upg?54:27)*z,upg?GOLD:'#fff',popIn(t,HIT+.08,.35));
- word(o.name,cy+42*z,(upg?28:44)*z,upg?'#fff':GOLD,popIn(t,HIT+.22,.35));
+ word(o.top,cy,27*z,'#fff',popIn(t,HIT+.08,.35));
+ word(o.name,cy+42*z,44*z,GOLD,popIn(t,HIT+.22,.35));
  if(t>HIT+.4){g.globalAlpha=Math.min(1,(t-HIT-.4)*4);g.font=`800 ${17*z}px Nunito,sans-serif`;g.textAlign='center';g.fillStyle='#fff';let line='',yy=cy+72*z;
   for(const w of o.text.split(' ')){if(line&&g.measureText(line+w).width>Math.min(cw,430*z)){g.fillText(line,cx,yy);line='';yy+=23*z;}line+=w+' ';}
   g.fillText(line,cx,yy);
-  if(!upg&&t>o.skip){g.globalAlpha=.65+.35*Math.sin(t*5);g.font=`800 ${15*z}px Nunito,sans-serif`;g.fillStyle=GOLD;g.fillText(isTouch?'Tap to keep going':'Press any key',cx,yy+36*z);}g.globalAlpha=1;}
+  if(t>o.skip){g.globalAlpha=.65+.35*Math.sin(t*5);g.font=`800 ${15*z}px Nunito,sans-serif`;g.fillStyle=GOLD;g.fillText(isTouch?'Tap to keep going':'Press any key',cx,yy+36*z);}g.globalAlpha=1;}
  // SHAZAM: lightning comes down, then one soft flash
  if(t<HIT+.12){const end=iy;g.lineJoin='miter';g.beginPath();g.moveTo(ix+W*.1,-10);for(let i=1;i<6;i++)g.lineTo(ix+(i%2?-1:1)*k*(9-i),end*i/6*Math.min(1,t/HIT+.2));g.lineTo(ix,end*Math.min(1,t/HIT+.2));
   for(const[w,c]of[[k*6,o.col],[k*2.6,'#fff']]){g.lineWidth=w;g.strokeStyle=c;g.stroke();}}
@@ -8327,6 +8339,13 @@ for(const ch of CHESTS){
   const y=ch.y-34+Math.sin(T*2.4)*1.5,ok=P.goo>=ch.cost;ctx.font='800 13px Nunito,sans-serif';const w=ctx.measureText(ch.cost).width+32;
   rr(ctx,ch.x-w/2,y-11,w,22,11);ctx.fillStyle=ok?LIME:'rgba(18,8,32,.85)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=ok?OUT:LIME;ctx.stroke();
   gooDrop(ctx,ch.x-w/2+13,y+3,4.5,OUT,1.2);ctx.textAlign='left';ctx.fillStyle=ok?'#1d0f33':'#fff';ctx.fillText(ch.cost,ch.x-w/2+22,y+4.8);}});
+}
+
+/* ---------- campfire upgrades ---------- */
+// the row he tapped lights up in its color for a moment, and what he got floats up from the button
+function upPop(k){
+ const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',{hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'}[k]);
+ b.className='gain';b.textContent={hp:'+'+TUNE.healthPerLevel,st:'+'+TUNE.staminaPerLevel,pw:'+'+Math.round(TUNE.powerPerLevel*100)+'%'}[k];row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */
@@ -8357,7 +8376,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='9d4b021e84',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='0ce16aa254',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

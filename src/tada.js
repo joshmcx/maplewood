@@ -1,11 +1,10 @@
 /* ================================================================
    TA-DA! Eli holds up what he just got, with light rays, sparkles and a pop.
-   Used for campfire upgrades, new weapons and new badges.
+   Used for things he finds or wins: weapons and badges. Campfire upgrades only get a small pop, see upPop.
    It also tells Eli when he has enough goo for an upgrade.
    ================================================================ */
 const TADA={
- upgrade:{time:2.2,skip:.45},    // seconds on screen, and how soon a tap closes it
- weapon: {time:7,  skip:1.1},    // longer, so there's time to read what it does. A tap in the middle of a fight shouldn't close it right away
+ weapon: {time:7,  skip:1.1},    // seconds on screen, and how soon a tap closes it. A tap in the middle of a fight shouldn't close it right away
  badge:  {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,12 +27,6 @@ const tadaWeapon=(kind,k)=>{
 };
 const tadaBadge=id=>({kind:'badge',col:BADGES[id].col,top:'New badge!',name:BADGES[id].name,text:BADGES[id].good+'. Change badges at a campfire.',item:()=>drawBadge(ctx,id,0,-4,29)});
 const HOLD=-1.95;                                                    // which way he points a new weapon: up, and over his head
-const UPLOOK={hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'};                  // the colors of the heart, the bolt and the star
-function tadaUpgrade(k,was){
- const now={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k],word={hp:'Health',st:'Stamina',pw:'Damage'}[k],pc=k==='pw'?'%':'';
- return {kind:'upgrade',col:UPLOOK[k],top:'Level '+eliLevel()+'!',name:{hp:'More Health',st:'More Stamina',pw:'More Power'}[k],text:`${word} went from ${was}${pc} to ${now}${pc}`,pose:k==='st'?'weapon':'hold',
-  item:h=>{if(!h)return drawPrize(k,UPLOOK[k]);ctx.save();ctx.translate(h.x-5,h.y-25);ctx.rotate(-.45);drawPrize(k,UPLOOK[k]);ctx.restore();heroFist(h.x,h.y,HOLD,true);}};
-}
 
 const popIn=(t,at,len)=>{const q=clamp((t-at)/len,0,1)-1;return t<at?0:1+2.7*q*q*q+1.7*q*q;};   // grows a bit too far, then settles
 function drawTada(dt){
@@ -68,13 +61,12 @@ function drawTada(dt){
  // the words
  const cx=side?W*.72:W/2,cw=side?W*.5:W-36,cy=side?H*.36:H*.665,z=clamp(side?H/420:W/400,.85,1.7);
  const word=(txt,yy,size,col,p)=>{if(p<=0)return;g.save();g.translate(cx,yy);g.scale(p,p);g.font=`${size}px 'Luckiest Guy',Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=size*.22;g.strokeStyle=OUT;g.strokeText(txt,0,0,cw);g.fillStyle=col;g.fillText(txt,0,0,cw);g.restore();};
- const upg=o.kind==='upgrade';
- word(o.top,cy,(upg?54:27)*z,upg?GOLD:'#fff',popIn(t,HIT+.08,.35));
- word(o.name,cy+42*z,(upg?28:44)*z,upg?'#fff':GOLD,popIn(t,HIT+.22,.35));
+ word(o.top,cy,27*z,'#fff',popIn(t,HIT+.08,.35));
+ word(o.name,cy+42*z,44*z,GOLD,popIn(t,HIT+.22,.35));
  if(t>HIT+.4){g.globalAlpha=Math.min(1,(t-HIT-.4)*4);g.font=`800 ${17*z}px Nunito,sans-serif`;g.textAlign='center';g.fillStyle='#fff';let line='',yy=cy+72*z;
   for(const w of o.text.split(' ')){if(line&&g.measureText(line+w).width>Math.min(cw,430*z)){g.fillText(line,cx,yy);line='';yy+=23*z;}line+=w+' ';}
   g.fillText(line,cx,yy);
-  if(!upg&&t>o.skip){g.globalAlpha=.65+.35*Math.sin(t*5);g.font=`800 ${15*z}px Nunito,sans-serif`;g.fillStyle=GOLD;g.fillText(isTouch?'Tap to keep going':'Press any key',cx,yy+36*z);}g.globalAlpha=1;}
+  if(t>o.skip){g.globalAlpha=.65+.35*Math.sin(t*5);g.font=`800 ${15*z}px Nunito,sans-serif`;g.fillStyle=GOLD;g.fillText(isTouch?'Tap to keep going':'Press any key',cx,yy+36*z);}g.globalAlpha=1;}
  // SHAZAM: lightning comes down, then one soft flash
  if(t<HIT+.12){const end=iy;g.lineJoin='miter';g.beginPath();g.moveTo(ix+W*.1,-10);for(let i=1;i<6;i++)g.lineTo(ix+(i%2?-1:1)*k*(9-i),end*i/6*Math.min(1,t/HIT+.2));g.lineTo(ix,end*Math.min(1,t/HIT+.2));
   for(const[w,c]of[[k*6,o.col],[k*2.6,'#fff']]){g.lineWidth=w;g.strokeStyle=c;g.stroke();}}
@@ -94,6 +86,13 @@ for(const ch of CHESTS){
   const y=ch.y-34+Math.sin(T*2.4)*1.5,ok=P.goo>=ch.cost;ctx.font='800 13px Nunito,sans-serif';const w=ctx.measureText(ch.cost).width+32;
   rr(ctx,ch.x-w/2,y-11,w,22,11);ctx.fillStyle=ok?LIME:'rgba(18,8,32,.85)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=ok?OUT:LIME;ctx.stroke();
   gooDrop(ctx,ch.x-w/2+13,y+3,4.5,OUT,1.2);ctx.textAlign='left';ctx.fillStyle=ok?'#1d0f33':'#fff';ctx.fillText(ch.cost,ch.x-w/2+22,y+4.8);}});
+}
+
+/* ---------- campfire upgrades ---------- */
+// the row he tapped lights up in its color for a moment, and what he got floats up from the button
+function upPop(k){
+ const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',{hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'}[k]);
+ b.className='gain';b.textContent={hp:'+'+TUNE.healthPerLevel,st:'+'+TUNE.staminaPerLevel,pw:'+'+Math.round(TUNE.powerPerLevel*100)+'%'}[k];row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */

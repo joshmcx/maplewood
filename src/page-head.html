@@ -33,7 +33,10 @@ input{font:800 18px Nunito,sans-serif;min-height:44px;border-radius:12px;border:
 .tip{font-size:14px;color:#c9b6ef}
 .up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a0e2e;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left}
 .up small{display:block;color:#c9b6ef}
-.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
+.up button:not(:disabled){animation:ready 1.1s ease-in-out infinite alternate}
+.up{position:relative}.up.got{animation:got .7s ease-out}@keyframes got{from{background:var(--c);transform:scale(1.03)}}
+.gain{position:absolute;right:58px;top:0;font-size:24px;color:var(--c);text-shadow:0 2px 0 #12081f,0 0 6px #12081f;pointer-events:none;opacity:0;animation:gain .9s ease-out}@keyframes gain{0%{opacity:0;transform:translateY(12px) scale(.6)}25%{opacity:1;transform:translateY(-8px) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes ready{to{box-shadow:0 0 0 3px #b6ff3b,0 0 16px #b6ff3b}}
 #tada{position:absolute;left:0;top:0;width:100%;height:100%;display:none;z-index:50;touch-action:none}#tada.on{display:block}
 .goo{color:#b6ff3b;font-weight:800}
 details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;color:#ffcf3b;text-align:center;min-height:32px}

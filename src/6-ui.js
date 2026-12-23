@@ -104,7 +104,7 @@ function renderRest(){
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
 }
-$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;const was={hp:P.maxHp,st:P.maxSt,pw:Math.round(eliPower()*100)}[k];P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();showTada(tadaUpgrade(k,was));upTold=true;});
+$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();upPop(k);upTold=true;});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
@@ -185,6 +185,20 @@ function draw(){
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}
 }
+// a monster's level, colored by how hard it is for Eli right now: green easy, yellow medium, red hard.
+// Way above him it's just a skull. Buying an upgrade changes the colors right away. The limits are in TUNE
+function levelTag(level,x,y,size){
+ const more=level-eliLevel();
+ if(more>=TUNE.levelSkull){drawSkull(x,y-size*.65,size*.75);return;}
+ label('Lv '+level,x,y,more>=TUNE.levelHard?'#ff5252':more>=TUNE.levelMedium?'#ffd84a':'#7dff8a',size);
+}
+function drawSkull(x,y,r){
+ const shape=()=>{ctx.beginPath();ctx.arc(x,y-r*.15,r*.95,2.5,6.924);ctx.lineTo(x+r*.52,y+r*.95);ctx.lineTo(x-r*.52,y+r*.95);ctx.closePath();};
+ ctx.lineJoin='round';shape();ctx.lineWidth=5;ctx.strokeStyle='rgba(15,5,30,.9)';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();
+ for(const o of[-1,1])oval(x+o*r*.4,y-r*.05,r*.27,r*.31,'#1a0d2b');                        // eyes
+ ctx.fillStyle='#1a0d2b';ctx.beginPath();ctx.moveTo(x,y+r*.22);ctx.lineTo(x+r*.13,y+r*.45);ctx.lineTo(x-r*.13,y+r*.45);ctx.fill();   // nose
+ ctx.strokeStyle='#1a0d2b';ctx.lineWidth=Math.max(1,r*.11);for(const o of[-.2,.2]){ctx.beginPath();ctx.moveTo(x+o*r,y+r*.65);ctx.lineTo(x+o*r,y+r*.95);ctx.stroke();}   // teeth
+}
 function drawEnemy(e){
  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
  if(!e.gone&&!e.inAir&&!e.hidden){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
@@ -206,8 +220,8 @@ function drawEnemy(e){
  if(!e.champ&&!e.gone)stanceBar(e.x,e.y-e.r-top+5,33,e);
  if(kneeling(e)&&!e.brain&&!e.gone)dizzyStars(e.x,e.y-e.r-6,e.r*.9+4,3);
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
- // its level, once it's awake. White: fair fight. Orange: tough. Red: come back later
- if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone){const more=e.level-eliLevel();label('Lv '+e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),more>4?'#ff6b6b':more>1?'#ffb347':'#fff',11);}
+ // its level, once it's awake
+ if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
 }
 // a helmet shambler wears a trash can lid. It only comes off when the armor cracks.
@@ -331,7 +345,7 @@ function drawHUD(){
   rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
  if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
-  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);
+  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
  drawFelled();
  if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);

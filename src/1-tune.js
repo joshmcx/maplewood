@@ -43,6 +43,9 @@ const TUNE={
  // level 1 near the treehouse, and one more for every 480 steps away from it (about 19 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
  safeZone:900, levelEvery:480,
+ // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
+ // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
+ levelMedium:-1, levelHard:3, levelSkull:10,
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile

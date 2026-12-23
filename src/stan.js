@@ -216,7 +216,7 @@ function signAngle(e,lx,ly,up,down,out){
 function drawBossBars(e){
  if(e.hidden)return;
  if(e.brain.top)e.brain.top(e);
- const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);
+ const tall=e.type==='jelly'?(e.flat?.6:1.55)*e.r+18:58,y=e.y-e.r-tall-(e.lift||0),w=130;label(e.champ.name,e.x,y-8,BADGES[e.champ.badge].col,17);levelTag(e.level,e.x,y-28,14);
  rr(ctx,e.x-w/2-3,y-3,w+6,19,6);ctx.fillStyle=OUT;ctx.fill();
  rr(ctx,e.x-w/2,y,Math.max(3,w*Math.max(0,e.hp)/e.maxHp),7,3);ctx.fillStyle=e.half?'#ff3b6b':'#ff5a78';ctx.fill();
  const k=e.state==='kneel'?1:e.bal/e.brain.balance;if(k>.02){rr(ctx,e.x-w/2,y+9,w*k,4,2);ctx.fillStyle=e.state==='kneel'&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();}

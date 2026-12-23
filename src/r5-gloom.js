@@ -597,6 +597,7 @@ room({...MU,doors:[{side:'s',at:188,w:64},{side:'w',at:120,w:60}],sign:'MUSEUM O
  const{x,y}=MU;for(let a=0;a<11;a++)for(let b=0;b<7;b++)if((a+b)%2){g.fillStyle='#d6e8e0';g.fillRect(x+a*40,y+b*40+10,40,40);}rr(g,x+196,y+60,48,230,2);g.fillStyle='#c03a5a';g.fill();g.strokeStyle='#ffcf6b';g.lineWidth=3;g.stroke();
  case_(g,x+64,y+92,q=>{rr(q,-15,-20,30,20,5);gInk(q,'#c9cdd6',2.2);q.fillStyle=OUT;q.fillRect(-9,-19,18,3);});
  case_(g,x+146,y+92,q=>{rr(q,-13,-14,26,12,5);gInk(q,'#fff',2);rr(q,-11,-27,22,13,3);gInk(q,'#fff',2);gOval(q,0,-10,8,3,'#9fd8ff');});
+ case_(g,x+220,y+92,q=>{});   // the sash hangs in this one: sash.js
  case_(g,x+294,y+92,q=>{rr(q,-19,-13,38,6,3);gInk(q,'#ff6b4a',2);for(const s of[-11,11]){q.beginPath();q.arc(s,-4,4,0,TAU);gInk(q,'#ffcf3b',1.8);}});
  case_(g,x+376,y+92,q=>{q.beginPath();q.arc(0,-13,10,0,TAU);gInk(q,'#ff5f5f',2.2);gOval(q,0,-13,7,7,'#fff');q.strokeStyle=OUT;q.lineWidth=2;q.beginPath();q.moveTo(0,-18);q.lineTo(0,-13);q.lineTo(4,-11);q.stroke();for(const s of[-8,8])gOval(q,s,-24,4,3.4,'#ffcf3b');});
  case_(g,x+78,y+196,q=>{q.strokeStyle=OUT;q.lineWidth=3;q.beginPath();q.moveTo(0,0);q.lineTo(0,-22);q.stroke();q.beginPath();q.arc(0,-14,17,PI,0);q.closePath();gInk(q,'#6a7bff',2.2);});

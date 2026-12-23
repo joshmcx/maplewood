@@ -91,6 +91,7 @@ body.crawling .tb{opacity:.25}
 .lo button.sel{background:#ffcf3b;color:#1d0f33;border-color:#fff}
 .lo button:disabled{opacity:.5}
 #gunParts button{position:relative}#gunParts i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #1d0f33;margin-right:5px;vertical-align:-1px}#gunParts .tag{font-weight:800;color:#b6ff3b;opacity:1}#gunParts .sel .tag{color:#1d0f33}
+#slots{display:flex;justify-content:center;gap:8px;margin:0 0 8px}#slots canvas{width:38px;height:38px}
 #badges button{max-width:176px;padding-top:6px}#badges canvas{width:32px;height:32px;display:block;margin-bottom:2px}#badges button:disabled{opacity:.65}
 #hats button{width:92px;text-align:center;font-size:12px;padding:4px 6px 7px}#hats canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
 #map{width:100%;height:auto;max-width:560px;border-radius:12px;border:2px solid #5a3a8a;display:block;margin:8px auto;background:#1a0e2e}
@@ -197,7 +198,8 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <h3 id="gunH">Gun <small>(one part fits at a time)</small></h3>
  <div id="gunUps"></div>
  <div id="gunParts" class="lo"></div>
- <h3>Badges <small>(wear two)</small></h3>
+ <h3>Badges <small id="slotsTxt"></small></h3>
+ <div id="slots"></div>
  <div id="badges" class="lo"></div>
  <h3>Carry</h3>
  <div id="loadout"></div>
@@ -967,7 +969,7 @@ function updEli(dt){
  if(act.roll){P.wantRoll=TUNE.swingBuffer;if(P.st<=0)A.noSt=.3;}
 
  // drinking juice: Eli stands still for a moment
- if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
+ if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*dt/TUNE.juiceTime);return;}
  P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
  if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
  if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.jog=P.jogT=0;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
@@ -1021,7 +1023,7 @@ function swing(heavy){
  const foe=kneeler(M.range+50),quick=foe?1:swingSpeed();   // the big one on a kneeling monster (crit.js) keeps its own time
  const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge)/quick,
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1)/quick,arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
-  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
+  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
  if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
  P.swingCd=(heavy?Hv.cd:M.cd)/quick+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
@@ -1076,7 +1078,6 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
- if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
  const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
  const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
  if(!sneak&&!poke&&blockHit(e,crack||1,fromBullet))return;
@@ -1239,7 +1240,7 @@ function resetBoss(){
 }
 function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
- if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
+ if(!fromBullet)bigStopGlord();
  if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
  if(!fromBullet)slurp(B,dmg);
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
@@ -2661,8 +2662,8 @@ function drawLid(e,C,lx,ly){
 
 /* ================================================================
    BADGES: what makes one Eli fight differently from another.
-   Every badge is good at one thing, and most cost him something else. He can wear two,
-   and swap them at any campfire. They never stack and never level up.
+   Every badge is good at one thing and has no downside: the limit is how many he can wear. That's two,
+   or three once he finds the sash (sash.js). He swaps them at any campfire. They never stack and never level up.
    Each badge is held by a tough monster with a name (CHAMPS). Beat it and the badge is his for good.
    Want to change one? The numbers are right here. Want a new one? Add it to BADGES, give it a
    champ, and ask wears('its name') wherever it should change the rules.
@@ -2670,18 +2671,18 @@ function drawLid(e,C,lx,ly){
 const BADGES={
  slippery:{name:'Slippery',col:'#7fd8ff',good:'About 1 in 4 attacks slide right off you and miss',
   chance:.25, slide:22, time:.4},                  // chance = how often an attack misses. slide = how far he slips aside. time = how long the slip shows
- big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',bad:'Quick taps cost more stamina',
-  tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
- bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
-  bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
- trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'',
+ big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',
+  dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
+ bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',
+  bump:.7, shove:1.5},                             // bump = how much of your hit the next monster takes
+ trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',
   dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
- last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
-  low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
- cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',bad:'You carry 1 juice box less',
-  juice:1, every:2.4, dmg:2.2, run:3, hold:.5, bar:12, far:330},   // every = seconds between pounces. dmg = how much harder than a normal swipe. run = how fast they get there. hold = how long an ordinary monster is stuck. bar = how much a pounce fills the white bar
+ last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',
+  low:.3, hit:1.8},                                // low = how little health he needs to have left. hit = how much harder
+ cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',
+  every:2.4, dmg:2.2, run:3, hold:.5, bar:8, far:330},   // every = seconds between pounces. dmg = how much harder than a normal swipe. run = how fast they get there. hold = how long an ordinary monster is stuck. bar = how much a pounce fills the white bar
 };
-const BADGE_SLOTS=2;
+const BADGE_SLOTS=2;                               // and one more with the sash: badgeSlots()
 const CHAMPS=[
  {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
@@ -2710,13 +2711,12 @@ function winBadge(c){
  felled(2,c.name);
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
  if(P.badges.own.includes(c.badge)){saveGame();return;}
- P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);P.juice=Math.min(P.juice,maxJuice());
+ P.badges.own.push(c.badge);if(P.badges.on.length<badgeSlots())P.badges.on.push(c.badge);
  tadaSoon({...tadaBadge(c.badge),wait:FELLED.time+.2});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
-function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
+function wearBadge(id){ // tap to wear, tap again to take off. One too many takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
- if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
+ if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);while(on.length>badgeSlots())on.shift();}
 }
 const maxAmmo=()=>gunHolds(P.ranged);   // gun.js
 
@@ -2726,7 +2726,6 @@ function badgeSwing(){
  return lastKid()?BADGES.last.hit:1;
 }
 const lastKid=()=>wears('last')&&P.hp<=P.maxHp*BADGES.last.low;
-const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
 // Slippery: pure luck, no button. Eli slips out of an attack that should have hit him. True if it missed
 function slipAway(from){
  const K=BADGES.slippery;if(!wears('slippery')||Math.random()>=K.chance)return false;
@@ -2739,7 +2738,6 @@ function slipAway(from){
  return true;
 }
 const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
-const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
 const BUSY={wind:1,rwind:1,rdash:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){
@@ -8095,6 +8093,7 @@ room({...MU,doors:[{side:'s',at:188,w:64},{side:'w',at:120,w:60}],sign:'MUSEUM O
  const{x,y}=MU;for(let a=0;a<11;a++)for(let b=0;b<7;b++)if((a+b)%2){g.fillStyle='#d6e8e0';g.fillRect(x+a*40,y+b*40+10,40,40);}rr(g,x+196,y+60,48,230,2);g.fillStyle='#c03a5a';g.fill();g.strokeStyle='#ffcf6b';g.lineWidth=3;g.stroke();
  case_(g,x+64,y+92,q=>{rr(q,-15,-20,30,20,5);gInk(q,'#c9cdd6',2.2);q.fillStyle=OUT;q.fillRect(-9,-19,18,3);});
  case_(g,x+146,y+92,q=>{rr(q,-13,-14,26,12,5);gInk(q,'#fff',2);rr(q,-11,-27,22,13,3);gInk(q,'#fff',2);gOval(q,0,-10,8,3,'#9fd8ff');});
+ case_(g,x+220,y+92,q=>{});   // the sash hangs in this one: sash.js
  case_(g,x+294,y+92,q=>{rr(q,-19,-13,38,6,3);gInk(q,'#ff6b4a',2);for(const s of[-11,11]){q.beginPath();q.arc(s,-4,4,0,TAU);gInk(q,'#ffcf3b',1.8);}});
  case_(g,x+376,y+92,q=>{q.beginPath();q.arc(0,-13,10,0,TAU);gInk(q,'#ff5f5f',2.2);gOval(q,0,-13,7,7,'#fff');q.strokeStyle=OUT;q.lineWidth=2;q.beginPath();q.moveTo(0,-18);q.lineTo(0,-13);q.lineTo(4,-11);q.stroke();for(const s of[-8,8])gOval(q,s,-24,4,3.4,'#ffcf3b');});
  case_(g,x+78,y+196,q=>{q.strokeStyle=OUT;q.lineWidth=3;q.beginPath();q.moveTo(0,0);q.lineTo(0,-22);q.stroke();q.beginPath();q.arc(0,-14,17,PI,0);q.closePath();gInk(q,'#6a7bff',2.2);});
@@ -9143,7 +9142,7 @@ const FLAVORS=[
  {id:'salt',  name:'Sea Breeze Peach',   col:'#ff8f6b',x:8455,y:5645, line:'It fell out of a car that turned around just in time.'}, // the last bit of the broken bridge
 ];
 const gotFlavor=f=>!!SAVE.flags['juice '+f.id];
-const maxJuice=()=>TUNE.juiceBoxes+FLAVORS.filter(gotFlavor).length-(wears('cats')?BADGES.cats.juice:0);
+const maxJuice=()=>TUNE.juiceBoxes+FLAVORS.filter(gotFlavor).length;
 
 // draws a juice box. x,y = its middle, k = how big (1 = 18 wide)
 function drawJuiceBox(x,y,k,col){
@@ -9211,6 +9210,46 @@ live({x:LAMP.x,y:LAMP.y,w:60,h:60,z:'glow',draw(){const d=darkness();if(hasLamp(
 thing({x:LAMP.x,y:1082,r:50,up:62,verb:'Take',when:()=>!hasLamp(),act(){
  SAVE.flags.headlamp=1;poof(LAMP.x,LAMP.y,LAMP.col,14);A.sqv+=8;saveGame();
  tadaSoon({kind:'lamp',col:LAMP.col,top:'You found a light!',name:'Headlamp',text:'25 cents. You leave an IOU. Now you can see a lot farther at night.',item:()=>drawLamp(0,-2,1.6,true)});}});
+
+/* ================================================================
+   THE BADGE SASH: gives Eli a third badge slot, for good.
+   It hangs in the Museum of Human Things in the Gloomlands, with the wrong label like everything there.
+   Nothing points to it. The campfire only shows that there is a third slot and that it's locked.
+   ================================================================ */
+const SASH={x:8860,y:612,col:'#ff6b4a'};        // the case in the middle of the museum (MU in r5-gloom.js)
+const hasSash=()=>!!SAVE.flags.sash;
+const badgeSlots=()=>BADGE_SLOTS+(hasSash()?1:0);
+
+// the sash, folded once, with room for three badges. x,y = its middle, k = how big (1 = about 40 high)
+function drawSash(x,y,k){
+ const c=ctx;c.save();c.translate(x,y);c.scale(k,k);c.lineCap=c.lineJoin='round';
+ for(const[w,q]of[[10,OUT],[6,'#c9432a']]){c.lineWidth=w;c.strokeStyle=q;c.beginPath();c.moveTo(-6,-17);c.bezierCurveTo(9,-22,20,-6,10,16);c.stroke();}   // the half that goes behind his back
+ c.beginPath();c.moveTo(-13,-19);c.lineTo(-1,-19);c.lineTo(15,17);c.lineTo(9,21);c.lineTo(3,17);c.closePath();inked(SASH.col,2);
+ c.strokeStyle='#ffe08a';c.lineWidth=1.3;c.beginPath();c.moveTo(-9.5,-16.5);c.lineTo(4.6,15.6);c.moveTo(-2.9,-16.5);c.lineTo(12.4,15.6);c.stroke();
+ ['#7fd8ff','#b6ff3b',GOLD].forEach((q,i)=>{const px=-4.6+i*4.9,py=-11.5+i*10.6;c.beginPath();for(let n=0;n<16;n++){const a=n/16*6.283,r=n%2?3.7:4.6;c.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}c.closePath();inked(q,1.4);});
+ c.restore();
+}
+live({x:SASH.x,y:SASH.y-10,w:80,h:110,sortY:SASH.y+20,draw(){
+ if(!hasSash()){drawSash(SASH.x,SASH.y-19,.8);if(Math.sin(T*2.2)>.86)star(SASH.x-12,SASH.y-30,5,'#fff',T);}
+ rr(ctx,SASH.x-23,SASH.y-38,46,38,3);ctx.fillStyle='rgba(190,240,255,.16)';ctx.fill();}});
+wall(SASH.x-27,SASH.y-12,54,34,'room');
+thing({x:SASH.x,y:SASH.y+36,r:46,up:86,verb:'Take',when:()=>!hasSash(),act(){
+ SAVE.flags.sash=1;poof(SASH.x,SASH.y-20,SASH.col,16);A.sqv+=8;saveGame();
+ tadaSoon({kind:'sash',col:SASH.col,top:'A third badge slot!',name:'Badge Sash',text:'The label says VERY LONG BIB. Now you can wear 3 badges. Pick them at a campfire.',item:()=>drawSash(0,-4,1.75)});}});
+thing({x:SASH.x,y:SASH.y+36,r:46,up:86,verb:'Read',when:hasSash,title:'INVISIBLE BIB',text:'The guide has already written a new label. It is very proud of this one.'});
+
+// the row of slots at the campfire: what he wears, what is empty and what is still locked
+function drawSlot(g,i){
+ const id=P.badges.on[i],locked=i>=badgeSlots();g.clearRect(0,0,64,64);
+ if(id){drawBadge(g,id,32,32,27);return;}
+ g.save();g.translate(32,32);g.lineWidth=3;g.setLineDash([7,6]);g.strokeStyle=locked?'rgba(255,255,255,.35)':'rgba(255,255,255,.7)';g.beginPath();g.arc(0,0,26,0,6.283);g.stroke();g.setLineDash([]);
+ if(locked){g.fillStyle=g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=4;g.beginPath();g.arc(0,-5,7.5,3.1416,0);g.stroke();g.beginPath();g.roundRect(-11.5,-5,23,17,4);g.fill();g.fillStyle='#2a1250';g.beginPath();g.arc(0,3,3,0,6.283);g.fill();}
+ g.restore();
+}
+function renderSlots(){
+ $('slotsTxt').textContent=`(wear ${badgeSlots()})`;$('slots').innerHTML=[0,1,2].map(i=>`<canvas width="64" height="64" role="img" aria-label="${P.badges.on[i]?BADGES[P.badges.on[i]].name:i<badgeSlots()?'Empty slot':'Locked slot'}"></canvas>`).join('');
+ [...$('slots').children].forEach((c,i)=>drawSlot(c.getContext('2d'),i));
+}
 
 /* ================================================================
    HATS: only for looks. They don't make Eli stronger.
@@ -9405,8 +9444,9 @@ function renderRest(){
  $('ups').innerHTML=UPS.map(([k,n])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
   return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${upText(k)}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  renderWeaponUps();renderGun();
+ renderSlots();
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
-  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>${b.bad?`${b.bad?`<small>But: ${b.bad.toLowerCase()}.</small>`:''}`:''}`:'???<small>Not found yet</small>'}</button>`;}).join('');
+  return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
@@ -9996,6 +10036,7 @@ const TADA={
  badge:  {time:7,  skip:1.1},
  juice:  {time:7,  skip:1.1},
  lamp:   {time:7,  skip:1.1},
+ sash:   {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;
@@ -10113,7 +10154,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='ded0d9d912',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='f7fd2acaf9',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

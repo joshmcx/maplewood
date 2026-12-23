@@ -19,7 +19,7 @@ const FLAVORS=[
  {id:'salt',  name:'Sea Breeze Peach',   col:'#ff8f6b',x:8455,y:5645, line:'It fell out of a car that turned around just in time.'}, // the last bit of the broken bridge
 ];
 const gotFlavor=f=>!!SAVE.flags['juice '+f.id];
-const maxJuice=()=>TUNE.juiceBoxes+FLAVORS.filter(gotFlavor).length-(wears('cats')?BADGES.cats.juice:0);
+const maxJuice=()=>TUNE.juiceBoxes+FLAVORS.filter(gotFlavor).length;
 
 // draws a juice box. x,y = its middle, k = how big (1 = 18 wide)
 function drawJuiceBox(x,y,k,col){

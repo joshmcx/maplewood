@@ -1,7 +1,7 @@
 /* ================================================================
    BADGES: what makes one Eli fight differently from another.
-   Every badge is good at one thing, and most cost him something else. He can wear two,
-   and swap them at any campfire. They never stack and never level up.
+   Every badge is good at one thing and has no downside: the limit is how many he can wear. That's two,
+   or three once he finds the sash (sash.js). He swaps them at any campfire. They never stack and never level up.
    Each badge is held by a tough monster with a name (CHAMPS). Beat it and the badge is his for good.
    Want to change one? The numbers are right here. Want a new one? Add it to BADGES, give it a
    champ, and ask wears('its name') wherever it should change the rules.
@@ -9,18 +9,18 @@
 const BADGES={
  slippery:{name:'Slippery',col:'#7fd8ff',good:'About 1 in 4 attacks slide right off you and miss',
   chance:.25, slide:22, time:.4},                  // chance = how often an attack misses. slide = how far he slips aside. time = how long the slip shows
- big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',bad:'Quick taps cost more stamina',
-  tapCost:1.35, dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
- bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',bad:'Weaker hits on a monster that is all alone',
-  bump:.7, alone:.75, alongside:240, shove:1.5},   // bump = how much of your hit the next monster takes. alongside = how near a friend has to be
- trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',bad:'',
+ big:     {name:'Big Swing',col:'#ffb347',good:'Heavy hits stop any attack, even a charge',
+  dizzy:1.1, glordRest:9},           // glordRest = Glord can only be stopped once in this many seconds
+ bowling: {name:'Bowling',col:'#b6ff3b',good:'Monsters you knock away hurt the ones they bump into',
+  bump:.7, shove:1.5},                             // bump = how much of your hit the next monster takes
+ trick:   {name:'Trick Shot',col:'#ff9ad1',good:'Shoot a monster while it winds up and it gets dizzy',
   dizzy:1.4, bar:16, glordRest:9},          // bar = a boss can't be stopped, but his balance bar fills this much
- last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',bad:'Juice only heals half as much',
-  low:.3, hit:1.8, juice:.5},                      // low = how little health he needs to have left. hit = how much harder
- cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',bad:'You carry 1 juice box less',
-  juice:1, every:2.4, dmg:2.2, run:3, hold:.5, bar:12, far:330},   // every = seconds between pounces. dmg = how much harder than a normal swipe. run = how fast they get there. hold = how long an ordinary monster is stuck. bar = how much a pounce fills the white bar
+ last:    {name:'Last Kid Standing',col:'#ff6b6b',good:'Nearly out of health, you hit much harder',
+  low:.3, hit:1.8},                                // low = how little health he needs to have left. hit = how much harder
+ cats:    {name:'Cat Pack',col:'#ffa94d',good:'Your cats fight hard beside you, even against bosses',
+  every:2.4, dmg:2.2, run:3, hold:.5, bar:8, far:330},   // every = seconds between pounces. dmg = how much harder than a normal swipe. run = how fast they get there. hold = how long an ordinary monster is stuck. bar = how much a pounce fills the white bar
 };
-const BADGE_SLOTS=2;
+const BADGE_SLOTS=2;                               // and one more with the sash: badgeSlots()
 const CHAMPS=[
  {id:'stan', badge:'slippery',type:'sham', name:'Slowpoke Stan',where:'Pine Street',  x:2830,y:1915,hp:10, dmg:1,  size:1.5,room:0},   // the boss of Old Town. His moves are in stan.js
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
@@ -49,13 +49,12 @@ function winBadge(c){
  felled(2,c.name);
  const b=BADGES[c.badge];if(BOSSES[c.id])SAVE.flags[c.id+'Beaten']=1;
  if(P.badges.own.includes(c.badge)){saveGame();return;}
- P.badges.own.push(c.badge);if(P.badges.on.length<BADGE_SLOTS)P.badges.on.push(c.badge);P.juice=Math.min(P.juice,maxJuice());
+ P.badges.own.push(c.badge);if(P.badges.on.length<badgeSlots())P.badges.on.push(c.badge);
  tadaSoon({...tadaBadge(c.badge),wait:FELLED.time+.2});for(let i=0;i<3;i++)poof(P.x,P.y-20,b.col,12);saveGame();
 }
-function wearBadge(id){ // tap to wear, tap again to take off. A third one takes the place of the first
+function wearBadge(id){ // tap to wear, tap again to take off. One too many takes the place of the first
  const on=P.badges.on;if(!P.badges.own.includes(id))return;
- if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);if(on.length>BADGE_SLOTS)on.shift();}
- P.ammo=maxAmmo();P.juice=Math.min(P.juice,maxJuice());
+ if(on.includes(id))on.splice(on.indexOf(id),1);else{on.push(id);while(on.length>badgeSlots())on.shift();}
 }
 const maxAmmo=()=>gunHolds(P.ranged);   // gun.js
 
@@ -65,7 +64,6 @@ function badgeSwing(){
  return lastKid()?BADGES.last.hit:1;
 }
 const lastKid=()=>wears('last')&&P.hp<=P.maxHp*BADGES.last.low;
-const badgeCost=heavy=>wears('big')&&!heavy?BADGES.big.tapCost:1;
 // Slippery: pure luck, no button. Eli slips out of an attack that should have hit him. True if it missed
 function slipAway(from){
  const K=BADGES.slippery;if(!wears('slippery')||Math.random()>=K.chance)return false;
@@ -78,7 +76,6 @@ function slipAway(from){
  return true;
 }
 const slipK=()=>clamp(1-(T-(P.slipAt??-9))/BADGES.slippery.time,0,1);   // 1 = just slipped, 0 = standing again
-const friendNear=(e,far)=>enemies.some(o=>o!==e&&!o.dead&&Math.abs(o.x-e.x)<far&&Math.hypot(o.x-e.x,o.y-e.y)<far);
 // a heavy hit with Big Swing stops whatever the monster was doing
 const BUSY={wind:1,rwind:1,rdash:1,sweep:1,lunge:1,charge:1,hop:1};
 function bigStop(e){

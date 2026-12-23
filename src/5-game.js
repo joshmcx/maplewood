@@ -85,7 +85,7 @@ function updEli(dt){
  if(act.roll){P.wantRoll=TUNE.swingBuffer;if(P.st<=0)A.noSt=.3;}
 
  // drinking juice: Eli stands still for a moment
- if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
+ if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*dt/TUNE.juiceTime);return;}
  P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
  if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
  if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.jog=P.jogT=0;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
@@ -139,7 +139,7 @@ function swing(heavy){
  const foe=kneeler(M.range+50),quick=foe?1:swingSpeed();   // the big one on a kneeling monster (crit.js) keeps its own time
  const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge)/quick,
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1)/quick,arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
-  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
+  dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*weaponK(P.melee)*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
  if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
  P.swingCd=(heavy?Hv.cd:M.cd)/quick+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
@@ -194,7 +194,6 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
- if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
  const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
  const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
  if(!sneak&&!poke&&blockHit(e,crack||1,fromBullet))return;
@@ -357,7 +356,7 @@ function resetBoss(){
 }
 function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
- if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
+ if(!fromBullet)bigStopGlord();
  if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
  if(!fromBullet)slurp(B,dmg);
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);

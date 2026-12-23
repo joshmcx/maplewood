@@ -8,6 +8,7 @@ const TADA={
  badge:  {time:7,  skip:1.1},
  juice:  {time:7,  skip:1.1},
  lamp:   {time:7,  skip:1.1},
+ sash:   {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;

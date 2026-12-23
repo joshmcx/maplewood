@@ -85,7 +85,7 @@ function drawRanged(kind,gx,gy,f){
    Change his colors here. */
 const ELI={skin:'#ffd9bd',hair:'#85592f',hairLight:'#b98a56',hairDark:'#553719',hairShort:'#987049',eyes:'#8fb8a2',freckle:'#c98659',
  shirt:'#4b4a5a',shirtLight:'#6a6980',shirtDark:'#34333f',print:'#35bdf2',jeans:'#4d78bd',shoes:'#f4f4fa',
- scarf:'#f0353f',scarfDark:'#b81f33',glove:'#2f2d3c',laces:'#ff4d6d'};
+ bear:'#5fa4f0',bearTummy:'#d3e6fb',scarf:'#f0353f',scarfDark:'#b81f33',glove:'#2f2d3c',laces:'#ff4d6d'};
 // his messy hair: long and swept over on top, short at the sides. bx,by nudge the tips so it bounces when he moves
 // topOnly = just the outline over the top, without the fringe
 function drawEliHair(hx,hy,f,bx,by,topOnly){
@@ -223,10 +223,10 @@ function drawEli(){
   ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(X-6,Yf+1.1,12,3);if(!away)oval(X+f.x*3.2,Yf+1.2,2.3,1.7,'#fff');ctx.restore();}}
  // ---- body, a little behind the bounce ----
  const packY=Math.sin(w*2-1)*1.1*mv;
- // his gray teddy bear rides along in the backpack and looks out over his shoulder
+ // Bear Bear, his blue teddy, rides along in the backpack and looks out over his shoulder
  const bear=()=>{const front=!away&&!side,x=lx+(front?10.4*sd:away?f.x*-8:-f.x*11.5),y=cy-(front?9:away?11:10.5)+packY*1.6;
-  for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*3.7,y-3.4,2.1,0,6.283);inked('#a9adbd',1.7);}
-  ctx.beginPath();ctx.ellipse(x,y,4.9,4.5,0,0,6.283);inked('#a9adbd',1.9);oval(x-1.4,y-2.4,1.9,1,'rgba(255,255,255,.4)');
+  for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*3.7,y-3.4,2.1,0,6.283);inked(ELI.bear,1.7);}
+  ctx.beginPath();ctx.ellipse(x,y,4.9,4.5,0,0,6.283);inked(ELI.bear,1.9);oval(x-1.4,y-2.4,1.9,1,'rgba(255,255,255,.4)');
   const m=away?0:f.x*-.6;oval(x+m,y+1.7,2.5,1.9,'#e9dfcc');oval(x+m,y+.9,1,.7,OUT);for(const o of[-1,1])circle(x+m+o*2.1,y-.9,.75,OUT);};
  const pack=()=>{const px=lx-f.x*7.4,py=cy-2+packY,pw=away?12.5:side?9:15;bear();rr(ctx,px-pw/2,py-6,pw,12.4,4);inked('#2b9a6e',2.2);if(away||side){ctx.fillStyle='#237a57';ctx.fillRect(px-pw/2+2,py+1,pw-4,3.6);ctx.fillStyle=GOLD;ctx.fillRect(px-1,py-3.4,2,2);}
   if(P.ranged!=='none'&&!gunOut){ctx.save();ctx.translate(px-(away?-4:3)*sd,py-2);ctx.scale(.62,.62);drawRanged(P.ranged,0,0,{x:.25*sd,y:.97});ctx.restore();}};   // the blaster hangs on his pack

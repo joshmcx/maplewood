@@ -105,13 +105,13 @@ function heroHead(lx,ly,mood,hat,sway){
  ctx.restore();
  if(hat){ctx.save();ctx.translate(0,-7.6);ctx.scale(1.5,1.5);drawHat(hat,0,0,{x:lx*.4,y:.92},sw*.6);ctx.restore();}
 }
-// his gray teddy bear. arms = 1 when it cheers
+// Bear Bear, his blue teddy. arms = 1 when it cheers
 function heroBear(x,y,s,arms,body){
- ctx.save();ctx.translate(x,y);ctx.scale(s,s);const c='#a9adbd',d='#8b8fa3',l=HLINE/s*.85;
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);const c=ELI.bear,l=HLINE/s*.85;
  if(body){
   for(const o of[-1,1]){ctx.beginPath();ctx.ellipse(o*4.6,-2.4,3.4,2.9,o*.3,0,6.283);inked(c,l);oval(o*4.9,-2.2,1.7,1.5,'#e9dfcc');}
   for(const o of[-1,1]){ctx.lineCap='round';ctx.beginPath();ctx.moveTo(o*4.6,-10);ctx.lineTo(o*(8+arms*.6),-9-arms*7+(1-arms)*4);ctx.strokeStyle=OUT;ctx.lineWidth=4+l*2;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=4;ctx.stroke();}
-  ctx.beginPath();ctx.ellipse(0,-7,6.2,6.4,0,0,6.283);inked(c,l);oval(0,-6.4,3.7,4,'#d3d0cf');}
+  ctx.beginPath();ctx.ellipse(0,-7,6.2,6.4,0,0,6.283);inked(c,l);oval(0,-6.4,3.7,4,ELI.bearTummy);}
  ctx.translate(0,body?-17.6:0);
  for(const o of[-1,1]){ctx.beginPath();ctx.arc(o*6,-5.4,3.3,0,6.283);inked(c,l);circle(o*6,-5.2,1.6,'#e0b9b4');}
  ctx.beginPath();ctx.ellipse(0,0,8,7.2,0,0,6.283);inked(c,l);oval(-2.8,-4,2.8,1.3,'rgba(255,255,255,.4)',-.3);

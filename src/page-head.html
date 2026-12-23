@@ -90,9 +90,9 @@ body.crawling .tb{opacity:.25}
 #badges button{max-width:176px;padding-top:6px}#badges canvas{width:32px;height:32px;display:block;margin-bottom:2px}#badges button:disabled{opacity:.65}
 #hats button{width:92px;text-align:center;font-size:12px;padding:4px 6px 7px}#hats canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
 #map{width:100%;height:auto;max-width:560px;border-radius:12px;border:2px solid #5a3a8a;display:block;margin:8px auto;background:#1a0e2e}
-#juice{position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;min-height:0;background:none}
-body.playing #juice{pointer-events:auto}
-#note{position:fixed;left:50%;top:calc(110px + var(--st));transform:translateX(-50%);width:min(440px,calc(100% - 40px));background:#fff6dc;color:#2a1a10;border:3px solid #1a0d2b;border-radius:14px;padding:10px 16px;box-shadow:0 6px 0 #0006;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center}
+#juice,#juiceRow{position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;min-height:0;background:none}
+body.playing #juice,body.playing #juiceRow{pointer-events:auto}
+#note{position:fixed;left:50%;top:calc(118px + var(--st));transform:translateX(-50%);width:min(440px,calc(100% - 40px));background:#fff6dc;color:#2a1a10;border:3px solid #1a0d2b;border-radius:14px;padding:10px 16px;box-shadow:0 6px 0 #0006;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center}
 .roomy #note{top:auto;bottom:calc(24px + var(--sb))}
 #note.on{opacity:1}#note b{font-size:18px}#note p{margin:2px 0;font-size:16px;white-space:pre-line}
 .short #note{top:calc(64px + var(--st));padding:6px 14px;width:min(420px,calc(100% - 40px))}.short #note p{font-size:14px;line-height:1.3}.short #note b{font-size:15px}

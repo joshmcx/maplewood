@@ -90,9 +90,9 @@ body.crawling .tb{opacity:.25}
 #badges button{max-width:176px;padding-top:6px}#badges canvas{width:32px;height:32px;display:block;margin-bottom:2px}#badges button:disabled{opacity:.65}
 #hats button{width:92px;text-align:center;font-size:12px;padding:4px 6px 7px}#hats canvas{width:48px;height:48px;display:block;margin:0 auto 2px}
 #map{width:100%;height:auto;max-width:560px;border-radius:12px;border:2px solid #5a3a8a;display:block;margin:8px auto;background:#1a0e2e}
-#juice{position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;min-height:0;background:none}
-body.playing #juice{pointer-events:auto}
-#note{position:fixed;left:50%;top:calc(110px + var(--st));transform:translateX(-50%);width:min(440px,calc(100% - 40px));background:#fff6dc;color:#2a1a10;border:3px solid #1a0d2b;border-radius:14px;padding:10px 16px;box-shadow:0 6px 0 #0006;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center}
+#juice,#juiceRow{position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;min-height:0;background:none}
+body.playing #juice,body.playing #juiceRow{pointer-events:auto}
+#note{position:fixed;left:50%;top:calc(118px + var(--st));transform:translateX(-50%);width:min(440px,calc(100% - 40px));background:#fff6dc;color:#2a1a10;border:3px solid #1a0d2b;border-radius:14px;padding:10px 16px;box-shadow:0 6px 0 #0006;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center}
 .roomy #note{top:auto;bottom:calc(24px + var(--sb))}
 #note.on{opacity:1}#note b{font-size:18px}#note p{margin:2px 0;font-size:16px;white-space:pre-line}
 .short #note{top:calc(64px + var(--st));padding:6px 14px;width:min(420px,calc(100% - 40px))}.short #note p{font-size:14px;line-height:1.3}.short #note b{font-size:15px}
@@ -149,7 +149,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  </div>
 </div>
 <!-- an invisible button that sits on top of the health bar, so tapping the bar drinks a juice box -->
-<button id="juice" aria-label="Drink a juice box"></button>
+<button id="juice" aria-label="Drink a juice box"></button><button id="juiceRow" aria-label="Drink a juice box"></button>
 <button id="pauseBtn" aria-label="Pause and map"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
 <div id="note" aria-live="polite"><b></b><p></p></div>
 <div id="safe"></div>
@@ -8864,7 +8864,7 @@ document.querySelectorAll('.tb').forEach(b=>{
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up);
 });
 // clicking the health bar, or the H key on the screen, works too
-for(const id of['juice','kJuice'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(phase==='play')act.juice=true;});
+for(const id of['juice','juiceRow','kJuice'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(phase==='play')act.juice=true;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
@@ -8964,7 +8964,7 @@ function updButtons(){
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
   for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
- const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
+ for(const[id,r]of[['juice',hudBox],['juiceRow',juiceBox]])setUI(id,'box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
 
 /* ================================================================
@@ -9166,7 +9166,7 @@ function drawNight(){
  ctx.drawImage(lightCv,0,0,W,H);
 }
 const bannerY=()=>H>600?Math.max(162,H*.17):H*.28;   // below the health panel
-let hudBox={x:0,y:0,w:0,h:0},barLen={long:0,hp:0,st:0};
+let hudBox={x:0,y:0,w:0,h:0},juiceBox={x:0,y:0,w:0,h:0},barLen={long:0,hp:0,st:0};
 // one juice box on the health panel, 12 wide and 20 high. Empty ones are only an outline
 function juiceIcon(x,y,full){
  ctx.save();ctx.lineCap='round';ctx.globalAlpha=full?1:.55;ctx.strokeStyle=full?'#fff':'#a58fc4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+7,y+5);ctx.lineTo(x+7.6,y+1);ctx.lineTo(x+10.5,y+1);ctx.stroke();
@@ -9181,15 +9181,15 @@ function drawHUD(){
  ctx.save();ctx.translate(SA.l+10,SA.t+10);ctx.scale(sc,sc);
  // room is how wide the panel may get: it stops before the clock, and before the notes on a phone held sideways
  const room=((H<=500?Math.min(W/2-210,W-172):W-172-SA.r)-SA.l-16)/sc,mj=maxJuice();
- // juice boxes sit at the end of the bars: one row next to his health, or two rows on a small screen
- const JW=15,all=TUNE.juiceBoxes+FLAVORS.length,small=room<54+300+all*JW,rows=small&&mj>4?2:1,cols=Math.ceil(mj/rows);
- // every Health or Stamina upgrade makes that bar longer. long = the bar with all upgrades, next to every juice box there is
- const long=clamp(room-54-(small?Math.ceil(all/2):all)*JW,120,340),base=small?.62:.5,len=l=>long*(base+(1-base)*l/TUNE.maxUpgrade);
+ // juice boxes have their own strip outside the panel: right of the health bar, or under the panel on a phone. JS = how big they are
+ const JS=1.25,JW=15*JS,all=TUNE.juiceBoxes+FLAVORS.length,stripW=n=>n*JW+13,small=room<48+340+8+stripW(all);
+ // every Health or Stamina upgrade makes that bar longer. long = the bar with all upgrades
+ const long=clamp(room-48,120,340),base=small?.62:.5,len=l=>long*(base+(1-base)*l/TUNE.maxUpgrade);
  if(barLen.long!==long)Object.assign(barLen,{long,hp:len(P.lvl.hp),st:len(P.lvl.st)});
  if(phase==='play')for(const k of['hp','st'])barLen[k]+=clamp(len(P.lvl[k])-barLen[k],-2,.6);   // back from the campfire, he sees it grow
  const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10;   // under = the row with goo and level
- const jx=44+(rows>1?Math.max(bw,sw):bw),pw=Math.max(jx+cols*JW+10,sw+58,under);
- hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};
+ const pw=Math.max(bw+48,sw+48,under),jx=small?0:pw+8,jy=small?98:3;
+ hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};juiceBox={x:SA.l+10+jx*sc,y:SA.t+10+jy*sc,w:stripW(mj)*sc,h:32*sc};
  rr(ctx,0,0,pw,92,16);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
  const bar=(y,val,max,w,c1,c2,txt)=>{rr(ctx,36,y,w,18,9);ctx.fillStyle='#2a1640';ctx.fill();const fw=Math.max(0,w*val/max);const gh=val===P.st?w*clamp(A.stGhost/max,0,1):0;if(gh>fw+2){rr(ctx,36,y,gh,18,9);ctx.fillStyle='#fff3c4';ctx.fill();}
   if(fw>2){rr(ctx,36,y,fw,18,9);const g=ctx.createLinearGradient(0,y,0,y+18);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fill();}
@@ -9197,13 +9197,14 @@ function drawHUD(){
  heart(20,10,20,'#ff4d6d');if(crawl){const[hp,c1,c2,txt]=crawlBar(bw);bar(10,hp,P.maxHp,bw,c1,c2,txt);}   // knocked down: the bar counts down his time (crawl.js)
  else bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
  ctx.save();if(A.noSt>0)ctx.translate(Math.sin(A.noSt*60)*4,0);bolt(20,37,18,A.noSt>0?'#ff6b3d':'#3ddc84');bar(38,P.st,P.maxSt,sw,P.st<=0?'#ff9e6b':'#8af0b4',P.st<=0?'#d9541f':'#22b86a','');ctx.restore();
- for(let i=0;i<mj;i++)juiceIcon(jx+i%cols*JW,9+Math.floor(i/cols)*28,i<P.juice);
+ rr(ctx,jx,jy,stripW(mj),32,14);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
+ for(let i=0;i<mj;i++){ctx.save();ctx.translate(jx+7+i*JW,jy+3);ctx.scale(JS,JS);juiceIcon(0,0,i<P.juice);ctx.restore();}
  ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=14;
  if(P.ranged!=='none'){ctx.fillStyle='#7fd8ff';ctx.fillRect(x,70,5,12);ctx.fillRect(x+7,70,5,12);ctx.fillText(P.ammo,x+18,81);x+=52;}
  circle(x+8,76,8,LIME);circle(x+5,73,2.5,'#eaffc4');ctx.fillStyle=LIME;ctx.fillText(P.goo+(P.ranged==='none'?' goo':''),x+22,81);
  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText('Lv '+eliLevel(),pw-10,81);
- P.badges.on.forEach((k,i)=>drawBadge(ctx,k,20+i*32,112,13));
- drawUpgradeSign(6+P.badges.on.length*32,112);
+ const bx=small?stripW(mj)+8:0;P.badges.on.forEach((k,i)=>drawBadge(ctx,k,bx+(small?13:20)+i*32,small?114:112,13));   // on a phone they come after the juice boxes
+ drawUpgradeSign(bx+(small?0:6)+P.badges.on.length*32,small?114:112);
  ctx.restore();
  drawWhistle();
  // the clock, next to the pause button
@@ -9218,7 +9219,7 @@ function drawHUD(){
   if(banner.sub){ctx.font='800 16px Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeText(banner.sub,W/2,bannerY()+28,W-30);ctx.fillStyle='#fff';ctx.fillText(banner.sub,W/2,bannerY()+28,W-30);}ctx.globalAlpha=1;}
  if(hintI>=0&&hintI<HINTS.length&&phase==='play'&&!B.active&&banner.t<=0){
   const t=hint(),a=Math.min(1,hintT*2,(6-hintT)*3);ctx.globalAlpha=Math.max(0,a);ctx.font='800 16px Nunito,sans-serif';
-  const tw=Math.min(W-40,ctx.measureText(t).width+36),y=SA.t+20+92*sc;
+  const tw=Math.min(W-40,ctx.measureText(t).width+36),y=SA.t+20+(small?130:92)*sc;
   rr(ctx,(W-tw)/2,y,tw,38,19);ctx.fillStyle='rgba(255,207,59,.95)';ctx.fill();ctx.fillStyle='#1d0f33';ctx.textAlign='center';ctx.fillText(t,W/2,y+25,tw-20);ctx.globalAlpha=1;}
  if(isTouch)drawJoy();
 }
@@ -9625,7 +9626,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='a1b291a730',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='c4cedc1bde',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

@@ -155,7 +155,7 @@ function drawEliHead(hx,hy,f,hat,now){
   ctx.strokeStyle=ELI.hairDark;ctx.lineWidth=1;for(const[a,b,c,d]of[[-4.5,-4,-1,-8.5],[1,-2.5,5,-7]]){ctx.beginPath();ctx.moveTo(hx+a*q,hy+b);ctx.quadraticCurveTo(hx+a*q,hy+d,hx+c*q,hy+d);ctx.stroke();}}
  ctx.restore();
  if(sideways)ear(hx+(away?f.x*6.4:-Math.sign(f.x)*(11.4-7*side)),hy+3.4);
- if(hat)drawHat(hat,hx,hy-Math.max(0,-hby)*.5,f,hbx+A.leanX*-1.5);
+ if(hat)drawHat(hat,hx,hy-Math.max(0,-hby)*.5,f,hbx+A.leanX*-1.5);else wornLamp(hx,hy,f);
 }
 function drawEli(){
  drawCharge();

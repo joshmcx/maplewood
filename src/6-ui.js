@@ -313,7 +313,7 @@ function drawBeam(){
 }
 // the light around Eli: bright close by, then it fades out
 function eliLight(s){
- const r=TUNE.nightLight.eli*s,x=(P.x-camX)*s,y=(P.y-camY)*s,g=lctx.createRadialGradient(x,y,0,x,y,r);
+ const r=eliSees()*s,x=(P.x-camX)*s,y=(P.y-camY)*s,g=lctx.createRadialGradient(x,y,0,x,y,r);
  g.addColorStop(0,'rgba(0,0,0,.88)');g.addColorStop(.5,'rgba(0,0,0,.74)');g.addColorStop(.78,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');
  lctx.fillStyle=g;lctx.fillRect(x-r,y-r,r*2,r*2);
 }

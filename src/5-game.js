@@ -176,7 +176,7 @@ function shoot(){
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){
  const S=P.swing,M=MELEE[P.melee],part=S&&S.heavy?M.heavy.leech:M.leech;if(!part||!S)return;
- const n=Math.min(Math.min(dmg,Math.max(0,e.hp))*part,P.maxHp*TUNE.leechMost-(S.slurped||0),P.maxHp-P.hp);if(n<=0)return;
+ const n=Math.min(Math.min(dmg,Math.max(0,e.hp))*part,P.maxHp*(M.leechMost||TUNE.leechMost)-(S.slurped||0),P.maxHp-P.hp);if(n<=0)return;
  S.slurped=(S.slurped||0)+n;P.hp+=n;slurpFx(e,n);
 }
 // a monster (or Glord) gets hit
@@ -245,7 +245,8 @@ function respawn(){
 function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
  if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
- if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
+ if(ch.melee==='plunger')getPlunger(0);
+ else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
  if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}
  saveGame();
 }

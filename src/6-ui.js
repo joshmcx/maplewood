@@ -181,7 +181,7 @@ function draw(){
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
  if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
- drawThingMark();
+ drawThingMark();drawFireWay();
  drawTexts();
  ctx.setTransform(DPR,0,0,DPR,0,0);
  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
@@ -370,7 +370,8 @@ function drawHUD(){
  const bar=(y,val,max,w,c1,c2,txt)=>{rr(ctx,36,y,w,18,9);ctx.fillStyle='#2a1640';ctx.fill();const fw=Math.max(0,w*val/max);const gh=val===P.st?w*clamp(A.stGhost/max,0,1):0;if(gh>fw+2){rr(ctx,36,y,gh,18,9);ctx.fillStyle='#fff3c4';ctx.fill();}
   if(fw>2){rr(ctx,36,y,fw,18,9);const g=ctx.createLinearGradient(0,y,0,y+18);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fill();}
   if(txt){ctx.font='800 12px Nunito,sans-serif';ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(txt,36+w-8,y+13.5);}};
- heart(20,10,20,'#ff4d6d');bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
+ heart(20,10,20,'#ff4d6d');if(crawl){const[hp,c1,c2,txt]=crawlBar(bw);bar(10,hp,P.maxHp,bw,c1,c2,txt);}   // knocked down: the bar counts down his time (crawl.js)
+ else bar(10,P.hp,P.maxHp,bw,'#ff8a9e','#e8304f',Math.ceil(P.hp)+' / '+P.maxHp);
  ctx.save();if(A.noSt>0)ctx.translate(Math.sin(A.noSt*60)*4,0);bolt(20,37,18,A.noSt>0?'#ff6b3d':'#3ddc84');bar(38,P.st,P.maxSt,sw,P.st<=0?'#ff9e6b':'#8af0b4',P.st<=0?'#d9541f':'#22b86a','');ctx.restore();
  for(let i=0;i<mj;i++)juiceIcon(jx+i%cols*JW,9+Math.floor(i/cols)*28,i<P.juice);
  ctx.font='800 15px Nunito,sans-serif';ctx.textAlign='left';let x=14;

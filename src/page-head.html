@@ -59,6 +59,12 @@ details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;c
 .narrow #bSwing{width:90px;height:90px;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb))}
 .narrow #bRoll{width:68px;height:68px;right:calc(116px + var(--sr));bottom:calc(12px + var(--sb))}
 .narrow #bShoot{width:68px;height:68px;right:calc(26px + var(--sr));bottom:calc(116px + var(--sb))}
+#bHeal{--c:#ff6b8b;width:64px;height:64px;right:calc(142px + var(--sr));bottom:calc(112px + var(--sb))}
+.narrow #bHeal{width:56px;height:56px;right:calc(106px + var(--sr));bottom:calc(98px + var(--sb))}
+#bHeal svg{width:42%;height:42%}
+/* Heal glows when Eli is low and has a juice box left */
+#bHeal.low{background:#d92f55;animation:heal .7s ease-in-out infinite alternate}#kJuice.low kbd{background:#d92f55;animation:heal .7s ease-in-out infinite alternate}
+@keyframes heal{to{box-shadow:0 0 0 5px rgba(255,107,139,.45),0 0 18px #ff6b8b}}
 .narrow .tb span{font-size:10px}
 #pauseBtn{position:fixed;top:calc(10px + var(--st));right:calc(10px + var(--sr));width:48px;height:48px;border-radius:14px;padding:0;margin:0;background:rgba(25,10,45,.75);border:2px solid rgba(255,255,255,.35);display:none;align-items:center;justify-content:center}
 #pauseBtn svg{width:22px;height:22px;fill:#fff}
@@ -95,6 +101,7 @@ body.playing #keys.on{display:block}
 #keyActs{position:absolute;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));display:grid;gap:6px;justify-items:end}
 #keyActs div{display:flex;align-items:center;gap:8px}
 #keyActs div.off{opacity:.45}
+#keys.on #kJuice{pointer-events:auto;cursor:pointer;touch-action:none}   /* a mouse can click it */
 .ctl.keys{grid-template-columns:auto 1fr}
 /* the Screen option: Auto or Landscape */
 .scr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px}

@@ -99,6 +99,8 @@ prop({x:1495,y:2600,w:300,h:170,box:[[-124,-18,24,20],[100,-18,24,20]],paint(g){
 
 const HOUSE=room({x:1660,y:2540,w:340,h:240,up:80,doors:[{side:'s',at:140,w:60}],wallCol:'#fff3d6',floorCol:'#c08f58',
  floor(g){
+  // the sink has overflowed: a big puddle, and somebody was busy fixing it
+  g.fillStyle='rgba(120,200,240,.55)';for(const[a,b,c,d]of[[1772,2636,34,13],[1806,2646,24,9],[1748,2644,18,7]]){g.beginPath();g.ellipse(a,b,c,d,0,0,6.283);g.fill();}
   // kitchen on the left, sofa corner on the right
   dot(g,1870,2700,70,34,'#8a3f4d',2);dot(g,1870,2700,52,24,'#c9705f');
   box(g,1680,2586,44,34,3,'#dfe6ee');for(const[a,b]of[[1691,2597],[1711,2597]])dot(g,a,b,7,6,'#4a4758',1.6);box(g,1726,2586,84,34,3,'#8fb8a0');box(g,1748,2592,36,20,5,'#e9f2f7',2);
@@ -116,6 +118,7 @@ const HOUSE=room({x:1660,y:2540,w:340,h:240,up:80,doors:[{side:'s',at:140,w:60}]
   g.fillStyle='#1c1230';g.fillRect(x+140,yB-62,60,62);g.lineWidth=3;g.strokeStyle=OUT;g.strokeRect(x+140,yB-62,60,62);
   poly(g,[[x+112,yB-60],[x+128,yB-84],[x+212,yB-84],[x+228,yB-60]],'#7fb0bd');}});
 wall(1680,2500,300,40);
+CHESTS.push({x:1885,y:2688,melee:'plunger',inside:true});   // the Super Plunger, next to the leaky sink
 light(1830,2800,130,.75,'#ffd66b');
 thing({x:1738,y:2700,r:60,verb:'Sniff',title:'Breakfast',text:['Two pancake stacks, one bite gone. The syrup is still dripping. Somebody left in a hurry.','You could eat one. But then you would be a pancake thief.','Fine. You ate one. It was stone cold and perfect.']});
 kidNote(1915,2830,'Plan, by Maya',["We sleep at the farm until the tractor works. Step 1: find tractor. Done! Step 2: fix it. Jun says easy. Step 3: learn to drive. Hmm."],'#ff6b8b');

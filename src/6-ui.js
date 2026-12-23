@@ -39,7 +39,8 @@ document.querySelectorAll('.tb').forEach(b=>{
  const up=()=>{hold[a]=false;b.classList.remove('down');};
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up);
 });
-$('juice').addEventListener('pointerdown',e=>{e.preventDefault();act.juice=true;});
+// clicking the health bar, or the H key on the screen, works too
+for(const id of['juice','kJuice'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(phase==='play')act.juice=true;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
@@ -56,8 +57,8 @@ const HOWTO=`<em style="--c:#b6ff3b"><svg viewBox="0 0 24 24"><circle cx="12" cy
 <em style="--c:#ffcf3b"><svg viewBox="0 0 24 24"><path d="M5 19l11-11"/><path d="M14 4l6 6-3 2-5-5z" fill="#fff"/></svg></em><span><b>Swing</b> (J): tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.</span>
 <em style="--c:#7fd8ff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg></em><span><b>Roll</b> (Space): dodge through attacks. Uses stamina too.</span>
 <em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a blaster. Hitting monsters up close reloads it.</span>
-<em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Juice</b>: tap your health bar (or Q). Eli stands still while he drinks.</span>`;
-const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','Q','<b>Juice</b>: Eli stands still while he drinks.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
+<em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Heal</b> (H): drink a juice box. Eli stands still while he drinks. Campfires fill them up again.</span>`;
+const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
 // touch devices get touch buttons, computers get the control keys
 function showControls(){$('keys').classList.toggle('on',!isTouch);for(const id of['howTo','howTo2']){$(id).innerHTML=isTouch?HOWTO:HOWKEYS;$(id).classList.toggle('keys',!isTouch);}}
 showControls();
@@ -127,13 +128,14 @@ function updButtons(){
  if(sh.textContent!==RANGED[P.ranged].short)sh.textContent=RANGED[P.ranged].short;
  setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
+ setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
  const camp=nearCamp()>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
  const rs=$('bRest').querySelector('span'),rt=camp?'Rest here':nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
-  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);setUI('kJuice','off',P.juice<=0);
+  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }

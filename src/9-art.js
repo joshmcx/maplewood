@@ -57,6 +57,10 @@ function drawMelee(kind,hx,hy,ang,charge,k){
   ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(36,0);ctx.stroke();ctx.strokeStyle='#e8e2d4';ctx.lineWidth=4.5;ctx.stroke();
   ctx.beginPath();ctx.moveTo(36,0);ctx.quadraticCurveTo(42,1,43,8);ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle='#2e6bff';ctx.lineWidth=4.5;ctx.stroke();
   ctx.strokeStyle='#ff4d6d';ctx.lineWidth=4.5;for(const k of[6,12]){ctx.beginPath();ctx.moveTo(k,-.1);ctx.lineTo(k+2,.1);ctx.stroke();}
+ }else if(kind==='plunger'){ // a toilet plunger: a wooden stick and a red rubber cup
+  ctx.strokeStyle=OUT;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(27,0);ctx.stroke();ctx.strokeStyle='#e0b070';ctx.lineWidth=3.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(25,-3.5);ctx.quadraticCurveTo(27,-9.5,36,-10.5);ctx.lineTo(36,10.5);ctx.quadraticCurveTo(27,9.5,25,3.5);ctx.closePath();inked('#e8404a',2.2);
+  rr(ctx,34.5,-12,5,24,2.4);inked('#b8283a',2);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(28.5,-5.5);ctx.lineTo(33,-7.2);ctx.stroke();
  }else if(kind==='broom'){ // a broken broom: a stick with a few straws left
   ctx.strokeStyle=OUT;ctx.lineWidth=6.5;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(30,0);ctx.stroke();ctx.strokeStyle='#c9a06a';ctx.lineWidth=3.2;ctx.stroke();
   ctx.beginPath();ctx.moveTo(28,-4);ctx.lineTo(38,-7);ctx.lineTo(39,5);ctx.lineTo(28,4);ctx.closePath();inked('#e8c860',1.8);

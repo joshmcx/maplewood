@@ -59,6 +59,12 @@ details{margin-top:10px;text-align:left}summary{cursor:pointer;font-weight:800;c
 .narrow #bSwing{width:90px;height:90px;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb))}
 .narrow #bRoll{width:68px;height:68px;right:calc(116px + var(--sr));bottom:calc(12px + var(--sb))}
 .narrow #bShoot{width:68px;height:68px;right:calc(26px + var(--sr));bottom:calc(116px + var(--sb))}
+#bHeal{--c:#ff6b8b;width:64px;height:64px;right:calc(142px + var(--sr));bottom:calc(112px + var(--sb))}
+.narrow #bHeal{width:56px;height:56px;right:calc(106px + var(--sr));bottom:calc(98px + var(--sb))}
+#bHeal svg{width:42%;height:42%}
+/* Heal glows when Eli is low and has a juice box left */
+#bHeal.low{background:#d92f55;animation:heal .7s ease-in-out infinite alternate}#kJuice.low kbd{background:#d92f55;animation:heal .7s ease-in-out infinite alternate}
+@keyframes heal{to{box-shadow:0 0 0 5px rgba(255,107,139,.45),0 0 18px #ff6b8b}}
 .narrow .tb span{font-size:10px}
 #pauseBtn{position:fixed;top:calc(10px + var(--st));right:calc(10px + var(--sr));width:48px;height:48px;border-radius:14px;padding:0;margin:0;background:rgba(25,10,45,.75);border:2px solid rgba(255,255,255,.35);display:none;align-items:center;justify-content:center}
 #pauseBtn svg{width:22px;height:22px;fill:#fff}
@@ -95,6 +101,7 @@ body.playing #keys.on{display:block}
 #keyActs{position:absolute;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));display:grid;gap:6px;justify-items:end}
 #keyActs div{display:flex;align-items:center;gap:8px}
 #keyActs div.off{opacity:.45}
+#keys.on #kJuice{pointer-events:auto;cursor:pointer;touch-action:none}   /* a mouse can click it */
 .ctl.keys{grid-template-columns:auto 1fr}
 /* the Screen option: Auto or Landscape */
 .scr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px}
@@ -121,6 +128,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <button class="tb" id="bSwing" data-a="swing" aria-label="Swing"><svg viewBox="0 0 24 24"><path d="M5 19l11-11"/><path d="M14 4l6 6-3 2-5-5z" fill="#fff"/><path d="M3.5 20.5l2-2"/></svg><span>Bat</span><b class="cd" id="chg"></b></button>
  <button class="tb" id="bRoll" data-a="roll" aria-label="Roll"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg><span>Roll</span></button>
  <button class="tb" id="bShoot" data-a="shoot" aria-label="Shoot"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/><path d="M21 6l2-1M21 14l2 1"/></svg><span>Pea</span><i id="nAmmo">10</i></button>
+ <button class="tb" id="bHeal" data-a="juice" aria-label="Heal: drink a juice box"><svg viewBox="0 0 24 24"><path d="M6 8h12v13H6z"/><path d="M13 8V3l4-1"/><path d="M12 11.5v6M9 14.5h6"/></svg><span>Heal</span><i id="nJuice">2</i></button>
  <button class="tb" id="bRest" data-a="rest"><svg id="bRestFire" viewBox="0 0 24 24"><path d="M4 21h16M8 21l4-9 4 9"/><path d="M12 12c-3-2-2-6 0-9 2 3 3 7 0 9z"/></svg><span>Rest here</span></button>
 </div>
 <!-- the control keys, for computers. A key lights up when its data-k control is pressed -->
@@ -131,7 +139,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
   <div id="kSwing" style="--c:#ffcf3b"><span></span><kbd data-k="swing">J</kbd></div>
   <div id="kShoot" style="--c:#4fc1ff"><span></span><kbd data-k="shoot">K</kbd></div>
   <div id="kRoll" style="--c:#7fd8ff"><span>Roll</span><kbd data-k="roll">Space</kbd></div>
-  <div id="kJuice" style="--c:#ff6b8b"><span>Juice</span><kbd data-k="juice">Q</kbd></div>
+  <div id="kJuice" style="--c:#ff6b8b"><span>Heal</span><kbd data-k="juice">H</kbd></div>
   <div><span>Map</span><kbd>M</kbd></div>
  </div>
 </div>
@@ -227,6 +235,8 @@ const TUNE={
  staminaWait:.5,          // ...starting this many seconds after a roll, or as soon as a swing is over
  health:100,              // health at level 0
  juiceBoxes:2, juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
+ healLow:.45,             // under this much health, the Heal button glows
+ leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
  chargeTime:.45,          // hold Swing this long for a heavy hit
  staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
@@ -249,7 +259,7 @@ const TUNE={
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
- weaponCost:{bat:150,blaster:200,stick:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
+ weaponCost:{bat:150,blaster:200,stick:200,plunger:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -257,11 +267,13 @@ const TUNE={
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
    range = reach, arc = how wide the swing is, kb = knockback, armor = how much armor one hit cracks,
    wind = pulling back before the hit, act = how long the hit itself takes, step = how far Eli steps in,
-   heavy = the hold-to-charge hit
+   heavy = the hold-to-charge hit,
+   leech = how much of the damage comes back to Eli as health (.15 = 15%)
 
    KEEPING WEAPONS FAIR: stamina refills TUNE.staminaRefill per second, but not during a swing.
    So over a long fight a weapon does   dmg / (cd + st/60)   damage every second.
    The bat, stick and hammer all come out near 26. The broom is about 15, because it's a broom.
+   The plunger is about 19: it hits softer because it also heals him.
    If you change dmg, cd or st, do that sum again. (For heavy hits, add .33 to cd for the charging.) */
 const MELEE={
  broom: {name:'Broken Broom',short:'Broom', job:'Better than nothing. Barely.',
@@ -273,6 +285,9 @@ const MELEE={
  stick: {name:'Hockey Stick',short:'Stick',job:'Longest reach and quick, small hits. Hold for a huge sweep that shoves everyone back',
   dmg:13,cd:.3, range:92,arc:1.7,st:12,kb:1.7,armor:1,len:48,wind:.05,act:.11,step:6,trail:'170,225,255',
   heavy:{dmg:34,cd:.5,arc:3.3,st:31,kb:3.5}},
+ plunger:{name:'Super Plunger',short:'Plunger',job:'Softer hits, but every one slurps health back out of the monster. Hold for a mega slurp',
+  dmg:14,cd:.46,range:60,arc:1.9,st:17,kb:1,  armor:1,len:39,wind:.06,act:.13,step:14,trail:'255,170,190',leech:.15,
+  heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3}},
  hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
   dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
   heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands
@@ -852,7 +867,7 @@ const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h)
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
  lvl:{hp:0,st:0,pw:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
- combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
+ combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
 
 /* ================= DAY AND NIGHT =================
@@ -914,8 +929,10 @@ function updEli(dt){
  if(act.roll){P.wantRoll=TUNE.swingBuffer;if(P.st<=0)A.noSt=.3;}
 
  // drinking juice: Eli stands still for a moment
- if(P.healT>0){P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
- if(act.juice&&P.juice>0&&P.hp<P.maxHp&&P.rollT<=0){P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
+ if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
+ P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
+ if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
+ if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
 
  // rolling: a fast push-off that slows down at the end
  if(P.rollT>0){
@@ -1011,6 +1028,12 @@ function shoot(){
  for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
   bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged});}
 }
+// a weapon with leech slurps health out of what it hits. Only health the monster really had counts
+function slurp(e,dmg){
+ const S=P.swing,M=MELEE[P.melee],part=S&&S.heavy?M.heavy.leech:M.leech;if(!part||!S)return;
+ const n=Math.min(Math.min(dmg,Math.max(0,e.hp))*part,P.maxHp*TUNE.leechMost-(S.slurped||0),P.maxHp-P.hp);if(n<=0)return;
+ S.slurped=(S.slurped||0)+n;P.hp+=n;slurpFx(e,n);
+}
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
@@ -1026,6 +1049,7 @@ function hit(e,dmg,kb,crack,fromBullet){
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
+ if(!fromBullet)slurp(e,dmg);
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)e.brain.hurt(e,dmg);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
  let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&(kb<TUNE.toughOut||stanceMax(e))?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
@@ -1067,7 +1091,7 @@ function die(){
  pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
 }
 function respawn(){
- const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=0;P.swing=null;P.iT=1;P.charging=false;
+ const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.iT=1;P.charging=false;
  refill();spawnMonsters();resetBoss();bullets=[];lobs=[];phase='play';show(null);resetCats();
 }
 function openChest(ch){
@@ -1168,6 +1192,7 @@ function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
  if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
  if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
+ if(!fromBullet)slurp(B,dmg);
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
@@ -1229,9 +1254,9 @@ function updWorld(dt){
  // first hints: the buttons and nothing else
  if(hintI>=0&&hintI<HINTS.length){hintT-=dt;if(hintT<=0){hintI++;hintT=6;}}
 }
-const HINTS=['Drag on the left side to move','Tap Swing to hit. Hold it, then let go, for a heavy hit','Roll to dodge. Swings and rolls both use stamina','Tap your health bar to drink a juice box'];
+const HINTS=['Drag on the left side to move','Tap Swing to hit. Hold it, then let go, for a heavy hit','Roll to dodge. Swings and rolls both use stamina','Tap Heal to drink a juice box'];
 // the same hints for a computer with a keyboard (hint() picks the right list)
-const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then let go, for a heavy hit','Space to roll. Swings and rolls both use stamina','Q to drink a juice box'];
+const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then let go, for a heavy hit','Space to roll. Swings and rolls both use stamina','H to heal with a juice box'];
 const hint=()=>(isTouch?HINTS:KEYHINTS)[hintI];
 let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
@@ -1289,6 +1314,7 @@ const STYLE={
  broom: {back:.35,over:.55,high:3,low:-1,body:.7},   // light and wobbly, loses straws
  bat:   {back:.8, over:1,  high:7,low:1, body:1},    // a real baseball swing, ends over the shoulder
  stick: {back:.6, over:.8, high:6,low:6, body:.85},  // a slap shot: down, along the ground, and up
+ plunger:{back:.5,over:.5, high:5,low:2, body:1},    // a solid whack, like a short bat
  hammer:{back:0,  over:0,  high:0,low:0, body:1.25}, // all his weight behind it
 };
 const ease=p=>1-Math.pow(1-p,2.3);                               // starts fast, ends soft: like a whip
@@ -1320,6 +1346,11 @@ function hitFx(e,dx,dy,dmg,kb,small){
  parts.push({x,y,vx:0,vy:0,t:.16,life:.16,col:big?GOLD:'#fff',r:(small?9:15)+Math.min(16,dmg*.35),pow:true,rot:Math.random()*6});
  const a=Math.atan2(dy,dx);for(let i=0;i<(small?2:big?9:5);i++){const b=a+(Math.random()-.5)*1.5,s=220+Math.random()*(big?380:240);parts.push({x,y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,t:.16+Math.random()*.14,col:i%2?'#fff':GOLD,r:2+Math.random()*1.5,spark:true});}
  texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:big?'#ffa62b':'#ffcf3b',t:1,size:big?24:16});
+}
+// health slurped out of a monster: pink drops that fly to Eli
+function slurpFx(e,n){
+ for(let i=0,k=Math.min(8,2+Math.round(n/2));i<k;i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y-6,vx:Math.cos(a)*150,vy:Math.sin(a)*110-30,t:.9,home:.08+i*.025,col:i%3?'#ff6b8b':'#ffd0da',r:3.6});}
+ texts.push({x:P.x-16,y:P.y-56,txt:'+'+Math.max(1,Math.round(n)),col:'#ff9ab0',t:.8,size:n>=8?20:15});
 }
 // a beaten monster gets launched, tumbles, then pops into goo
 function knockOut(e,dx,dy,kb){
@@ -4609,6 +4640,8 @@ prop({x:1495,y:2600,w:300,h:170,box:[[-124,-18,24,20],[100,-18,24,20]],paint(g){
 
 const HOUSE=room({x:1660,y:2540,w:340,h:240,up:80,doors:[{side:'s',at:140,w:60}],wallCol:'#fff3d6',floorCol:'#c08f58',
  floor(g){
+  // the sink has overflowed: a big puddle, and somebody was busy fixing it
+  g.fillStyle='rgba(120,200,240,.55)';for(const[a,b,c,d]of[[1772,2636,34,13],[1806,2646,24,9],[1748,2644,18,7]]){g.beginPath();g.ellipse(a,b,c,d,0,0,6.283);g.fill();}
   // kitchen on the left, sofa corner on the right
   dot(g,1870,2700,70,34,'#8a3f4d',2);dot(g,1870,2700,52,24,'#c9705f');
   box(g,1680,2586,44,34,3,'#dfe6ee');for(const[a,b]of[[1691,2597],[1711,2597]])dot(g,a,b,7,6,'#4a4758',1.6);box(g,1726,2586,84,34,3,'#8fb8a0');box(g,1748,2592,36,20,5,'#e9f2f7',2);
@@ -4626,6 +4659,7 @@ const HOUSE=room({x:1660,y:2540,w:340,h:240,up:80,doors:[{side:'s',at:140,w:60}]
   g.fillStyle='#1c1230';g.fillRect(x+140,yB-62,60,62);g.lineWidth=3;g.strokeStyle=OUT;g.strokeRect(x+140,yB-62,60,62);
   poly(g,[[x+112,yB-60],[x+128,yB-84],[x+212,yB-84],[x+228,yB-60]],'#7fb0bd');}});
 wall(1680,2500,300,40);
+CHESTS.push({x:1885,y:2688,melee:'plunger',inside:true});   // the Super Plunger, next to the leaky sink
 light(1830,2800,130,.75,'#ffd66b');
 thing({x:1738,y:2700,r:60,verb:'Sniff',title:'Breakfast',text:['Two pancake stacks, one bite gone. The syrup is still dripping. Somebody left in a hurry.','You could eat one. But then you would be a pancake thief.','Fine. You ate one. It was stone cold and perfect.']});
 kidNote(1915,2830,'Plan, by Maya',["We sleep at the farm until the tractor works. Step 1: find tractor. Done! Step 2: fix it. Jun says easy. Step 3: learn to drive. Hmm."],'#ff6b8b');
@@ -7601,7 +7635,8 @@ document.querySelectorAll('.tb').forEach(b=>{
  const up=()=>{hold[a]=false;b.classList.remove('down');};
  for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up);
 });
-$('juice').addEventListener('pointerdown',e=>{e.preventDefault();act.juice=true;});
+// clicking the health bar, or the H key on the screen, works too
+for(const id of['juice','kJuice'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(phase==='play')act.juice=true;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
@@ -7618,8 +7653,8 @@ const HOWTO=`<em style="--c:#b6ff3b"><svg viewBox="0 0 24 24"><circle cx="12" cy
 <em style="--c:#ffcf3b"><svg viewBox="0 0 24 24"><path d="M5 19l11-11"/><path d="M14 4l6 6-3 2-5-5z" fill="#fff"/></svg></em><span><b>Swing</b> (J): tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.</span>
 <em style="--c:#7fd8ff"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg></em><span><b>Roll</b> (Space): dodge through attacks. Uses stamina too.</span>
 <em style="--c:#4fc1ff"><svg viewBox="0 0 24 24"><path d="M3 9h14l3 2v2h-6l-1 5H9l1-5H3z"/></svg></em><span><b>Shoot</b> (K): once you find a blaster. Hitting monsters up close reloads it.</span>
-<em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Juice</b>: tap your health bar (or Q). Eli stands still while he drinks.</span>`;
-const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','Q','<b>Juice</b>: Eli stands still while he drinks.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
+<em style="--c:#ff6b8b"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></svg></em><span><b>Heal</b> (H): drink a juice box. Eli stands still while he drinks. Campfires fill them up again.</span>`;
+const HOWKEYS=[['#b6ff3b','W A S D','<b>Move</b>. The arrow keys work too.'],['#ffcf3b','J','<b>Swing</b>: tap to hit. Hold, then let go, for a heavy hit. Every swing uses stamina.'],['#7fd8ff','Space','<b>Roll</b>: dodge through attacks. Uses stamina too.'],['#4fc1ff','K','<b>Shoot</b>: once you find a blaster. Hitting monsters up close reloads it.'],['#ff6b8b','H','<b>Heal</b>: drink a juice box. Eli stands still while he drinks. Campfires fill them up again. Q works too.'],['#fff','E','<b>Use things</b>: rest at campfires, open, read, pet.'],['#c9b6ef','M','<b>Map</b> and pause.']].map(([c,k,t])=>`<kbd style="--c:${c}">${k}</kbd><span>${t}</span>`).join('');
 // touch devices get touch buttons, computers get the control keys
 function showControls(){$('keys').classList.toggle('on',!isTouch);for(const id of['howTo','howTo2']){$(id).innerHTML=isTouch?HOWTO:HOWKEYS;$(id).classList.toggle('keys',!isTouch);}}
 showControls();
@@ -7689,13 +7724,14 @@ function updButtons(){
  if(sh.textContent!==RANGED[P.ranged].short)sh.textContent=RANGED[P.ranged].short;
  setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
+ setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
  const camp=nearCamp()>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
  const rs=$('bRest').querySelector('span'),rt=camp?'Rest here':nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
-  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);setUI('kJuice','off',P.juice<=0);
+  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
@@ -8274,7 +8310,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='bc1463d6ab',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='57142d9f44',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -8364,6 +8400,10 @@ function drawMelee(kind,hx,hy,ang,charge,k){
   ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(36,0);ctx.stroke();ctx.strokeStyle='#e8e2d4';ctx.lineWidth=4.5;ctx.stroke();
   ctx.beginPath();ctx.moveTo(36,0);ctx.quadraticCurveTo(42,1,43,8);ctx.strokeStyle=OUT;ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle='#2e6bff';ctx.lineWidth=4.5;ctx.stroke();
   ctx.strokeStyle='#ff4d6d';ctx.lineWidth=4.5;for(const k of[6,12]){ctx.beginPath();ctx.moveTo(k,-.1);ctx.lineTo(k+2,.1);ctx.stroke();}
+ }else if(kind==='plunger'){ // a toilet plunger: a wooden stick and a red rubber cup
+  ctx.strokeStyle=OUT;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(27,0);ctx.stroke();ctx.strokeStyle='#e0b070';ctx.lineWidth=3.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(25,-3.5);ctx.quadraticCurveTo(27,-9.5,36,-10.5);ctx.lineTo(36,10.5);ctx.quadraticCurveTo(27,9.5,25,3.5);ctx.closePath();inked('#e8404a',2.2);
+  rr(ctx,34.5,-12,5,24,2.4);inked('#b8283a',2);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(28.5,-5.5);ctx.lineTo(33,-7.2);ctx.stroke();
  }else if(kind==='broom'){ // a broken broom: a stick with a few straws left
   ctx.strokeStyle=OUT;ctx.lineWidth=6.5;ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(30,0);ctx.stroke();ctx.strokeStyle='#c9a06a';ctx.lineWidth=3.2;ctx.stroke();
   ctx.beginPath();ctx.moveTo(28,-4);ctx.lineTo(38,-7);ctx.lineTo(39,5);ctx.lineTo(28,4);ctx.closePath();inked('#e8c860',1.8);

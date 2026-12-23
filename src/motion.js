@@ -14,6 +14,7 @@ const STYLE={
  broom: {back:.35,over:.55,high:3,low:-1,body:.7},   // light and wobbly, loses straws
  bat:   {back:.8, over:1,  high:7,low:1, body:1},    // a real baseball swing, ends over the shoulder
  stick: {back:.6, over:.8, high:6,low:6, body:.85},  // a slap shot: down, along the ground, and up
+ plunger:{back:.5,over:.5, high:5,low:2, body:1},    // a solid whack, like a short bat
  hammer:{back:0,  over:0,  high:0,low:0, body:1.25}, // all his weight behind it
 };
 const ease=p=>1-Math.pow(1-p,2.3);                               // starts fast, ends soft: like a whip
@@ -45,6 +46,11 @@ function hitFx(e,dx,dy,dmg,kb,small){
  parts.push({x,y,vx:0,vy:0,t:.16,life:.16,col:big?GOLD:'#fff',r:(small?9:15)+Math.min(16,dmg*.35),pow:true,rot:Math.random()*6});
  const a=Math.atan2(dy,dx);for(let i=0;i<(small?2:big?9:5);i++){const b=a+(Math.random()-.5)*1.5,s=220+Math.random()*(big?380:240);parts.push({x,y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,t:.16+Math.random()*.14,col:i%2?'#fff':GOLD,r:2+Math.random()*1.5,spark:true});}
  texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:big?'#ffa62b':'#ffcf3b',t:1,size:big?24:16});
+}
+// health slurped out of a monster: pink drops that fly to Eli
+function slurpFx(e,n){
+ for(let i=0,k=Math.min(8,2+Math.round(n/2));i<k;i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y-6,vx:Math.cos(a)*150,vy:Math.sin(a)*110-30,t:.9,home:.08+i*.025,col:i%3?'#ff6b8b':'#ffd0da',r:3.6});}
+ texts.push({x:P.x-16,y:P.y-56,txt:'+'+Math.max(1,Math.round(n)),col:'#ff9ab0',t:.8,size:n>=8?20:15});
 }
 // a beaten monster gets launched, tumbles, then pops into goo
 function knockOut(e,dx,dy,kb){

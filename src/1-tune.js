@@ -22,6 +22,8 @@ const TUNE={
  staminaWait:.5,          // ...starting this many seconds after a roll, or as soon as a swing is over
  health:100,              // health at level 0
  juiceBoxes:2, juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
+ healLow:.45,             // under this much health, the Heal button glows
+ leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts
  chargeTime:.45,          // hold Swing this long for a heavy hit
  staminaPerAmmo:48,       // hits worth this much stamina (3 bat hits) put one shot back in the blaster
@@ -44,7 +46,7 @@ const TUNE={
  monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
- weaponCost:{bat:150,blaster:200,stick:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
+ weaponCost:{bat:150,blaster:200,stick:200,plunger:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -52,11 +54,13 @@ const TUNE={
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,
    range = reach, arc = how wide the swing is, kb = knockback, armor = how much armor one hit cracks,
    wind = pulling back before the hit, act = how long the hit itself takes, step = how far Eli steps in,
-   heavy = the hold-to-charge hit
+   heavy = the hold-to-charge hit,
+   leech = how much of the damage comes back to Eli as health (.15 = 15%)
 
    KEEPING WEAPONS FAIR: stamina refills TUNE.staminaRefill per second, but not during a swing.
    So over a long fight a weapon does   dmg / (cd + st/60)   damage every second.
    The bat, stick and hammer all come out near 26. The broom is about 15, because it's a broom.
+   The plunger is about 19: it hits softer because it also heals him.
    If you change dmg, cd or st, do that sum again. (For heavy hits, add .33 to cd for the charging.) */
 const MELEE={
  broom: {name:'Broken Broom',short:'Broom', job:'Better than nothing. Barely.',
@@ -68,6 +72,9 @@ const MELEE={
  stick: {name:'Hockey Stick',short:'Stick',job:'Longest reach and quick, small hits. Hold for a huge sweep that shoves everyone back',
   dmg:13,cd:.3, range:92,arc:1.7,st:12,kb:1.7,armor:1,len:48,wind:.05,act:.11,step:6,trail:'170,225,255',
   heavy:{dmg:34,cd:.5,arc:3.3,st:31,kb:3.5}},
+ plunger:{name:'Super Plunger',short:'Plunger',job:'Softer hits, but every one slurps health back out of the monster. Hold for a mega slurp',
+  dmg:14,cd:.46,range:60,arc:1.9,st:17,kb:1,  armor:1,len:39,wind:.06,act:.13,step:14,trail:'255,170,190',leech:.15,
+  heavy:{dmg:31,cd:.6,arc:2.4,st:32,kb:1.8,leech:.3}},
  hammer:{name:'Sledgehammer',short:'Hammer',job:'Slow, huge slams that crack armor. You can\'t roll mid-slam',
   dmg:36,cd:.85,range:62,arc:1.7,st:32,kb:2.1,armor:5,len:40,wind:.17,act:.13,step:18,trail:'255,214,140',commit:true,slam:true,
   heavy:{dmg:63,cd:1,st:50,pound:90,kb:3.8}},  // pound = Eli jumps and hits all around him when he lands

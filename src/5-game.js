@@ -8,7 +8,7 @@ const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h)
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
  lvl:{hp:0,st:0,pw:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
- combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
+ combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
 
 /* ================= DAY AND NIGHT =================
@@ -70,8 +70,10 @@ function updEli(dt){
  if(act.roll){P.wantRoll=TUNE.swingBuffer;if(P.st<=0)A.noSt=.3;}
 
  // drinking juice: Eli stands still for a moment
- if(P.healT>0){P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
- if(act.juice&&P.juice>0&&P.hp<P.maxHp&&P.rollT<=0){P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
+ if(P.healT>0){dt=Math.min(dt,P.healT);P.healT-=dt;P.vx=P.vy=0;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*TUNE.juiceHeal*(wears('last')?BADGES.last.juice:1)*dt/TUNE.juiceTime);return;}
+ P.wantJuice-=dt;if(act.juice)P.wantJuice=TUNE.rollTime+.05;   // pressing Heal in the middle of a roll counts too
+ if(P.wantJuice>0&&(P.juice<=0||P.hp>=P.maxHp)){P.wantJuice=0;float(P.x,P.y-40,P.juice<=0?'No juice left!':'Health is full','#ff9ab0',1.1);}   // say why nothing happens
+ if(P.wantJuice>0&&P.rollT<=0){P.wantJuice=0;P.juice--;P.healT=TUNE.juiceTime;P.charging=false;P.charge=0;P.swing=null;P.swingT=0;return;}
 
  // rolling: a fast push-off that slows down at the end
  if(P.rollT>0){
@@ -167,6 +169,12 @@ function shoot(){
  for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
   bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged});}
 }
+// a weapon with leech slurps health out of what it hits. Only health the monster really had counts
+function slurp(e,dmg){
+ const S=P.swing,M=MELEE[P.melee],part=S&&S.heavy?M.heavy.leech:M.leech;if(!part||!S)return;
+ const n=Math.min(Math.min(dmg,Math.max(0,e.hp))*part,P.maxHp*TUNE.leechMost-(S.slurped||0),P.maxHp-P.hp);if(n<=0)return;
+ S.slurped=(S.slurped||0)+n;P.hp+=n;slurpFx(e,n);
+}
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
@@ -182,6 +190,7 @@ function hit(e,dmg,kb,crack,fromBullet){
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
+ if(!fromBullet)slurp(e,dmg);
  e.hp-=dmg;e.flash=.12;e.lastDmg=dmg;if(e.brain)e.brain.hurt(e,dmg);
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,big=e.r>12;   // little ones always get knocked around
  let shove=e.champ?kb*.2:!big?kb:(e.state==='wind'||e.state==='sweep')&&(kb<TUNE.toughOut||stanceMax(e))?0:e.shoved>T-1.2&&kb<TUNE.toughOut?kb*TUNE.shoveAgain:kb;
@@ -223,7 +232,7 @@ function die(){
  pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
 }
 function respawn(){
- const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=0;P.swing=null;P.iT=1;P.charging=false;
+ const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.iT=1;P.charging=false;
  refill();spawnMonsters();resetBoss();bullets=[];lobs=[];phase='play';show(null);resetCats();
 }
 function openChest(ch){
@@ -324,6 +333,7 @@ function hitBoss(dmg,fromBullet){
  if(!B.active||B.dead)return;
  if(!fromBullet){bigStopGlord();if(wears('bowling')&&!friendNear(B,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;}
  if(B.stun>0)dmg*=1.5;dmg=stanceHit(B,dmg,fromBullet);   // hit him while he's dizzy for extra damage
+ if(!fromBullet)slurp(B,dmg);
  B.hp-=dmg;B.flash=.12;const bd=Math.hypot(B.x-P.x,B.y-P.y)||1;hitFx(B,(B.x-P.x)/bd,(B.y-P.y)/bd,dmg,.3,fromBullet);
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
@@ -385,9 +395,9 @@ function updWorld(dt){
  // first hints: the buttons and nothing else
  if(hintI>=0&&hintI<HINTS.length){hintT-=dt;if(hintT<=0){hintI++;hintT=6;}}
 }
-const HINTS=['Drag on the left side to move','Tap Swing to hit. Hold it, then let go, for a heavy hit','Roll to dodge. Swings and rolls both use stamina','Tap your health bar to drink a juice box'];
+const HINTS=['Drag on the left side to move','Tap Swing to hit. Hold it, then let go, for a heavy hit','Roll to dodge. Swings and rolls both use stamina','Tap Heal to drink a juice box'];
 // the same hints for a computer with a keyboard (hint() picks the right list)
-const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then let go, for a heavy hit','Space to roll. Swings and rolls both use stamina','Q to drink a juice box'];
+const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then let go, for a heavy hit','Space to roll. Swings and rolls both use stamina','H to heal with a juice box'];
 const hint=()=>(isTouch?HINTS:KEYHINTS)[hintI];
 let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}

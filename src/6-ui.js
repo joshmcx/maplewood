@@ -129,13 +129,13 @@ function updButtons(){
  setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
- const camp=nearCamp()>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
- const rs=$('bRest').querySelector('span'),rt=camp?'Rest here':nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
+ const ci=nearCamp(),camp=ci>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
+ const rs=$('bRest').querySelector('span'),rt=camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
   setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
@@ -175,7 +175,7 @@ function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
- if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label('Press E to rest',c.x,c.y+(c.tree?108:70),GOLD,14);}
+ if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
  drawThingMark();
  drawTexts();
  ctx.setTransform(DPR,0,0,DPR,0,0);

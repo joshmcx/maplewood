@@ -1251,9 +1251,13 @@ const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then l
 const hint=()=>(isTouch?HINTS:KEYHINTS)[hintI];
 let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
+// the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
+function lightCamp(i){
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+}
+// the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
- const first=!SAVE.camps[i];SAVE.camps[i]=true;P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
- if(first)say('Campfire lit!','You can rest and travel here now');
+ P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
  phase='rest';renderRest();show('ovRest');saveGame();
 }
 
@@ -1263,7 +1267,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;updClock(dt);
  updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);
- if(act.rest&&!B.active){if(nearCamp()>=0)rest(nearCamp());else if(nearThing)useThing(nearThing);}
+ if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
 function updFx(dt){
@@ -7748,13 +7752,13 @@ function updButtons(){
  setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<=0);
  setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
- const camp=nearCamp()>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
- const rs=$('bRest').querySelector('span'),rt=camp?'Rest here':nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
+ const ci=nearCamp(),camp=ci>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
+ const rs=$('bRest').querySelector('span'),rt=camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
   setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<=0);
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',MELEE[P.melee].short],['kShoot',RANGED[P.ranged].short+' '+P.ammo],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  const r=hudBox;setUI('juice','box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
@@ -7794,7 +7798,7 @@ function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
- if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label('Press E to rest',c.x,c.y+(c.tree?108:70),GOLD,14);}
+ if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
  drawThingMark();
  drawTexts();
  ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -8376,7 +8380,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='0ce16aa254',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='6caee1e2f8',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

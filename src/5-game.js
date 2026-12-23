@@ -405,9 +405,13 @@ const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then l
 const hint=()=>(isTouch?HINTS:KEYHINTS)[hintI];
 let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
+// the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
+function lightCamp(i){
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+}
+// the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
- const first=!SAVE.camps[i];SAVE.camps[i]=true;P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
- if(first)say('Campfire lit!','You can rest and travel here now');
+ P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
  phase='rest';renderRest();show('ovRest');saveGame();
 }
 
@@ -417,7 +421,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;updClock(dt);
  updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);
- if(act.rest&&!B.active){if(nearCamp()>=0)rest(nearCamp());else if(nearThing)useThing(nearThing);}
+ if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
 function updFx(dt){

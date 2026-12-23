@@ -17,7 +17,7 @@ let attackersNow=0;
 let chasersNow=0;
 function countAttackers(){attackersNow=chasersNow=0;for(const e of enemies)if(!e.dead&&!e.minion){if(e.type!=='horn'&&ATTACKING[e.state])attackersNow++;if(e.type!=='mini'&&e.state!=='idle'&&e.state!=='home')chasersNow++;}}
 // groups fight one at a time: a new group only joins in if there's room for all of it. Otherwise only the ones Eli walks right up to do
-const roomFor=e=>chasersNow<1||chasersNow+enemies.filter(o=>!o.dead&&sameGroup(o,e)&&(o.state==='idle'||o.state==='home')).length<=TUNE.crowd;
+const roomFor=e=>!hunted()&&(chasersNow<1||chasersNow+enemies.filter(o=>!o.dead&&sameGroup(o,e)&&(o.state==='idle'||o.state==='home')).length<=TUNE.crowd);   // hunted = the Hall Monitor is here: invader.js
 function notices(e,d){return e.minion||e.champ||d<TUNE.crowdNear||roomFor(e);}
 const sameGroup=(a,b)=>a.group!==undefined&&a.group===b.group;
 function mayAttack(e){

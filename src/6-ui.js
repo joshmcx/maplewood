@@ -255,7 +255,7 @@ function drawLob(l){
  oval(x,l.y0+(l.y-l.y0)*k+4,7,3,'rgba(10,0,25,.3)');ctx.beginPath();ctx.arc(x,y,7,0,6.283);inked('#e07ad0',2);
 }
 function drawBullets(){
- for(const b of bullets){const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
+ for(const b of bullets){if(b.slip){drawSlip(b);continue;}const l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l;
   ctx.lineCap='round';ctx.strokeStyle=b.col;ctx.globalAlpha=.35;ctx.lineWidth=b.r*1.8;ctx.beginPath();ctx.moveTo(b.x-ux*22,b.y-uy*22);ctx.lineTo(b.x,b.y);ctx.stroke();
   ctx.globalAlpha=1;glowAt(b.x,b.y,b.r*3,b.col,.7,true);circle(b.x,b.y,b.r,b.col);circle(b.x,b.y,b.r*.55,'#fff');}
 }
@@ -340,6 +340,7 @@ function drawHUD(){
  P.badges.on.forEach((k,i)=>drawBadge(ctx,k,20+i*32,112,13));
  drawUpgradeSign(6+P.badges.on.length*32,112);
  ctx.restore();
+ drawWhistle();
  // the clock, next to the pause button
  {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.6&&t<.8?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
   rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);

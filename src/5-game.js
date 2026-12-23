@@ -209,7 +209,7 @@ function beat(e,dx,dy,kb){
  e.dead=true;knockOut(e,dx,dy,kb);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
- if(e.champ){winBadge(e.champ);gooBurst(e.x,e.y);}
+ if(e.champ){if(e.brain&&e.brain.beaten)e.brain.beaten(e);else winBadge(e.champ);gooBurst(e.x,e.y);}
 }
 function hurtEli(dmg,from){
  if(phase!=='play')return;
@@ -420,7 +420,7 @@ function rest(i){
    ================================================================ */
 function update(dt){
  SAVE.time+=dt;updClock(dt);
- updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);
+ updEli(dt);updMonsters(dt);updBadges(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
  if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }

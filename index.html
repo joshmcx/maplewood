@@ -261,28 +261,31 @@ const TUNE={
  attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
  nightPower:1.3,          // monsters hit this much harder at night
  nightSpeed:1.15,         // and move this much faster
- glordHealth:1800, glordPower:1.7, glordSpeed:70,
+ glordHealth:4800, glordPower:1.9, glordSpeed:70,
  // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
- // level 1 near the treehouse, and one more for every 420 steps away from it (about 22 at the far corner).
+ // level 1 near the treehouse, and one more for every 360 steps away from it (about 25 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
- safeZone:900, levelEvery:420,
+ safeZone:900, levelEvery:360,
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.3, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
+ bossHealthPerLevel:.25, bossHealthCurve:.012, bossPowerPerLevel:.24,   // bosses and the Hall Monitor get tougher by their own numbers. The curve makes the late ones keep up with a strong Eli
+ monsterHealthPerLevel:.15, monsterPowerPerLevel:.31, monsterGooPerLevel:.3,   // .15 = 15% more for each level. Health grows slowest, so Strength really shows. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
- bossGoo:330, bossGooGrows:50, glordGoo:1600,   // a boss drops this much, and more for every level he has. Glord drops his own pile
+ bossGoo:900, bossGooGrows:250, glordGoo:8000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
+ chestGoo:1.5,   // goo chests hold this many times the number they were placed with, and more in dangerous places, just like monsters
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
  weaponCost:{bat:180,blaster:280,stick:340,plunger:280,spread:340,hammer:1000},   // the goo it takes to open the chest with this weapon in it
 };
 // STATS: what Eli can upgrade at a campfire. Each one can do several things, listed in gives:
 // how much ONE level adds. The menu writes its text from this list.
+// grows makes every next level add a bit more than the one before (times level x level).
 //   health, stamina = points    damage, speed, refill = parts of 1, so .1 = 10%    roll = how much cheaper a roll gets
 // Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
 const STATS={
  hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:40}},
  st:{name:'Endurance',col:'#3ddc84',gives:{stamina:20,roll:.06}},
- pw:{name:'Strength', col:'#ffc62e',gives:{damage:.25},noTop:true},
+ pw:{name:'Strength', col:'#ffc62e',gives:{damage:.3},grows:{damage:.02},noTop:true},
  dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1}},
 };
 // what the menu calls each thing, and the number it shows for it
@@ -330,16 +333,16 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:15,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:8,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:13,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:23,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:30,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:16,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:26,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:46,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:23,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:10,see:300,wind:.65},
- mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:3,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:15,see:400,wind:1.1},
- bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:20,see:310,wind:.5},   // falls apart, then gets back up: bones.js
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:46,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:20,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:6,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:30,see:400,wind:1.1},
+ bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:40,see:310,wind:.5},   // falls apart, then gets back up: bones.js
 };
 
 
@@ -896,7 +899,11 @@ function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
 function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. statSum('speed') adds up what all his stats give him of one thing (STATS in 1-tune.js)
-const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=(STATS[k].gives[what]||0)*(P.lvl[k]||0);return n;};
+const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=statAt(k,what,P.lvl[k]||0);return n;};
+// what a stat gives at a level, and what the next level adds
+const statAt=(k,what,n)=>(STATS[k].gives[what]||0)*n+((STATS[k].grows||{})[what]||0)*n*n,statStep=(k,what)=>statAt(k,what,(P.lvl[k]||0)+1)-statAt(k,what,P.lvl[k]||0);
+// how many times a level 1 boss's health a boss of this level has
+const bossTough=level=>1+TUNE.bossHealthPerLevel*(level-1)+TUNE.bossHealthCurve*(level-1)*(level-1);
 const eliPower=()=>1+statSum('damage'),swingSpeed=()=>1+statSum('speed'),atTop=k=>!STATS[k].noTop&&(P.lvl[k]||0)>=TUNE.maxUpgrade;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+statSum('stamina');}
@@ -1097,6 +1104,7 @@ function hurtEli(dmg,from){
  stop=Math.max(stop,.06);A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
 }
+const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));
 const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
@@ -1112,7 +1120,7 @@ function respawn(){
 }
 function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
- if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
+ if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
  if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}
@@ -2378,7 +2386,7 @@ const CHAMPS=[
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
  {id:'bogey',badge:'trick',type:'sham',name:'Big Bogey',    where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.5,room:0},   // the boss of Downtown: bogey.js
- {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:9,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
+ {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:8.1,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
  {id:'claw', badge:'cats', type:'sham', name:'Clawdia',      where:'the big beach',x:2370,y:6065,hp:7,dmg:1.25,size:1.5,room:0},   // the boss of Barnacle Bay: clawdia.js
 ];
 const wears=id=>P.badges.on.includes(id);
@@ -2386,7 +2394,7 @@ const wears=id=>P.badges.on.includes(id);
 /* ---------- the monsters that hold them ---------- */
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
- e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
+ e.champ=c;e.hp=e.maxHp=Math.round(S.hp*bossTough(e.level)*c.hp);e.dmg=S.dmg*(1+TUNE.bossPowerPerLevel*(e.level-1))*c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
 const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho,claw:makeClaw};   // the ones with their own fight
@@ -3909,17 +3917,17 @@ const MONITOR={
  // bar = how much it takes to bring him to his knees. swipes, pokes = how many in a row. hello, back, bye = what he says when he comes,
  // when he comes again after beating Eli, and when he loses
  rounds:[
-  {name:'The Hall Monitor',      from:3,hp:6,  dmg:1.4, goo:1.2,bar:105,swipes:2,pokes:1,slips:3,size:1.15,sash:'#ff9a3d',edge:'#c9661a',cap:'#2f3f86',brim:'#22306b',
+  {name:'The Hall Monitor',      from:3,hp:6,  dmg:1.4, goo:3,  bar:105,swipes:2,pokes:1,slips:3,size:1.15,sash:'#ff9a3d',edge:'#c9661a',cap:'#2f3f86',brim:'#22306b',
    hello:'Where is your hall pass?',back:'Still no hall pass? Tsk tsk.',bye:["No fair! I'm telling!","And I'll be BACK!"]},
-  {name:'Captain Hall Monitor',  from:5,hp:7.2,dmg:1.45,goo:1.6,bar:115,swipes:3,pokes:2,slips:3,size:1.24,sash:'#e8404a',edge:'#9c2230',cap:'#7a2440',brim:'#56162c',
+  {name:'Captain Hall Monitor',  from:5,hp:7.2,dmg:1.45,goo:4,  bar:115,swipes:3,pokes:2,slips:3,size:1.24,sash:'#e8404a',edge:'#9c2230',cap:'#7a2440',brim:'#56162c',
    hello:"Remember me? I got PROMOTED.",back:'Captains never give up, Eli.',bye:['Again?! That does it!','Next time I bring THE PLUNGER!']},
-  {name:'Super Hall Monitor',    from:8,hp:7.5,dmg:1.42,goo:2,  bar:125,swipes:3,pokes:2,slips:5,size:1.34,sash:'#ffd23d',edge:'#b98a12',cap:'#3a2a5c',brim:'#241840',plunger:true,cape:'#6b3fc0',
+  {name:'Super Hall Monitor',    from:8,hp:7.5,dmg:1.42,goo:5,  bar:125,swipes:3,pokes:2,slips:5,size:1.34,sash:'#ffd23d',edge:'#b98a12',cap:'#3a2a5c',brim:'#241840',plunger:true,cape:'#6b3fc0',
    hello:'No more warnings. Meet the PLUNGER.',back:'The plunger is still hungry!',bye:['Okay! OKAY! You win.',"Here. You've earned your hall pass."]},
  ],
  first:45, won:[420,600], again:[220,340], sooner:[110,170],   // seconds of walking around before he first comes, before the next round, before he tries again after beating Eli, and after Eli got away by resting
  levels:[2,1],                              // he is as strong as the monsters around here, but at most this many levels below or above Eli
  mercy:.4,                                  // he waits while Eli has less than this much of his health
- dmgPerLevel:.2,                            // how much more his hits hurt for every level
+ dmgPerLevel:.15,                           // how much more his hits hurt for every level
  from:480, far:860,                         // how far away he starts, always off the screen
  early:1.8,                                 // seconds between the first whistle and when he starts walking
  run:200, walk:112, near:132,               // speed while he's looking for Eli, speed in a fight, and how close he stays between attacks
@@ -3979,7 +3987,7 @@ function monitorComes(){
  const s=monitorSpot();if(!s)return false;
  const lv=eliLevel(),level=Math.max(1,Math.round(clamp(dangerAt(P.x,P.y),lv-MONITOR.levels[0],lv+MONITOR.levels[1]))),e=makeMonster('sham',s.x,s.y),up=level-1,S=ETYPES.sham,R=MONITOR.rounds[roundsWon()];
  HALLWAY.name=R.name;HALLWAY.size=R.size;
- e.level=level;e.hp=e.maxHp=Math.round(S.hp*(1+TUNE.monsterHealthPerLevel*up)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
+ e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
  Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.early,juice:MONITOR.juice.boxes,way:1,lift:0});
  enemies.push(e);INV.on=e;INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
  if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-48,'Did somebody just whistle?','#fff',2.4);}
@@ -7831,7 +7839,7 @@ live({x:LX+145,y:LY-40,w:340,h:130,sortY:LY,draw(g){
  const sag=k=>LY-88+sin(k*PI)*26;g.strokeStyle=OUT;g.lineWidth=2.5;g.beginPath();for(let i=0;i<=20;i++)g.lineTo(LX+290*i/20,sag(i/20));g.stroke();
  PZ.forEach((p,i)=>{const k=(i+.8)/10.6,x=LX+290*k,y=sag(k)+14+sin(T*1.6+i)*1.5,on=isDone(p);if(on){g.globalAlpha=.3;circle(x,y,19,LCOL[i]);g.globalAlpha=1;}rr(g,x-7,y-9,14,18,5);g.fillStyle=on?LCOL[i]:'#4b4660';g.fill();g.lineWidth=2;g.strokeStyle=OUT;g.stroke();if(on)circle(x,y,3,'#fff');});}});
 live({x:LX+145,y:LY-60,w:340,h:240,z:'glow',draw(g){const d=darkness();if(d>.1)PZ.forEach((p,i)=>{if(!isDone(p))return;const k=(i+.8)/10.6;g.globalAlpha=d*.5;circle(LX+290*k,LY-74+sin(k*PI)*26,22,LCOL[i]);g.globalAlpha=1;circle(LX+290*k,LY-74+sin(k*PI)*26,5,'#fff');});},
- update(dt){if(nDone()<10)return;if(!SAVE.flags.allPuzzles){SAVE.flags.allPuzzles=1;say('All ten lanterns!','You are officially the smartest kid in Maplewood');addGoo(100,LX+145,LY-40);}if(Math.random()<dt*1.4)poof(LX+Math.random()*290,LY-120-Math.random()*130,LCOL[Math.random()*10|0],9);}});
+ update(dt){if(nDone()<10)return;if(!SAVE.flags.allPuzzles){SAVE.flags.allPuzzles=1;say('All ten lanterns!','You are officially the smartest kid in Maplewood');addGoo(1000,LX+145,LY-40);}if(Math.random()<dt*1.4)poof(LX+Math.random()*290,LY-120-Math.random()*130,LCOL[Math.random()*10|0],9);}});
 board(LX+145,LY+36,['BRAIN LANTERNS'],136);
 thing({x:LX+145,y:LY+30,r:75,up:60,verb:'Read',act(){
  const left=PZ.filter(p=>!isDone(p));if(!left.length){showNote('10 of 10',"Okay. You are smarter than me. Tell NOBODY. Jun");return;}
@@ -8905,7 +8913,7 @@ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=fal
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name]);
 // 'Health 140 → 180': what he has now, and what one more level makes it
-const upText=k=>Object.entries(STATS[k].gives).map(([g,n])=>{const[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
+const upText=k=>Object.keys(STATS[k].gives).map(g=>{const n=statStep(k,g),[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
 function renderRest(){
  $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
@@ -9586,7 +9594,7 @@ for(const ch of CHESTS){
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
  const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
- b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(Object.values(STATS[k].gives)[0]);row.append(b);row.classList.add('got');
+ b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k])-statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k]-1));row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */
@@ -9617,7 +9625,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='f32ab89414',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='a1b291a730',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

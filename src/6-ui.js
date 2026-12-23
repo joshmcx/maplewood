@@ -89,7 +89,7 @@ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=fal
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name]);
 // 'Health 140 → 180': what he has now, and what one more level makes it
-const upText=k=>Object.entries(STATS[k].gives).map(([g,n])=>{const[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
+const upText=k=>Object.keys(STATS[k].gives).map(g=>{const n=statStep(k,g),[name,at]=GIVES[g],now=statSum(g);return `<nobr>${name} ${at(now)}${atTop(k)?'':` → <b>${at(now+n)}</b>`}</nobr>`;}).join('<br>');
 function renderRest(){
  $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;

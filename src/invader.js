@@ -23,17 +23,17 @@ const MONITOR={
  // bar = how much it takes to bring him to his knees. swipes, pokes = how many in a row. hello, back, bye = what he says when he comes,
  // when he comes again after beating Eli, and when he loses
  rounds:[
-  {name:'The Hall Monitor',      from:3,hp:6,  dmg:1.4, goo:1.2,bar:105,swipes:2,pokes:1,slips:3,size:1.15,sash:'#ff9a3d',edge:'#c9661a',cap:'#2f3f86',brim:'#22306b',
+  {name:'The Hall Monitor',      from:3,hp:6,  dmg:1.4, goo:3,  bar:105,swipes:2,pokes:1,slips:3,size:1.15,sash:'#ff9a3d',edge:'#c9661a',cap:'#2f3f86',brim:'#22306b',
    hello:'Where is your hall pass?',back:'Still no hall pass? Tsk tsk.',bye:["No fair! I'm telling!","And I'll be BACK!"]},
-  {name:'Captain Hall Monitor',  from:5,hp:7.2,dmg:1.45,goo:1.6,bar:115,swipes:3,pokes:2,slips:3,size:1.24,sash:'#e8404a',edge:'#9c2230',cap:'#7a2440',brim:'#56162c',
+  {name:'Captain Hall Monitor',  from:5,hp:7.2,dmg:1.45,goo:4,  bar:115,swipes:3,pokes:2,slips:3,size:1.24,sash:'#e8404a',edge:'#9c2230',cap:'#7a2440',brim:'#56162c',
    hello:"Remember me? I got PROMOTED.",back:'Captains never give up, Eli.',bye:['Again?! That does it!','Next time I bring THE PLUNGER!']},
-  {name:'Super Hall Monitor',    from:8,hp:7.5,dmg:1.42,goo:2,  bar:125,swipes:3,pokes:2,slips:5,size:1.34,sash:'#ffd23d',edge:'#b98a12',cap:'#3a2a5c',brim:'#241840',plunger:true,cape:'#6b3fc0',
+  {name:'Super Hall Monitor',    from:8,hp:7.5,dmg:1.42,goo:5,  bar:125,swipes:3,pokes:2,slips:5,size:1.34,sash:'#ffd23d',edge:'#b98a12',cap:'#3a2a5c',brim:'#241840',plunger:true,cape:'#6b3fc0',
    hello:'No more warnings. Meet the PLUNGER.',back:'The plunger is still hungry!',bye:['Okay! OKAY! You win.',"Here. You've earned your hall pass."]},
  ],
  first:45, won:[420,600], again:[220,340], sooner:[110,170],   // seconds of walking around before he first comes, before the next round, before he tries again after beating Eli, and after Eli got away by resting
  levels:[2,1],                              // he is as strong as the monsters around here, but at most this many levels below or above Eli
  mercy:.4,                                  // he waits while Eli has less than this much of his health
- dmgPerLevel:.2,                            // how much more his hits hurt for every level
+ dmgPerLevel:.15,                           // how much more his hits hurt for every level
  from:480, far:860,                         // how far away he starts, always off the screen
  early:1.8,                                 // seconds between the first whistle and when he starts walking
  run:200, walk:112, near:132,               // speed while he's looking for Eli, speed in a fight, and how close he stays between attacks
@@ -93,7 +93,7 @@ function monitorComes(){
  const s=monitorSpot();if(!s)return false;
  const lv=eliLevel(),level=Math.max(1,Math.round(clamp(dangerAt(P.x,P.y),lv-MONITOR.levels[0],lv+MONITOR.levels[1]))),e=makeMonster('sham',s.x,s.y),up=level-1,S=ETYPES.sham,R=MONITOR.rounds[roundsWon()];
  HALLWAY.name=R.name;HALLWAY.size=R.size;
- e.level=level;e.hp=e.maxHp=Math.round(S.hp*(1+TUNE.monsterHealthPerLevel*up)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
+ e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
  Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.early,juice:MONITOR.juice.boxes,way:1,lift:0});
  enemies.push(e);INV.on=e;INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
  if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-48,'Did somebody just whistle?','#fff',2.4);}

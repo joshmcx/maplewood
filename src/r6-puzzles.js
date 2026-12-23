@@ -54,7 +54,7 @@ live({x:LX+145,y:LY-40,w:340,h:130,sortY:LY,draw(g){
  const sag=k=>LY-88+sin(k*PI)*26;g.strokeStyle=OUT;g.lineWidth=2.5;g.beginPath();for(let i=0;i<=20;i++)g.lineTo(LX+290*i/20,sag(i/20));g.stroke();
  PZ.forEach((p,i)=>{const k=(i+.8)/10.6,x=LX+290*k,y=sag(k)+14+sin(T*1.6+i)*1.5,on=isDone(p);if(on){g.globalAlpha=.3;circle(x,y,19,LCOL[i]);g.globalAlpha=1;}rr(g,x-7,y-9,14,18,5);g.fillStyle=on?LCOL[i]:'#4b4660';g.fill();g.lineWidth=2;g.strokeStyle=OUT;g.stroke();if(on)circle(x,y,3,'#fff');});}});
 live({x:LX+145,y:LY-60,w:340,h:240,z:'glow',draw(g){const d=darkness();if(d>.1)PZ.forEach((p,i)=>{if(!isDone(p))return;const k=(i+.8)/10.6;g.globalAlpha=d*.5;circle(LX+290*k,LY-74+sin(k*PI)*26,22,LCOL[i]);g.globalAlpha=1;circle(LX+290*k,LY-74+sin(k*PI)*26,5,'#fff');});},
- update(dt){if(nDone()<10)return;if(!SAVE.flags.allPuzzles){SAVE.flags.allPuzzles=1;say('All ten lanterns!','You are officially the smartest kid in Maplewood');addGoo(100,LX+145,LY-40);}if(Math.random()<dt*1.4)poof(LX+Math.random()*290,LY-120-Math.random()*130,LCOL[Math.random()*10|0],9);}});
+ update(dt){if(nDone()<10)return;if(!SAVE.flags.allPuzzles){SAVE.flags.allPuzzles=1;say('All ten lanterns!','You are officially the smartest kid in Maplewood');addGoo(1000,LX+145,LY-40);}if(Math.random()<dt*1.4)poof(LX+Math.random()*290,LY-120-Math.random()*130,LCOL[Math.random()*10|0],9);}});
 board(LX+145,LY+36,['BRAIN LANTERNS'],136);
 thing({x:LX+145,y:LY+30,r:75,up:60,verb:'Read',act(){
  const left=PZ.filter(p=>!isDone(p));if(!left.length){showNote('10 of 10',"Okay. You are smarter than me. Tell NOBODY. Jun");return;}

@@ -32,7 +32,11 @@ function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
 function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. statSum('speed') adds up what all his stats give him of one thing (STATS in 1-tune.js)
-const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=(STATS[k].gives[what]||0)*(P.lvl[k]||0);return n;};
+const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=statAt(k,what,P.lvl[k]||0);return n;};
+// what a stat gives at a level, and what the next level adds
+const statAt=(k,what,n)=>(STATS[k].gives[what]||0)*n+((STATS[k].grows||{})[what]||0)*n*n,statStep=(k,what)=>statAt(k,what,(P.lvl[k]||0)+1)-statAt(k,what,P.lvl[k]||0);
+// how many times a level 1 boss's health a boss of this level has
+const bossTough=level=>1+TUNE.bossHealthPerLevel*(level-1)+TUNE.bossHealthCurve*(level-1)*(level-1);
 const eliPower=()=>1+statSum('damage'),swingSpeed=()=>1+statSum('speed'),atTop=k=>!STATS[k].noTop&&(P.lvl[k]||0)>=TUNE.maxUpgrade;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+statSum('stamina');}
@@ -233,6 +237,7 @@ function hurtEli(dmg,from){
  stop=Math.max(stop,.06);A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
 }
+const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));
 const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
@@ -248,7 +253,7 @@ function respawn(){
 }
 function openChest(ch){
  if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
- if(ch.goo){addGoo(ch.goo,ch.x,ch.y);say('Goo stash!','+'+ch.goo+' goo');return;}
+ if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
  if(ch.ranged){P.owned.ranged.push(ch.ranged);P.ranged=ch.ranged;P.ammo=maxAmmo();tadaSoon(tadaWeapon('ranged',ch.ranged));}

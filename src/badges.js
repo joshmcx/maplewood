@@ -26,7 +26,7 @@ const CHAMPS=[
  {id:'mama', badge:'bowling', type:'jelly',name:'Mama Wobble',  where:'Whisper Woods',x:2420,y:-400,hp:6,  dmg:1.5,size:1.5,room:0},   // the boss of Whisper Woods: mama.js
  {id:'rusty',badge:'big',     type:'mow',  name:'Old Rusty',    where:'the wheat field',x:3050,y:3900,hp:4.3,dmg:1.25,size:1.4,room:0},   // the boss of the farms: rusty.js
  {id:'bogey',badge:'trick',type:'sham',name:'Big Bogey',    where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.5,room:0},   // the boss of Downtown: bogey.js
- {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:9,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
+ {id:'echo', badge:'last', type:'sham', name:'Echo Echo',    where:'the Singing Crystals',x:7840,y:-1235,hp:8.1,dmg:1.25,size:1.5,room:0,clear:950},   // the boss of the Gloomlands: echo.js
  {id:'claw', badge:'cats', type:'sham', name:'Clawdia',      where:'the big beach',x:2370,y:6065,hp:7,dmg:1.25,size:1.5,room:0},   // the boss of Barnacle Bay: clawdia.js
 ];
 const wears=id=>P.badges.on.includes(id);
@@ -34,7 +34,7 @@ const wears=id=>P.badges.on.includes(id);
 /* ---------- the monsters that hold them ---------- */
 function makeChamp(c){
  const e=makeMonster(c.type,c.x,c.y),S=ETYPES[c.type];
- e.champ=c;e.hp=e.maxHp=Math.round(e.maxHp*c.hp);e.dmg*=c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
+ e.champ=c;e.hp=e.maxHp=Math.round(S.hp*bossTough(e.level)*c.hp);e.dmg=S.dmg*(1+TUNE.bossPowerPerLevel*(e.level-1))*c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
 const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho,claw:makeClaw};   // the ones with their own fight

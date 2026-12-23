@@ -41,28 +41,31 @@ const TUNE={
  attackers:3,             // how many monsters may attack at the same moment (one more at night). The rest circle and wait
  nightPower:1.3,          // monsters hit this much harder at night
  nightSpeed:1.15,         // and move this much faster
- glordHealth:1800, glordPower:1.7, glordSpeed:70,
+ glordHealth:4800, glordPower:1.9, glordSpeed:70,
  // LEVELS. Every campfire upgrade makes Eli one level higher. Monsters have levels too:
- // level 1 near the treehouse, and one more for every 420 steps away from it (about 22 at the far corner).
+ // level 1 near the treehouse, and one more for every 360 steps away from it (about 25 at the far corner).
  // If Eli's level matches theirs, it's a fair fight. If they're far above him, he should go get more goo.
- safeZone:900, levelEvery:420,
+ safeZone:900, levelEvery:360,
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.3, monsterPowerPerLevel:.28, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
+ bossHealthPerLevel:.25, bossHealthCurve:.012, bossPowerPerLevel:.24,   // bosses and the Hall Monitor get tougher by their own numbers. The curve makes the late ones keep up with a strong Eli
+ monsterHealthPerLevel:.15, monsterPowerPerLevel:.31, monsterGooPerLevel:.3,   // .15 = 15% more for each level. Health grows slowest, so Strength really shows. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
- bossGoo:330, bossGooGrows:50, glordGoo:1600,   // a boss drops this much, and more for every level he has. Glord drops his own pile
+ bossGoo:900, bossGooGrows:250, glordGoo:8000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
+ chestGoo:1.5,   // goo chests hold this many times the number they were placed with, and more in dangerous places, just like monsters
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
  weaponCost:{bat:180,blaster:280,stick:340,plunger:280,spread:340,hammer:1000},   // the goo it takes to open the chest with this weapon in it
 };
 // STATS: what Eli can upgrade at a campfire. Each one can do several things, listed in gives:
 // how much ONE level adds. The menu writes its text from this list.
+// grows makes every next level add a bit more than the one before (times level x level).
 //   health, stamina = points    damage, speed, refill = parts of 1, so .1 = 10%    roll = how much cheaper a roll gets
 // Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
 const STATS={
  hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:40}},
  st:{name:'Endurance',col:'#3ddc84',gives:{stamina:20,roll:.06}},
- pw:{name:'Strength', col:'#ffc62e',gives:{damage:.25},noTop:true},
+ pw:{name:'Strength', col:'#ffc62e',gives:{damage:.3},grows:{damage:.02},noTop:true},
  dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.1,refill:.1}},
 };
 // what the menu calls each thing, and the number it shows for it
@@ -110,14 +113,14 @@ const RANGED={
    hp = health, spd = speed, dmg = how hard it hits, goo = goo dropped,
    see = how close Eli has to be before it notices him */
 const ETYPES={
- sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:15,see:300,reach:36,wind:.55},
- crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:8,see:260,wind:.6},
- spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:13,see:340,wind:.7},
- armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:23,see:300,reach:38,wind:.6,armor:10},
+ sham: {name:'Shambler',r:18,hp:60,spd:55, dmg:22,goo:30,see:300,reach:36,wind:.55},
+ crit: {name:'Vine critter',r:10,hp:18,spd:120,dmg:12,goo:16,see:260,wind:.6},
+ spit: {name:'Spitter',r:14,hp:30,spd:40, dmg:10,goo:26,see:340,wind:.7},
+ armor:{name:'Helmet shambler',r:19,hp:60,spd:50, dmg:26,goo:46,see:300,reach:38,wind:.6,armor:10},
  // the tricky ones. How they think is in monsters.js
- mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:23,see:380,wind:.85},
- jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:10,see:300,wind:.65},
- mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:3,see:320,wind:.5},
- horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:15,see:400,wind:1.1},
- bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:20,see:310,wind:.5},   // falls apart, then gets back up: bones.js
+ mow:  {name:'Mowbeast',  r:20,hp:85,spd:60, dmg:24,goo:46,see:380,wind:.85},
+ jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:20,see:300,wind:.65},
+ mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:6,see:320,wind:.5},
+ horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:30,see:400,wind:1.1},
+ bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:40,see:310,wind:.5},   // falls apart, then gets back up: bones.js
 };

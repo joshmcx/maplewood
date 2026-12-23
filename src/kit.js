@@ -3,12 +3,12 @@
    put places, things and secrets into the world. API.md explains each
    one with examples.
    ================================================================ */
-const KIT={paints:{ground:[],path:[],floor:[],water:[],object:[],top:[]},walls:[],solids:[],clear:[],groves:[],props:[],lives:[],
+const KIT={paints:{ground:[],path:[],pathEdge:[],pathTop:[],floor:[],water:[],object:[],top:[]},walls:[],solids:[],clear:[],groves:[],props:[],lives:[],
  rooms:[],sights:[],things:[],thinks:[],lights:[],maps:[],treeKinds:{},cats:[]};
 const RED='#e84a4a';
 
 /* ---------- painting and bumping into things ---------- */
-// paint something onto the ground, once. layer: ground, path, floor, water, object or top
+// paint something onto the ground, once. layer: ground, path, pathEdge and pathTop (under and over the footpaths), floor, water, object or top
 function paint(layerName,x,y,w,h,fn){KIT.paints[layerName].push({x,y,w,h,fn});}
 function wall(x,y,w,h,kind){KIT.walls.push({x,y,w,h,kind:kind||'wall'});}   // kind 'water' or 'rail' lets shots fly over
 function solid(x,y,r){KIT.solids.push({x,y,r});}
@@ -25,14 +25,105 @@ function softPatch(g,x,y,w,h,col,seed){
  const n=pts.length;g.moveTo((pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2);
  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];g.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2);}g.fill();
 }
+/* ---------- footpaths ----------
+   All paths are painted together: first every edge, then every top. So where paths meet they become one shape
+   with one outline. An end that stops close to another path or a road is joined to it, with rounded corners.
+   An end that leads nowhere fades into the grass. */
+const TRAILS=[],OPEN_ENDS=[];
 // a winding footpath through a list of points
 function trail(pts,width,col,edge){
- const w=width||28,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs)-w,y=Math.min(...ys)-w;
- paint('path',x,y,Math.max(...xs)+w-x,Math.max(...ys)+w-y,g=>{
-  const line=()=>{g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(...pts[i],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);g.lineTo(...pts[pts.length-1]);g.stroke();};
-  g.lineCap=g.lineJoin='round';g.strokeStyle=edge||'#8a7550';g.lineWidth=w+7;line();g.strokeStyle=col||'#b89c6a';g.lineWidth=w;line();});
+ const w=width||28;TRAILS.push({pts,w,col:col||'#b89c6a',edge:edge||'#8a7550'});
  for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i],n=Math.ceil(Math.hypot(c-a,d-b)/60);for(let k=0;k<=n;k++)keepClear(a+(c-a)*k/n-w/2,b+(d-b)*k/n-w/2,w,w);}
  mapArt(g=>{g.strokeStyle=col||'#b89c6a';g.lineWidth=w+14;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();});
+}
+
+// a path that ends here keeps its full width (planks, a pier, a cave mouth, a clearing)
+function openEnd(x,y,r){OPEN_ENDS.push([x,y,r||60]);}
+// the winding line itself, as many short steps
+function trailLine(pts){
+ const out=[pts[0].slice()];let at=pts[0];
+ const go=(c,e)=>{const n=Math.max(2,Math.ceil((Math.hypot(c[0]-at[0],c[1]-at[1])+Math.hypot(e[0]-c[0],e[1]-c[1]))/9));for(let i=1;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*at[0]+2*u*t*c[0]+t*t*e[0],u*u*at[1]+2*u*t*c[1]+t*t*e[1]]);}at=e;};
+ for(let i=1;i<pts.length-1;i++)go(pts[i],[(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2]);
+ const e=pts[pts.length-1];go([(at[0]+e[0])/2,(at[1]+e[1])/2],e);return out;
+}
+// nearest spot on a line: {d, x, y, tx, ty (which way the line runs), end (is it the tip?)}
+function nearLine(L,x,y){
+ let m={d:1e9};
+ for(let i=1;i<L.length;i++){const[a,b]=L[i-1],dx=L[i][0]-a,dy=L[i][1]-b,q=dx*dx+dy*dy;if(!q)continue;
+  const t=clamp(((x-a)*dx+(y-b)*dy)/q,0,1),u=a+dx*t,v=b+dy*t,d=Math.hypot(x-u,y-v);
+  if(d<m.d){const l=Math.sqrt(q);m={d,x:u,y:v,tx:dx/l,ty:dy/l};}}
+ const A=L[0],B=L[L.length-1];m.end=Math.min(Math.hypot(m.x-A[0],m.y-A[1]),Math.hypot(m.x-B[0],m.y-B[1]))<12;return m;
+}
+// works out where paths meet. Each path gets .L (its line), .join (rounded corners) and .fade (which ends thin out)
+function joinTrails(list,roads){
+ for(const t of list){t.L=trailLine(t.pts);t.join=[];t.fade=[0,0];t.side=[];t.rank=0;t.tint=[];}
+ for(const t of list)for(const side of[0,1]){
+  if(side)t.L.reverse();
+  const L=t.L,e=L[0];let hit=null,host=null;
+  for(const o of list)if(o!==t){const m=nearLine(o.L,e[0],e[1]);if(m.d<(t.w+o.w)/2+30&&(!hit||m.d<hit.d)){hit=m;host=o;}}
+  const road=[1e9];
+  for(const r of roads){const g=r[4]==='dirt'?0:r[4]==='hwy'?22:r[4]?12:14,x0=r[0]-g,y0=r[1]-g,x1=r[0]+r[2]+g,y1=r[1]+r[3]+g,x=clamp(e[0],x0,x1),y=clamp(e[1],y0,y1),d=Math.hypot(e[0]-x,e[1]-y);if(d<road[0])road.splice(0,9,d,x,y,x0,y0,x1,y1);}
+  if(hit){
+   // stop at the middle of the other path, even if this one used to poke out on its far side
+   let cut=0,best=hit.d;for(let i=1,run=0;i<L.length&&run<(t.w+host.w)/2+40;i++){run+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);const m=nearLine(host.L,L[i][0],L[i][1]);if(m.d<best){best=m.d;cut=i;hit=m;}}
+   L.splice(0,cut);if(best>.5)L.unshift([hit.x,hit.y]);
+   if(!hit.end)t.side.push(host);
+   else if(host.col!==t.col&&!host.tint.some(k=>k.from===t)&&!t.tint.some(k=>k.from===host)){t.tint.push({from:host,side,col:host.col,edge:host.edge});host.side.push(t);}   // two colors meet end to end: t starts in the other color
+   if(!hit.end)corners(t,L,hit,host.w/2,host.L);
+  }else if(road[0]<45){
+   const[d,x,y,x0,y0,x1,y1]=road;
+   if(d>0){L.unshift([x,y]);const flat=y<=y0||y>=y1;corners(t,L,{x,y,tx:flat?1:0,ty:flat?0:1},0);const k=14/Math.max(d,1);L.unshift([x+(x-e[0])*k,y+(y-e[1])*k]);}
+  }else if(!OPEN_ENDS.some(o=>Math.hypot(o[0]-e[0],o[1]-e[1])<o[2])&&!KIT.rooms.some(r=>e[0]>r.x-60&&e[0]<r.x+r.w+60&&e[1]>r.y-60&&e[1]<r.y+r.h+130))t.fade[side]=1;
+  if(side)L.reverse();
+ }
+ // the path that runs through goes on top of the ones that end at its side
+ for(let n=0;n<6;n++)for(const t of list)for(const o of t.side)o.rank=Math.max(o.rank,Math.min(6,t.rank+1));
+ list.sort((a,b)=>a.rank-b.rank||a.w-b.w);
+}
+// a spot some way along a line, and which way the line runs there
+function alongLine(L,x,y,ux,uy,dist){
+ let k=0,m=1e9;L.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;k=i;}});
+ const a=L[Math.max(0,k-1)],b=L[Math.min(L.length-1,k+1)],s=(b[0]-a[0])*ux+(b[1]-a[1])*uy>0?1:-1;
+ for(let run=0;L[k+s];k+=s){const p=L[k],q=L[k+s],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(run+d>=dist&&d){const f=(dist-run)/d;return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,(q[0]-p[0])/d,(q[1]-p[1])/d];}run+=d;}
+ return null;
+}
+// the two rounded corners where the start of line L runs into something that goes along (tx,ty), half as wide as h
+function corners(t,L,j,h,H){
+ let i=1,run=0;while(i<L.length-1&&run<h+t.w){run+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);i++;}
+ let dx=L[i][0]-j.x,dy=L[i][1]-j.y;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+ for(const s of[-1,1]){
+  const ux=j.tx*s,uy=j.ty*s,cos=dx*ux+dy*uy,cr=dx*uy-dy*ux,sin=Math.abs(cr);if(sin<.35)continue;
+  // where the two outer edges cross: a steps along this path, b steps along the other one
+  const a=(h+t.w/2*cos)/sin,b=(t.w/2+h*cos)/sin,r=clamp(t.w*.95*(1+cos*.5),14,46);
+  // follow both lines out to where the corner starts and ends, so it fits when they bend
+  const p=alongLine(L,j.x,j.y,dx,dy,a+r),q=H?alongLine(H,j.x,j.y,ux,uy,b+r):[j.x+ux*(b+r),j.y+uy*(b+r),ux,uy];if(!p||!q)continue;
+  const v=Math.sign(cr),A=[p[0]-p[3]*v*t.w/2,p[1]+p[2]*v*t.w/2],B=[q[0]+q[3]*v*h,q[1]-q[2]*v*h];
+  const z=p[2]*q[3]-p[3]*q[2],k=z?((B[0]-A[0])*q[3]-(B[1]-A[1])*q[2])/z:0;
+  const C=k<0&&k>-90?[A[0]+p[2]*k,A[1]+p[3]*k]:[j.x+dx*a+ux*b,j.y+dy*a+uy*b];
+  t.join.push([A,C,B,[q[0],q[1]],[j.x,j.y],[p[0],p[1]]]);
+ }
+}
+// paint one path: extra 0 for the top, more for the edge around it
+function trailShape(g,t,col,extra){
+ const L=t.L,hw=(t.w+extra)/2,n=L.length;g.strokeStyle=g.fillStyle=col;g.lineCap=g.lineJoin='round';g.lineWidth=hw*2;
+ let i0=0,i1=n-1;const long=Math.min(110,n*9*.4),thin=[];
+ for(const s of[0,1])if(t.fade[s]){const at=k=>L[s?n-1-k:k];let k=0,run=0;const P=[[at(0),0]];while(run<long&&k<n-2){k++;run+=Math.hypot(at(k)[0]-at(k-1)[0],at(k)[1]-at(k-1)[1]);P.push([at(k),run]);}
+  if(s)i1=n-1-k;else i0=k;thin.push([P,run]);}
+ if(i1>i0){g.beginPath();g.moveTo(...L[i0]);for(let i=i0+1;i<=i1;i++)g.lineTo(...L[i]);g.stroke();}
+ for(const[P,run]of thin){const l=[],r=[];
+  P.forEach(([p,d],i)=>{const a=P[Math.max(0,i-1)][0],b=P[Math.min(P.length-1,i+1)][0],q=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=d/run,wob=1+.13*Math.sin(p[0]*.09+p[1]*.07)*(1-u),h=(t.w/2)*(.45+.55*Math.sin(u*1.5708))*wob+extra/2,nx=-(b[1]-a[1])/q*h,ny=(b[0]-a[0])/q*h;l.push([p[0]+nx,p[1]+ny]);r.unshift([p[0]-nx,p[1]-ny]);});
+  const G=g.createLinearGradient(...P[P.length-1][0],...P[0][0]);G.addColorStop(0,col);G.addColorStop(extra?.2:.35,col);G.addColorStop(extra?.65:1,col+'00');g.fillStyle=G;
+  g.beginPath();l.concat(r).forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill();}
+ for(const k of t.tint){const c=extra?k.edge:k.col,at=i=>L[k.side?n-1-i:i],m=Math.min(n-1,13),G=g.createLinearGradient(...at(0),...at(m));G.addColorStop(0,c);G.addColorStop(1,c+'00');g.strokeStyle=G;g.lineWidth=hw*2+2;g.beginPath();g.moveTo(...at(0));for(let i=1;i<=m;i++)g.lineTo(...at(i));g.stroke();}
+ g.fillStyle=col;
+ for(const[A,C,B,...back]of t.join){g.beginPath();g.moveTo(...A);g.quadraticCurveTo(...C,...B);for(const p of back)g.lineTo(...p);g.closePath();g.fill();if(extra){g.lineWidth=extra;g.stroke();}}
+}
+function trailBox(t){const xs=t.L.map(p=>p[0]),ys=t.L.map(p=>p[1]),m=t.w+60,x=Math.min(...xs)-m,y=Math.min(...ys)-m;return[x,y,Math.max(...xs)+m-x,Math.max(...ys)+m-y];}
+// called once, when the list of things to paint is made. 
+let trailsReady=false;
+function trailLayer(top){
+ if(!trailsReady){trailsReady=true;joinTrails(TRAILS,ROADS);}
+ return TRAILS.map(t=>{const[x,y,w,h]=trailBox(t);return{x,y,w,h,fn:g=>trailShape(g,t,top?t.col:t.edge,top?0:7)};});
 }
 
 /* ---------- props: things that stand up, so Eli can walk behind them ---------- */

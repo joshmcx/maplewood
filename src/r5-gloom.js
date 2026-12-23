@@ -49,13 +49,14 @@ function way(pts,w,col,edge,dot){
  mapArt(g=>{g.strokeStyle=col||'#a99bcb';g.lineWidth=w+8;g.lineJoin='round';curve(g,pts);g.stroke();});
 }
 function layPaths(){
- for(const top of[false,true])for(const{pts,w,col,edge,dot}of PATHS){
-  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=min(...xs)-w,y=min(...ys)-w,W2=max(...xs)+w-x,H2=max(...ys)+w-y;
+ joinTrails(PATHS,ROADS);
+ const glow=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.87+33).toString(16).padStart(2,'0')).join('');
+ for(const top of[false,true])for(const t of PATHS){
+  const{pts,w,col,edge,dot}=t,[x,y,W2,H2]=trailBox(t);
   paint('object',x,y,W2,H2,g=>{
    g.save();g.beginPath();for(const r of ROADS){const e=r[4]==='hwy'?22:14;if(r[0]<4000)continue;g.rect(x-50,y-50,W2+100,H2+100);g.rect(r[0]-e,r[1]-e,r[2]+e*2,r[3]+e*2);g.clip('evenodd');g.beginPath();}   // stop neatly at the edge of a road
-   g.lineCap=g.lineJoin='round';curve(g,pts);
-   if(!top){g.strokeStyle=edge;g.lineWidth=w+9;g.stroke();g.restore();return;}
-   g.strokeStyle=col;g.lineWidth=w;g.stroke();g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=w*.5;g.stroke();
+   if(!top){trailShape(g,t,edge,9);g.restore();return;}
+   trailShape(g,t,col,0);trailShape(g,{...t,w:w*.5,join:[],tint:t.tint.map(k=>({...k,col:glow(k.col)}))},glow(col),0);
    const R=seeded(x+y*3);for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i],n=hypot(c-a,d-b)/22;for(let k=0;k<n;k++){const t=k/n,u=a+(c-a)*t+(R()-.5)*w*.6,v=b+(d-b)*t+(R()-.5)*w*.6;gOval(g,u,v,2+R()*3,1.5+R()*2,R()<.25?dot:'rgba(70,50,110,.35)');}}
    g.restore();});}
 }
@@ -241,6 +242,7 @@ way([[8278,900],[8080,905],[7740,910],[7480,905],[7230,890]],62,'#d9a06a','#6b35
 way([[7700,60],[7690,240],[7735,420],[7735,900],[7740,1180],[7735,1420],[7735,1640]],54,'#d9a06a','#6b3530','#ffcf3b');
 way([[7735,1640],[7600,1740],[7480,1900],[7560,2110],[7735,2150],[7920,2100],[8080,2010],[8278,2010]],46,'#f2dfe8','#a87a98','#ff6b9a');
 way([[7735,1640],[7880,1740],[8000,1880],[8080,2010]],40,'#f2dfe8','#a87a98','#ff6b9a');
+openEnd(4800,-1130);openEnd(6095,-1080);
 layPaths();
 
 // pieces of the town that went up and never came down. All of them circle the tear

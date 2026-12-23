@@ -363,6 +363,9 @@ thing({x:1424,y:436,r:60,up:112,verb:'Read',title:'Note 5, from all of us',text:
 /* ================= CREEK PARK ================= */
 /* ---------- the statue of the town founder ---------- */
 keepClear(3020,600,280,430);
+// the park's gravel paths
+for(const p of[[[3700,540],[3800,800],[3900,1100],[3950,1460],[3950,1560],[4100,1800],[4260,2120]],[[2860,1700],[3080,1620],[3300,1400],[3450,1250]],[[3700,1250],[3900,1400]]])trail(p,26,'#cbbd98','#a89a7a');
+openEnd(3500,1920);openEnd(3650,1920);openEnd(3420,1905);openEnd(4365,5970);
 trail([[3160,1130],[3160,1010]],34,'#cbbd98','#a89a7a');trail([[3160,760],[3160,556]],34,'#cbbd98','#a89a7a');
 paint('floor',3010,740,300,290,g=>{g.beginPath();g.arc(3160,886,136,0,6.283);gInk(g,'#bdb7c9',3);g.strokeStyle='rgba(70,60,90,.35)';g.lineWidth=2;for(const r of[40,76,108]){g.beginPath();g.arc(3160,886,r,0,6.283);g.stroke();}for(let i=0;i<20;i++){const a=i*.314;g.beginPath();g.moveTo(3160+Math.cos(a)*76,886+Math.sin(a)*76);g.lineTo(3160+Math.cos(a)*134,886+Math.sin(a)*134);g.stroke();}});
 prop({x:3160,y:900,w:220,h:330,box:[-60,-50,120,50],paint(g){gShadow(g,20,4,96,18);bx(g,-60,-56,120,58,'#9a94a8',4,3);bx(g,-68,-66,136,16,'#b7b1c4',3,3);bx(g,-40,-40,80,26,'#c9965a',2);gText(g,'HORACE T. MAPLE',0,-28,8.5,'#2a1a10','900 ');gText(g,'"I found this."',0,-19,7.5,'#2a1a10');

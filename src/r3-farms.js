@@ -396,7 +396,8 @@ board(4720,3372,['DOWNTOWN','1 MILE  >'],'#2b7a4a','#fff');
    THE COUNTY FAIR (southwest)
    ================================================================ */
 area('The County Fair',200,3560,1450,1100);keepClear(230,3560,1400,1070);
-paint('path',180,3530,1520,1130,g=>{softPatch(g,240,3590,1390,1010,'#cfae6a',71);const R=seeded(72);for(let i=0;i<500;i++){g.fillStyle=R()<.5?'rgba(255,240,190,.4)':'rgba(110,75,30,.25)';g.fillRect(260+R()*1350,3610+R()*970,4,2.5);}
+openEnd(1600,4330);openEnd(3050,4290);
+paint('pathTop',180,3530,1520,1130,g=>{softPatch(g,240,3590,1390,1010,'#cfae6a',71);const R=seeded(72);for(let i=0;i<500;i++){g.fillStyle=R()<.5?'rgba(255,240,190,.4)':'rgba(110,75,30,.25)';g.fillRect(260+R()*1350,3610+R()*970,4,2.5);}
  for(let i=0;i<50;i++){const x=270+R()*1330,y=3620+R()*950;R()<.5?dot(g,x,y,3,2.4,'#fff8dc',1.2):(g.save(),g.translate(x,y),g.rotate(R()*6),g.fillStyle=['#ff6b8b','#4fc1ff','#fff'][i%3],g.fillRect(-5,-3,10,6),g.restore());}
  softPatch(g,830,3480,140,130,'#cfae6a',73);});
 mapArt(g=>{g.fillStyle='#cfae6a';g.fillRect(250,3600,1370,990);g.strokeStyle='#ff6b8b';g.lineWidth=26;g.beginPath();g.arc(900,4170,170,0,6.3);g.stroke();for(const[x,y,c]of[[440,3780,'#e84a4a'],[1370,3790,'#4f81bd']]){g.fillStyle=c;g.fillRect(x-140,y-90,280,180);}});

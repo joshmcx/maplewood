@@ -40,6 +40,8 @@ function buildPaintList(){
  HOUSES.forEach((h,i)=>item(h[0]-60,h[1]-60,h[0]+h[2]+60,h[1]+h[3]+60,g=>paintYard(g,h,i)));
  item(2850,0,4560,2400,paintParkGrass);
  layer('path');
+ const put=p=>item(p.x,p.y,p.x+p.w,p.y+p.h,p.fn);
+ trailLayer(false).forEach(put);layer('pathEdge');trailLayer(true).forEach(put);layer('pathTop');
  for(const r of ROADS)if(r[4]!=='dirt')item(r[0]-20,r[1]-20,r[0]+r[2]+20,r[1]+r[3]+20,g=>paintSidewalk(g,r));
  item(CULDESAC.x-CULDESAC.r-20,CULDESAC.y-CULDESAC.r-20,CULDESAC.x+CULDESAC.r+20,CULDESAC.y+CULDESAC.r+20,g=>paintCuldesac(g,true));
  for(const r of ROADS)item(r[0]-6,r[1]-6,r[0]+r[2]+6,r[1]+r[3]+6,g=>paintAsphalt(g,r));
@@ -88,14 +90,8 @@ function paintGrass(g,x0,y0,x1,y1){
  }
 }
 function paintParkGrass(g){
- // the park is mowed, with gravel paths
+ // the park is mowed (its gravel paths are in r1-oldtown.js)
  softPatch(g,2890,40,1630,2320,'rgba(140,210,110,.12)',5);
- g.lineCap='round';g.lineJoin='round';
- const path=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle='#a89a7a';g.lineWidth=34;g.stroke();g.strokeStyle='#cbbd98';g.lineWidth=26;g.stroke();};
- path([[3700,540],[3800,800],[3900,1100],[3950,1460]]);
- path([[3950,1560],[4100,1800],[4260,2120]]);
- path([[2860,1700],[3080,1620],[3300,1400],[3450,1250]]);
- path([[3700,1250],[3900,1400]]);
 }
 function paintSidewalk(g,r){
  if(r[4]){ // country roads and the highway get a gravel edge

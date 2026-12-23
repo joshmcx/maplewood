@@ -84,9 +84,8 @@ path(26,[1420,-1500],[1280,-1420],[1160,-1370],[1080,-1240],[960,-1090],[800,-99
 path(24,[800,-990],[960,-860],[1040,-740],[1040,-560],[1080,-420],[1050,-290]);           // hot spring trail
 path(18,[480,-1010],[300,-960],[170,-860],[140,-740],[260,-740],[400,-750]);              // the sneaky one behind the cliff
 path(34,[1540,-1440],[1750,-1390],[1980,-1420],[2200,-1350],[2420,-1370],[2560,-1370]);   // ranger station to camp
-path(30,[1540,-720],[1700,-740],[1950,-640],[2110,-500],[2200,-500]);                     // to the lookout
+path(34,[1540,-720],[1700,-740],[1950,-640],[2110,-500],[2225,-492],[2500,-440],[2900,-400],[3250,-460],[3470,-455]); // past the lookout to the log bridge
 path(30,[2225,-492],[2420,-620],[2560,-800],[2620,-960],[2620,-1190]);                    // lookout to camp
-path(34,[2225,-492],[2500,-440],[2900,-400],[3250,-460],[3470,-455]);                     // to the log bridge
 path(34,[3610,-455],[3800,-500],[3960,-620],[4120,-790],[4210,-960],[4330,-1140]);        // to the giant
 path(26,[2940,-1470],[2990,-1600],[3150,-1720],[3450,-1750],[3750,-1720],[4000,-1600],[4070,-1400],[4060,-1200],[4210,-960]); // around the lake
 path(20,[2900,-400],[2960,-280],[2830,-180],[2840,-40]);                                  // back down to Oak Street
@@ -175,7 +174,7 @@ think(1600,-520,90,'That is... a very big shoe size.');
 
 /* ---------- ranger station and the trailhead ---------- */
 keepClear(1330,-1660,340,330);
-paint('path',1300,-1720,640,340,g=>{for(const[k,c]of[[14,'#8d8168'],[0,'#a89a7a']]){gOval(g,1495,-1545,158+k,118+k,c);gOval(g,1420,-1500,90+k,80+k,c);gOval(g,1580,-1470,80+k,60+k,c);}const R=seeded(8);for(let i=0;i<110;i++){g.fillStyle=R()<.5?'#c4b895':'#8a7d60';g.fillRect(1370+R()*250,-1640+R()*190,3,3);}});
+openEnd(1495,-1530,190);for(const[k,c]of[[7,'#6f5b3a'],[0,'#a89a7a']])paint(k?'pathEdge':'pathTop',1300,-1720,640,340,g=>{gOval(g,1495,-1545,158+k,118+k,c);gOval(g,1420,-1500,90+k,80+k,c);gOval(g,1580,-1470,80+k,60+k,c);if(k)return;const R=seeded(8);for(let i=0;i<110;i++){g.fillStyle=R()<.5?'#c4b895':'#8a7d60';g.fillRect(1370+R()*250,-1640+R()*190,3,3);}});
 CARS.push([1376,-1530,36,74,'#3f8a55']);
 room({x:1660,y:-1720,w:270,h:190,doors:[{side:'s',at:100,w:64}],sign:'RANGER',signCol:'#3f7a4a',signInk:'#fff6dc',roofCol:'#4d7a48',wallCol:'#b98a5a',floor(g){
  rr(g,1690,-1672,100,34,4);gInk(g,'#8a5a32',2.5);paper(g,1725,-1656,.1);paper(g,1758,-1658,-.2);rr(g,1700,-1668,14,18,3);gInk(g,'#e84a4a',2);     // desk and mug
@@ -395,7 +394,7 @@ live({x:2200,y:-560,w:900,h:900,z:'glow',draw(){
 /* ---------- Camp Pinecone ---------- */
 CAMPS.push({x:2620,y:-1330,name:'Camp Pinecone'});
 keepClear(2290,-1720,760,720);
-paint('path',2240,-1760,830,800,g=>{for(const[k,c]of[[14,'#93804f'],[0,'#b59c69']]){g.fillStyle=c;g.beginPath();for(const[x,y,a,b]of[[2620,-1330,250,170],[2420,-1440,140,90],[2880,-1420,180,100],[2850,-1200,190,100],[2420,-1080,130,80],[2410,-970,130,90],[2640,-1150,110,130]]){g.moveTo(x+a+k,y);g.ellipse(x,y,a+k,b+k,0,0,6.283);}g.fill();}const R=seeded(66);for(let i=0;i<240;i++){g.fillStyle=['#c9b487','#8f7a4e','#d1602a','#7a9a4a'][i%4];g.fillRect(2350+R()*620,-1480+R()*340,4,3);}
+openEnd(2650,-1250,330);for(const[k,c]of[[4,'#6f5b3a'],[0,'#a98a5c']])paint(k?'pathEdge':'pathTop',2240,-1760,830,900,g=>{g.fillStyle=c;g.beginPath();for(const[x,y,a,b]of[[2620,-1330,250,170],[2420,-1440,140,90],[2880,-1420,180,100],[2850,-1200,190,100],[2420,-1080,130,80],[2410,-970,130,90],[2640,-1150,110,130]]){g.moveTo(x+a+k,y);g.ellipse(x,y,a+k,b+k,0,0,6.283);}g.fill();if(k)return;const R=seeded(66);for(let i=0;i<240;i++){g.fillStyle=['#c9b487','#8f7a4e','#d1602a','#7a9a4a'][i%4];g.fillRect(2350+R()*620,-1480+R()*340,4,3);}
  g.strokeStyle='rgba(60,40,20,.25)';g.lineWidth=26;g.beginPath();g.arc(2620,-1330,82,0,6.283);g.stroke();});
 for(const[a,dx,dy]of[[0,-118,-30],[1,-92,92],[2,118,-30],[3,92,92],[4,0,-104]])prop({x:2620+dx,y:-1324+dy,w:86,h:34,key:'seat'+(a===4?1:0),box:[-34,-18,68,18],paint(g){logArt(g,0,-9,72,20,0);}}); // log seats
 // the gate from the south
@@ -537,8 +536,10 @@ thing({x:2590,y:-140,r:76,up:120,verb:'Shout',act(){const[a,b]=[['HELLO!',['Hell
 BRIDGES.push({y:-520,h:130,name:'Log Bridge',wood:true});
 
 /* ---------- the Far Woods: a quiet camp past the creek ---------- */
+openEnd(3470,-455);openEnd(3610,-455);openEnd(410,-370);openEnd(660,-1000);
 CAMPS.push({x:3990,y:-790,name:'Hush Camp'});
-keepClear(3880,-890,220,190);paint('path',3830,-930,320,290,g=>{gOval(g,3990,-790,134,96,'#7a6a50');gOval(g,3990,-790,122,86,'#94835f');});
+keepClear(3880,-890,220,190);// the camp is a wide spot in the path
+for(const[k,c]of[[4,'#6f5b3a'],[0,'#a98a5c']])paint(k?'pathEdge':'pathTop',3830,-930,320,290,g=>gOval(g,3990,-790,122+k,86+k,c));
 prop({x:3900,y:-840,w:120,h:90,box:[-46,-34,92,34],paint(g){gOval(g,8,1,56,12,'rgba(10,0,25,.3)');g.beginPath();g.moveTo(-54,0);g.lineTo(-2,-74);g.lineTo(54,0);g.closePath();gInk(g,'#e8743a',3);g.beginPath();g.moveTo(-16,0);g.lineTo(-2,-58);g.lineTo(14,0);g.closePath();gInk(g,'#3a2030',2.4);g.beginPath();g.rect(24,-26,14,13);gInk(g,'#ffcf3b',1.8);}});
 paint('object',4020,-900,110,90,g=>{logArt(g,4075,-850,70,18,.1);gOval(g,4048,-818,9,6,'#fff');});
 

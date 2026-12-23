@@ -262,11 +262,11 @@ const TUNE={
  // the color of the level over a monster's head: its level minus Eli's. Below medium is easy (green),
  // then medium (yellow), hard (red), and from skull on there's no number at all, just a skull
  levelMedium:-1, levelHard:3, levelSkull:10,
- monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.07,   // .07 = 7% more for each level
+ monsterHealthPerLevel:.15, monsterPowerPerLevel:.19, monsterGooPerLevel:.3,   // .3 = 30% more for each level. Goo grows faster than health and power, so tough monsters are worth the risk
  mercyAfter:2, mercyGoo:.25, mercyMax:1,   // falling over and over without an upgrade: from the 2nd fall on, monsters pay 25% more goo per fall, up to double. Buying an upgrade resets it
  bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
- maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14,   // the first upgrade costs 30 goo, and each one after that costs 14 more
- weaponCost:{bat:150,blaster:200,stick:200,plunger:200,spread:200,hammer:400},   // the goo it takes to open the chest with this weapon in it
+ maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
+ weaponCost:{bat:180,blaster:280,stick:340,plunger:280,spread:340,hammer:1000},   // the goo it takes to open the chest with this weapon in it
  healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
 
@@ -879,7 +879,7 @@ function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Ma
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. pw is Power: he hits harder
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
-const upgradeCost=()=>TUNE.upgradeCost+TUNE.upgradeCostGrows*(eliLevel()-1);
+const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
 function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
@@ -8380,7 +8380,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='6caee1e2f8',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='95a2cfacc6',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

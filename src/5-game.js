@@ -33,7 +33,7 @@ function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Ma
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
 // Eli's level is 1, plus one for every upgrade he bought. pw is Power: he hits harder
 const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
-const upgradeCost=()=>TUNE.upgradeCost+TUNE.upgradeCostGrows*(eliLevel()-1);
+const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
 function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
 function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=TUNE.juiceBoxes;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll

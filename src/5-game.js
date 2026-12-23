@@ -6,7 +6,7 @@ let enemies=[],bullets=[],lobs=[],parts=[],texts=[],pile=null,doorClosed=false,c
 // things that stay the same after Eli gets gooed: what he found and opened
 const SAVE={gates:{},chests:{},camps:{0:true},seen:new Uint8Array(SEEN.w*SEEN.h),sights:{},cats:{},flags:{},deaths:0,time:0,clock:.05};
 const P={x:0,y:0,r:13,face:{x:1,y:0},hp:100,maxHp:100,st:100,maxSt:100,stWait:0,juice:2,ammo:0,goo:0,
- lvl:{hp:0,st:0,pw:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
+ lvl:{hp:0,st:0,pw:0,dx:0},badges:{own:[],on:[]},slick:0,melee:'broom',ranged:'none',owned:{melee:['broom'],ranged:['none']},camp:0,
  rollT:0,rollDir:{x:1,y:0},rollEnd:-9,swingT:0,swingDur:.2,swingCd:0,shootCd:0,heavy:false,spin:false,charge:0,charging:false,chargeFull:false,
  combo:0,lastSwing:-9,vx:0,vy:0,kx:0,ky:0,swing:null,wantSwing:0,wantRoll:0,wantJuice:0,held:0,iT:0,healT:0,walk:0,air:0,smashT:0,pw:{},load:0,hurtF:0,area:0,perfectUsed:false};
 const B={x:6520,y:1200,r:48,hp:650,maxHp:650,state:'rec',t:0,active:false,dead:false,phase2:false,flash:0,stun:0,dir:{x:1,y:0},n:0,touchT:0,spinA:0};
@@ -31,10 +31,11 @@ function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
 // a boss pops, and goo flies everywhere
 function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
 function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
-// Eli's level is 1, plus one for every upgrade he bought. pw is Power: he hits harder
-const eliLevel=()=>1+P.lvl.hp+P.lvl.st+P.lvl.pw,eliPower=()=>1+TUNE.powerPerLevel*P.lvl.pw;
+// Eli's level is 1, plus one for every upgrade he bought. statSum('speed') adds up what all his stats give him of one thing (STATS in 1-tune.js)
+const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=(STATS[k].gives[what]||0)*(P.lvl[k]||0);return n;};
+const eliPower=()=>1+statSum('damage'),swingSpeed=()=>1+statSum('speed'),atTop=k=>!STATS[k].noTop&&(P.lvl[k]||0)>=TUNE.maxUpgrade;
 const upgradeCost=()=>{const n=eliLevel()-1;return Math.round(TUNE.upgradeCost+TUNE.upgradeCostGrows*n+TUNE.upgradeCostCurve*n*n);};
-function stats(){P.maxHp=TUNE.health+TUNE.healthPerLevel*P.lvl.hp;P.maxSt=TUNE.stamina+TUNE.staminaPerLevel*P.lvl.st;}
+function stats(){P.maxHp=TUNE.health+statSum('health');P.maxSt=TUNE.stamina+statSum('stamina');}
 function refill(){stats();P.hp=P.maxHp;P.st=P.maxSt;P.juice=maxJuice();newGoal();juiceFly=null;P.ammo=maxAmmo();}
 // stamina can dip below empty. Eli then has to catch his breath before the next swing or roll
 function useStamina(n,wait){P.st-=n;P.stWait=Math.max(P.stWait,wait||TUNE.staminaWait);}
@@ -64,7 +65,7 @@ function updEli(dt){
  const M=MELEE[P.melee],inp=moveInput();
  P.iT=Math.max(0,P.iT-dt);P.swingCd-=dt;P.shootCd-=dt;P.hurtF=Math.max(0,P.hurtF-dt*1.5);
  // stamina comes back once a swing or roll is over, but not while Eli is charging up a heavy hit
- P.stWait-=dt;if(P.stWait<=0&&!(P.charging&&P.charge>.1))P.st=Math.min(P.maxSt,P.st+TUNE.staminaRefill*Math.min(dt,-P.stWait));
+ P.stWait-=dt;if(P.stWait<=0&&!(P.charging&&P.charge>.1))P.st=Math.min(P.maxSt,P.st+TUNE.staminaRefill*(1+statSum('refill'))*Math.min(dt,-P.stWait));
  // shoves fade out
  if(P.kx||P.ky){P.x+=P.kx*dt;P.y+=P.ky*dt;const k=Math.exp(-12*dt);P.kx*=k;P.ky*=k;if(Math.hypot(P.kx,P.ky)<4)P.kx=P.ky=0;collide(P);}
  // a button pressed a moment too early is remembered
@@ -104,7 +105,7 @@ function updEli(dt){
  // swing: tap for a quick hit, hold to charge a heavy hit. Pressing pulls the weapon back, letting go swings it
  if(P.wantSwing>0&&!P.charging&&P.swingCd<=.12&&P.st>0){P.charging=true;P.charge=0;P.wantSwing=0;aim(M.range+50);}
  if(P.charging){
-  P.charge+=dt;const was=P.chargeFull;P.chargeFull=P.charge>=TUNE.chargeTime;if(P.chargeFull&&!was)A.glint=.3;
+  P.charge+=dt*swingSpeed();const was=P.chargeFull;P.chargeFull=P.charge>=TUNE.chargeTime;if(P.chargeFull&&!was)A.glint=.3;
   if(inp.l>.1&&P.charge>.15)P.face={x:inp.x/inp.l,y:inp.y/inp.l};
   if(!hold.swing&&P.swingCd<=0){P.charging=false;swing(P.chargeFull);P.charge=0;P.chargeFull=false;}
  }
@@ -123,12 +124,13 @@ function swing(heavy){
  const rollSlash=T-P.rollEnd<.3;
  P.combo=T-P.lastSwing<.9?P.combo+1:1;
  const spin=!heavy&&!!M.combo&&P.combo%3===0;
- const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge),
-  act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1),arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
+ const foe=kneeler(M.range+50),quick=foe?1:swingSpeed();   // the big one on a kneeling monster (crit.js) keeps its own time
+ const S=P.swing={heavy,spin,slam:!!M.slam,dir:P.combo%2?1:-1,t:-Math.max(0,M.wind-P.charge)/quick,
+  act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1)/quick,arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
   dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
- const foe=kneeler(M.range+50);if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
- P.swingCd=(heavy?Hv.cd:M.cd)+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
+ if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
+ P.swingCd=(heavy?Hv.cd:M.cd)/quick+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
  useStamina(S.cost,P.swingCd);
  if(rollSlash)float(P.x,P.y-40,'Roll slash!','#7fd8ff');
  updSwing(0);

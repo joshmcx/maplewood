@@ -87,12 +87,12 @@ addEventListener('pointermove',e=>{if(!drag||!drag.down||e.pointerId!==drag.id)r
 const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;d.down=false;
  const glide=()=>{if(drag!==d||Math.abs(d.v)<.5)return;d.o.scrollTop+=d.v;d.v*=.94;requestAnimationFrame(glide);};if(d.moved)glide();};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
-const UPS=[['hp','Health','+'+TUNE.healthPerLevel+' health'],['st','Stamina','+'+TUNE.staminaPerLevel+' stamina: more swings and rolls'],['pw','Power','+'+Math.round(TUNE.powerPerLevel*100)+'% damage with every weapon']];
+const UPS=Object.entries(STATS).map(([k,s])=>[k,s.name,Object.entries(s.gives).map(([g,n])=>GIVES[g](n)).join('<br>')]);
 function renderRest(){
  $('sleep').style.display=SAVE.clock>.6&&SAVE.clock<.98?'':'none';   // only once the sun is going down
  $('restName').textContent=CAMPS[P.camp].name;$('gooNow').textContent=P.goo;
- $('ups').innerHTML=UPS.map(([k,n,d])=>{const l=P.lvl[k],c=l<TUNE.maxUpgrade?upgradeCost():undefined;
-  return `<div class="up"><div><b>${n}</b> level ${l}<small>${d}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: ${c} goo</button>`}</div>`;}).join('');
+ $('ups').innerHTML=UPS.map(([k,n,d])=>{const l=P.lvl[k],c=atTop(k)?undefined:upgradeCost();
+  return `<div class="up"><div><nobr><b>${n}</b> level ${l}</nobr><small>${d}</small></div>${c===undefined?'<b class="goo">MAX</b>':`<button data-up="${k}" ${P.goo<c?'disabled':''}>Upgrade: <nobr>${c} goo</nobr></button>`}</div>`;}).join('');
  $('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const have=P.badges.own.includes(k);
   return `<button data-badge="${k}" aria-pressed="${wears(k)}" class="${wears(k)?'sel':''}" ${have?'':'disabled'}><canvas width="64" height="64"></canvas>${have?`${b.name}<small>${b.good}.</small><small>But: ${b.bad.toLowerCase()}.</small>`:'???<small>Not found yet</small>'}</button>`;}).join('');
  document.querySelectorAll('#badges button').forEach(q=>drawBadge(q.firstChild.getContext('2d'),q.dataset.badge,32,32,27));
@@ -104,7 +104,7 @@ function renderRest(){
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
 }
-$('ups').addEventListener('click',e=>{const k=e.target.dataset?.up;if(!k)return;const c=upgradeCost();if(P.lvl[k]>=TUNE.maxUpgrade||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();upPop(k);upTold=true;});
+$('ups').addEventListener('click',e=>{const k=e.target.closest('[data-up]')?.dataset.up;if(!k)return;const c=upgradeCost();if(atTop(k)||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();upPop(k);upTold=true;});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
 $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]');if(!b||b.disabled)return;wearBadge(b.dataset.badge);renderRest();saveGame();});
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});

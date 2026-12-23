@@ -92,12 +92,12 @@ for(const ch of CHESTS){
 /* ---------- campfire upgrades ---------- */
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
- const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',{hp:'#ff4d6d',st:'#3ddc84',pw:'#ffc62e'}[k]);
- b.className='gain';b.textContent={hp:'+'+TUNE.healthPerLevel,st:'+'+TUNE.staminaPerLevel,pw:'+'+Math.round(TUNE.powerPerLevel*100)+'%'}[k];row.append(b);row.classList.add('got');
+ const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
+ b.className='gain';b.textContent=GIVES[Object.keys(STATS[k].gives)[0]](Object.values(STATS[k].gives)[0]).split(' ')[0];row.append(b);row.classList.add('got');
 }
 
 /* ---------- enough goo for an upgrade ---------- */
-const canUpgrade=()=>P.goo>=upgradeCost()&&Object.values(P.lvl).some(l=>l<TUNE.maxUpgrade);
+const canUpgrade=()=>P.goo>=upgradeCost();   // there's always Strength to buy
 let upTold=false,upSince=-9;
 const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!fellNow()&&!INV.bye&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
 let upWas=false;

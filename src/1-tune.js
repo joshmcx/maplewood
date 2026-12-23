@@ -53,8 +53,18 @@ const TUNE={
  bossGoo:200, bossGooGrows:30, glordGoo:1000,   // a boss drops this much, and more for every level he has. Glord drops his own pile
  maxUpgrade:8, upgradeCost:30, upgradeCostGrows:14, upgradeCostCurve:1.5,   // the first upgrade costs 30 goo. After n upgrades the next one costs 30 + 14*n + 1.5*n*n
  weaponCost:{bat:180,blaster:280,stick:340,plunger:280,spread:340,hammer:1000},   // the goo it takes to open the chest with this weapon in it
- healthPerLevel:25, staminaPerLevel:10, powerPerLevel:.15,
 };
+// STATS: what Eli can upgrade at a campfire. Each one can do several things, listed in gives:
+// how much ONE level adds. The menu writes its text from this list.
+//   health, stamina = points    damage, speed, refill = parts of 1, so .07 = 7%
+// Vigor, Endurance and Dexterity stop at TUNE.maxUpgrade. Strength has no top, it just keeps getting pricier
+const STATS={
+ hp:{name:'Vigor',    col:'#ff4d6d',gives:{health:25}},
+ st:{name:'Endurance',col:'#3ddc84',gives:{stamina:10}},
+ pw:{name:'Strength', col:'#ffc62e',gives:{damage:.15},noTop:true},
+ dx:{name:'Dexterity',col:'#7fd8ff',gives:{speed:.07,refill:.07}},
+};
+const GIVES={health:n=>`+${n} health`,stamina:n=>`+${n} stamina`,damage:n=>`+${Math.round(n*100)}% damage`,speed:n=>`+${Math.round(n*100)}% swing speed`,refill:n=>`+${Math.round(n*100)}% stamina refill`};
 
 /* ================= WEAPONS =================
    dmg = damage per hit, cd = seconds between swings, st = stamina per swing,

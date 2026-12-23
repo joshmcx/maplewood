@@ -326,7 +326,7 @@ const MELEE={
 const RANGED={
  none:   {name:'No blaster',short:'None',job:'',max:0},
  blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:55,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
- spread: {name:'Spread Shot',short:'Spread',job:'Short-range burst that blasts crowds back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:520,life:.26,shots:5,kb:1.4},
+ spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
 };
 
 /* ================= MONSTERS =================
@@ -1043,7 +1043,7 @@ function shoot(){
  const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;
  const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
- for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
+ for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*R.fan:0);
   bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
 }
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
@@ -9626,7 +9626,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='c4cedc1bde',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='b640a24af8',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

@@ -106,7 +106,7 @@ const MELEE={
 const RANGED={
  none:   {name:'No blaster',short:'None',job:'',max:0},
  blaster:{name:'Pea Blaster',short:'Pea',job:'Long range. Picks off monsters far away',dmg:55,cd:.28,col:'#7fd8ff',max:10,speed:620,life:.9,shots:1},
- spread: {name:'Spread Shot',short:'Spread',job:'Short-range burst that blasts crowds back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:520,life:.26,shots:5,kb:1.4},
+ spread: {name:'Spread Shot',short:'Spread',job:'Five shots at once. Up close they all hit and blast monsters back',dmg:22,cd:.5,col:'#ffcf3b',max:6,speed:640,life:.5,shots:5,fan:.3,kb:1.4},
 };
 
 /* ================= MONSTERS =================

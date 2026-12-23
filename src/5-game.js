@@ -176,7 +176,7 @@ function shoot(){
  const R=RANGED[P.ranged];P.ammo--;A.gunT=.7;A.recoil=1;P.shootCd=R.cd;
  const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
- for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
+ for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*R.fan:0);
   bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower()*weaponK(P.ranged),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
 }
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts

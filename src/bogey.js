@@ -101,7 +101,7 @@ function updBalls(e,dt){
 function bogeyBonk(e,b){
  const K=BOGEY.back,rally=e.half&&b.hits>=BOGEY.rally.goal,was=e.half;
  float(e.x,e.y-e.r-96,rally?'HOLE IN ONE!':'BONK!',GOLD,1.2);shake=Math.max(shake,rally?13:8);
- hit(e,K.dmg*eliPower()/TUNE.shotOnBoss,.5,1,b);
+ hit(e,K.dmg*eliPower()/shotOn(e),.5,1,b);
  if(e.dead||e.half!==was||e.state==='kneel')return;
  if(rally)bogeyBar(e,BOGEY.balance);else{bogeyRest(e,K.dizzy);e.dizzy=true;}
 }

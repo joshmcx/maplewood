@@ -36,6 +36,8 @@ const TUNE={
  gunStrength:.6,         // Strength helps guns less than it helps swings (.6 = 60% as much). Dexterity is the stat for guns
  ammoEvery:5,             // and one comes back by itself every 5 seconds. Dexterity and the Faster Pump speed up both (gun.js)
  shotOnBoss:.8,          // the bosses feel a bit less of a shot (.8 = 80%), so the boss fights stay fights
+ shotOnBossDrop:.11,     // and the ones above level 5 have thicker skin: a bigger number means shots do less for each level (shotOn in gun.js)
+ shotOnGlord:.35,        // Glord feels this much of a shot
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40

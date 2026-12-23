@@ -62,7 +62,7 @@ function updBooms(e,dt){
    if(near(P,P.r*.4))hurtEli(e.dmg*K.hurt,b);
    if(!e.away&&near(e,e.r*.7)){
     const was=e.half,fresh=!(e.wiseT>T);if(fresh){float(e.x,e.y-e.r-92,'GOT HER!',GOLD,1.1);shake=Math.max(shake,8);}
-    hit(e,K.dmg*b.k*(fresh?1:.35)*eliPower()/TUNE.shotOnBoss,.3,1,{echo:true,k:fresh?b.k:.1,x:b.x,y:b.y});
+    hit(e,K.dmg*b.k*(fresh?1:.35)*eliPower()/shotOn(e),.3,1,{echo:true,k:fresh?b.k:.1,x:b.x,y:b.y});
     if(e.dead)return;if(fresh&&e.half===was&&e.state!=='kneel'&&e.state!=='change'){echoRest(e,K.dizzy);e.dizzy=true;e.wiseT=T+K.wise;e.cd=K.dizzy+.15;}
    }
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=K.again;continue;}

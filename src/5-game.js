@@ -188,7 +188,7 @@ function slurp(e,dmg){
 }
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
- if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
+ if(fromBullet&&(e===B||e.brain))dmg*=shotOn(e);
  if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
  if(!(fromBullet&&fromBullet.cat)){P.foe=e;P.foeT=T;}
  if(e===B){hitBoss(dmg,fromBullet);return;}

@@ -63,6 +63,8 @@ function shoot(){
  if(typeof noise==='function')noise(P.x,P.y,id==='soda'?420:260);   // monsters nearby turn to look
  if(id==='soda'){push(-Math.cos(a),-Math.sin(a),12);kick(-Math.cos(a),-Math.sin(a),5);}
 }
+// how much of a shot a boss feels. The far away ones shrug off more, so nobody can win those fights by just emptying the gun
+const shotOn=e=>e===B?TUNE.shotOnGlord:TUNE.shotOnBoss/(1+TUNE.shotOnBossDrop*Math.max(0,(e.level||1)-5));
 const canHit=(b,e)=>!b.hits.has(e)&&(!inBones(e)||b.aim===e);
 // a shot reached a monster
 function gunHit(b,e){

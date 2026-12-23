@@ -266,6 +266,8 @@ const TUNE={
  gunStrength:.6,         // Strength helps guns less than it helps swings (.6 = 60% as much). Dexterity is the stat for guns
  ammoEvery:5,             // and one comes back by itself every 5 seconds. Dexterity and the Faster Pump speed up both (gun.js)
  shotOnBoss:.8,          // the bosses feel a bit less of a shot (.8 = 80%), so the boss fights stay fights
+ shotOnBossDrop:.11,     // and the ones above level 5 have thicker skin: a bigger number means shots do less for each level (shotOn in gun.js)
+ shotOnGlord:.35,        // Glord feels this much of a shot
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
@@ -1072,7 +1074,7 @@ function slurp(e,dmg){
 }
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
- if(fromBullet&&(e===B||e.brain))dmg*=TUNE.shotOnBoss;
+ if(fromBullet&&(e===B||e.brain))dmg*=shotOn(e);
  if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
  if(!(fromBullet&&fromBullet.cat)){P.foe=e;P.foeT=T;}
  if(e===B){hitBoss(dmg,fromBullet);return;}
@@ -3667,7 +3669,7 @@ function updBalls(e,dt){
 function bogeyBonk(e,b){
  const K=BOGEY.back,rally=e.half&&b.hits>=BOGEY.rally.goal,was=e.half;
  float(e.x,e.y-e.r-96,rally?'HOLE IN ONE!':'BONK!',GOLD,1.2);shake=Math.max(shake,rally?13:8);
- hit(e,K.dmg*eliPower()/TUNE.shotOnBoss,.5,1,b);
+ hit(e,K.dmg*eliPower()/shotOn(e),.5,1,b);
  if(e.dead||e.half!==was||e.state==='kneel')return;
  if(rally)bogeyBar(e,BOGEY.balance);else{bogeyRest(e,K.dizzy);e.dizzy=true;}
 }
@@ -3855,7 +3857,7 @@ function updBooms(e,dt){
    if(near(P,P.r*.4))hurtEli(e.dmg*K.hurt,b);
    if(!e.away&&near(e,e.r*.7)){
     const was=e.half,fresh=!(e.wiseT>T);if(fresh){float(e.x,e.y-e.r-92,'GOT HER!',GOLD,1.1);shake=Math.max(shake,8);}
-    hit(e,K.dmg*b.k*(fresh?1:.35)*eliPower()/TUNE.shotOnBoss,.3,1,{echo:true,k:fresh?b.k:.1,x:b.x,y:b.y});
+    hit(e,K.dmg*b.k*(fresh?1:.35)*eliPower()/shotOn(e),.3,1,{echo:true,k:fresh?b.k:.1,x:b.x,y:b.y});
     if(e.dead)return;if(fresh&&e.half===was&&e.state!=='kneel'&&e.state!=='change'){echoRest(e,K.dizzy);e.dizzy=true;e.wiseT=T+K.wise;e.cd=K.dizzy+.15;}
    }
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=K.again;continue;}
@@ -4643,6 +4645,8 @@ function shoot(){
  if(typeof noise==='function')noise(P.x,P.y,id==='soda'?420:260);   // monsters nearby turn to look
  if(id==='soda'){push(-Math.cos(a),-Math.sin(a),12);kick(-Math.cos(a),-Math.sin(a),5);}
 }
+// how much of a shot a boss feels. The far away ones shrug off more, so nobody can win those fights by just emptying the gun
+const shotOn=e=>e===B?TUNE.shotOnGlord:TUNE.shotOnBoss/(1+TUNE.shotOnBossDrop*Math.max(0,(e.level||1)-5));
 const canHit=(b,e)=>!b.hits.has(e)&&(!inBones(e)||b.aim===e);
 // a shot reached a monster
 function gunHit(b,e){
@@ -10154,7 +10158,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='f7fd2acaf9',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='19a636aece',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

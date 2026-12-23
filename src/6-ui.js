@@ -323,7 +323,7 @@ function drawNight(){
  ctx.drawImage(lightCv,0,0,W,H);
 }
 const bannerY=()=>H>600?Math.max(162,H*.17):H*.28;   // below the health panel
-let hudBox={x:0,y:0,w:0,h:0};
+let hudBox={x:0,y:0,w:0,h:0},barLen={long:0,hp:0,st:0};
 // one juice box on the health panel, 12 wide and 20 high. Empty ones are only an outline
 function juiceIcon(x,y,full){
  ctx.save();ctx.lineCap='round';ctx.globalAlpha=full?1:.55;ctx.strokeStyle=full?'#fff':'#a58fc4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+7,y+5);ctx.lineTo(x+7.6,y+1);ctx.lineTo(x+10.5,y+1);ctx.stroke();
@@ -338,10 +338,14 @@ function drawHUD(){
  ctx.save();ctx.translate(SA.l+10,SA.t+10);ctx.scale(sc,sc);
  // room is how wide the panel may get: it stops before the clock, and before the notes on a phone held sideways
  const room=((H<=500?Math.min(W/2-210,W-172):W-172-SA.r)-SA.l-16)/sc,mj=maxJuice();
- let bw=Math.min(240,130+P.maxHp*.6),sw=Math.min(240,130+P.maxSt*.6);
- // juice boxes sit at the end of the bars: one row next to his health, or two rows if that gets too wide
- const JW=15,rows=mj>4&&bw+54+mj*JW>room?2:1,cols=Math.ceil(mj/rows),most=Math.max(100,room-54-cols*JW);bw=Math.min(bw,most);sw=Math.min(sw,most);
- const jx=44+(rows>1?Math.max(bw,sw):bw),pw=Math.max(jx+cols*JW+10,sw+58);
+ // juice boxes sit at the end of the bars: one row next to his health, or two rows on a small screen
+ const JW=15,all=TUNE.juiceBoxes+FLAVORS.length,small=room<54+300+all*JW,rows=small&&mj>4?2:1,cols=Math.ceil(mj/rows);
+ // every Health or Stamina upgrade makes that bar longer. long = the bar with all upgrades, next to every juice box there is
+ const long=clamp(room-54-(small?Math.ceil(all/2):all)*JW,120,340),base=small?.62:.5,len=l=>long*(base+(1-base)*l/TUNE.maxUpgrade);
+ if(barLen.long!==long)Object.assign(barLen,{long,hp:len(P.lvl.hp),st:len(P.lvl.st)});
+ if(phase==='play')for(const k of['hp','st'])barLen[k]+=clamp(len(P.lvl[k])-barLen[k],-2,.6);   // back from the campfire, he sees it grow
+ const bw=barLen.hp,sw=barLen.st;ctx.font='800 15px Nunito,sans-serif';const under=(P.ranged==='none'?36:88)+ctx.measureText(P.goo+(P.ranged==='none'?' goo':'')).width+16+ctx.measureText('Lv '+eliLevel()).width+10;   // under = the row with goo and level
+ const jx=44+(rows>1?Math.max(bw,sw):bw),pw=Math.max(jx+cols*JW+10,sw+58,under);
  hudBox={x:SA.l+10,y:SA.t+10,w:pw*sc,h:92*sc};
  rr(ctx,0,0,pw,92,16);ctx.fillStyle='rgba(18,8,32,.78)';ctx.fill();
  const bar=(y,val,max,w,c1,c2,txt)=>{rr(ctx,36,y,w,18,9);ctx.fillStyle='#2a1640';ctx.fill();const fw=Math.max(0,w*val/max);const gh=val===P.st?w*clamp(A.stGhost/max,0,1):0;if(gh>fw+2){rr(ctx,36,y,gh,18,9);ctx.fillStyle='#fff3c4';ctx.fill();}

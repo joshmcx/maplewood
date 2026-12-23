@@ -24,6 +24,7 @@ const TUNE={
  juiceBoxes:2,            // how many juice boxes he starts with. The hidden ones and the refills are in juice.js
  juiceHeal:.4, juiceTime:.5,  // one juice heals 40% of his health. Eli stands still this long while drinking
  healLow:.45,             // under this much health, the Heal button glows
+  nightLight:{eli:320,lamp:470},                     // how far Eli sees at night, without and with the headlamp. Half of it is fully lit, then it fades
   lowGlow:{under:.3,dim:.15,bright:.55,beat:1.6},   // under 30% health the screen edges glow red: how faint, how bright, and seconds per beat
  leechMost:.12,           // one swing of a slurping weapon gives back 12% of his health at most
  swingBuffer:.25,         // press Swing or Roll this much too early and it still counts

@@ -311,6 +311,12 @@ function drawBeam(){
  const bx=ARENA.x+ARENA.w/2,by=ARENA.y-112;
  for(let i=0;i<6;i++){const q=(T*.25+i/6)%1;ctx.globalAlpha=(1-q)*.6;circle(bx+Math.sin(i*2.3+T)*40*(1-q),by-q*260,6-q*4,'#d9b3ff');}ctx.globalAlpha=1;
 }
+// the light around Eli: bright close by, then it fades out
+function eliLight(s){
+ const r=TUNE.nightLight.eli*s,x=(P.x-camX)*s,y=(P.y-camY)*s,g=lctx.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,'rgba(0,0,0,.88)');g.addColorStop(.5,'rgba(0,0,0,.74)');g.addColorStop(.78,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');
+ lctx.fillStyle=g;lctx.fillRect(x-r,y-r,r*2,r*2);
+}
 // night: the screen gets dark, and lights cut glowing holes in it
 function drawNight(){
  const sun=sunGlow();
@@ -323,7 +329,7 @@ function drawNight(){
  lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lw,lh);lctx.fillStyle=`rgba(12,8,40,${d})`;lctx.fillRect(0,0,lw,lh);
  lctx.globalCompositeOperation='destination-out';
  const hole=(x,y,r,a)=>{const sx=(x-camX)*s,sy=(y-camY)*s,sr=r*s;if(sx<-sr||sy<-sr||sx>lw+sr||sy>lh+sr)return;const g=lctx.createRadialGradient(sx,sy,0,sx,sy,sr);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lctx.fillStyle=g;lctx.beginPath();lctx.arc(sx,sy,sr,0,6.283);lctx.fill();};
- hole(P.x,P.y,170,.8);
+ eliLight(s);
  CAMPS.forEach((c,i)=>{if(SAVE.camps[i])hole(c.x,c.y,c.tree?240:210,.95);});
  for(const h of HOUSES)if(gloomAt(h[0],h[1])<.5)hole(h[0]+h[2]*.35,h[4]?h[1]+h[3]+8:h[1]-8,70,.6);
  for(const ch of CHESTS)if(!SAVE.chests[ch.id])hole(ch.x,ch.y,70,.6);

@@ -1,7 +1,7 @@
 /* ================================================================
    PACKS: groups of monsters that hang around together.
    pack(x, y, 'who is in it'). They stand in a little circle around x,y.
-   sham crit spit armor = the old gang    mow jelly horn = the tricky ones (monsters.js)
+   sham crit spit armor = the old gang    mow jelly horn = the tricky ones (monsters.js)    bones = gets back up (bones.js)
    How tough they are comes from how far they are from the treehouse (see dangerAt in 3-world.js),
    so the same pack is much scarier out in the Gloomlands.
    Want a harder street? Add a name to a pack. Want a quiet one? Delete the line.
@@ -28,7 +28,7 @@ function settlePacks(){
 pack(1180,1215,'sham crit');
 pack(760,1945,'sham sham');
 pack(1495,1215,'sham sham crit');
-pack(2050,495,'sham sham crit');
+pack(2050,495,'bones crit');                   // the first Rattlebones, on a street full of Halloween yards
 pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
 pack(2610,1470,'jelly');                       // the first Wobbler
 pack(2150,1945,'sham mow sham');
@@ -40,7 +40,7 @@ pack(4250,560,'horn sham sham');               // the first Hollerhorn
 pack(4270,1880,'crit crit crit spit');
 pack(4710,1200,'armor sham sham horn');        // just inside the school gate
 pack(5050,500,'crit crit crit horn');
-pack(5350,1200,'sham sham sham spit');
+pack(5350,1200,'bones bones sham spit');       // out of the science room
 pack(5000,2050,'mow mow');                     // they think the football field needs a trim
 pack(6095,400,'mow sham sham');
 pack(6095,1360,'armor horn sham sham');        // Glord's doorstep
@@ -50,12 +50,12 @@ pack(6500,2250,'sham sham crit crit');
 pack(1495,-300,'sham sham crit');
 pack(1495,-760,'jelly crit crit');
 pack(1150,-1190,'crit crit crit crit');
-pack(400,-1720,'sham sham jelly');
+pack(400,-1720,'bones bones jelly');
 pack(1800,-1230,'sham sham horn');
 pack(2170,-850,'jelly sham');
 pack(2650,-400,'mow crit crit');
 pack(2950,-900,'crit crit spit');
-pack(3300,-420,'sham armor sham');
+pack(3300,-420,'bones armor sham');
 pack(3450,-1820,'spit spit crit');
 pack(4370,-500,'jelly jelly crit');
 pack(4450,-1520,'horn armor crit crit');
@@ -63,8 +63,8 @@ pack(4450,-1520,'horn armor crit crit');
 pack(1495,2300,'sham sham crit');
 pack(1495,2800,'mow sham sham');
 pack(700,2640,'crit crit crit');
-pack(600,3450,'sham sham horn');
-pack(1050,4490,'sham sham sham horn');
+pack(600,3450,'bones sham horn');
+pack(1050,4490,'bones bones sham horn');       // the haunted house at the fair called. It wants its staff back
 pack(2330,4200,'crit crit crit crit spit');    // rustling in the corn
 pack(3050,3920,'mow mow');                     // harvesting the wheat, badly
 pack(3380,3450,'sham sham armor horn');        // holding County Bridge
@@ -84,8 +84,8 @@ pack(7200,3450,'armor armor horn');
 pack(7170,3960,'sham sham sham spit spit');    // sightseeing in the square
 pack(7490,2590,'mow mow');
 pack(7900,3060,'crit crit crit horn');
-pack(7900,4400,'armor spit crit');
-pack(7000,4650,'sham sham armor');
+pack(7900,4400,'bones bones crit');            // museum pieces
+pack(7000,4650,'bones sham armor');
 pack(8390,2700,'mow armor sham');
 pack(8390,3550,'sham sham horn');
 pack(8390,4570,'mow mow horn');
@@ -99,20 +99,20 @@ pack(5000,-1480,'crit crit crit horn');
 pack(6600,-770,'armor spit horn');
 pack(7150,-200,'crit crit crit spit');
 pack(7350,-760,'mow mow armor');
-pack(7300,-1520,'crit crit crit crit horn');
+pack(7300,-1520,'bones bones bones horn');     // visiting their big cousin, the Sleeper
 pack(8400,-1130,'armor jelly horn');
 pack(8650,-750,'mow spit spit');
 pack(9250,-1340,'armor armor horn');
 pack(7750,240,'armor armor spit');
 pack(7740,1360,'jelly jelly crit');
 pack(8390,300,'mow mow sham');
-pack(8390,1290,'armor sham sham horn');
+pack(8390,1290,'armor bones bones horn');
 pack(8700,1510,'mow horn crit crit');
 pack(9350,620,'armor jelly');
 // ---------- Barnacle Bay. Calm on the sand, tougher at the harbor and past it
 pack(480,5420,'sham sham crit');
 pack(1210,6080,'crit crit crit');
-pack(2060,6110,'jelly crit crit');
+pack(2060,6110,'bones bones crit');
 pack(2640,5190,'sham sham horn');              // behind the boardwalk shops
 pack(3260,5930,'spit spit crit');
 pack(4200,5720,'armor sham horn');

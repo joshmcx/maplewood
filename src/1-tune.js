@@ -103,4 +103,5 @@ const ETYPES={
  jelly:{name:'Wobbler',   r:21,hp:75,spd:66, dmg:20,goo:6,see:300,wind:.65},
  mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:2,see:320,wind:.5},
  horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:9,see:400,wind:1.1},
+ bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:12,see:310,wind:.5},   // falls apart, then gets back up: bones.js
 };

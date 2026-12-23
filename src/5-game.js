@@ -53,7 +53,8 @@ function moveInput(){
 function targets(){const t=enemies.filter(e=>!e.dead&&!e.away&&(!B.active||e.minion||inArena(e)));if(B.active&&!B.dead)t.push(B);return t;}
 function nearestTarget(maxD,needFront){
  let best=null,bd=maxD;
- for(const e of targets()){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)-e.r;if(d>bd)continue;
+ for(const e of targets()){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)-e.r+(inBones(e)?40:0);if(d>bd)continue;   // somebody standing up matters more than a pile of bones
+ 
   if(needFront&&(dx*P.face.x+dy*P.face.y)/(d+e.r||1)<.2)continue;best=e;bd=d;}
  return best;
 }
@@ -169,7 +170,7 @@ function shoot(){
  const tg=nearestTarget(R.speed*R.life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
  for(let i=0;i<R.shots;i++){const aa=a+(R.shots>1?(i/(R.shots-1)-.5)*.6:0);
-  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged});}
+  bullets.push({x:P.x+Math.cos(aa)*16,y:P.y-4+Math.sin(aa)*16,vx:Math.cos(aa)*R.speed,vy:Math.sin(aa)*R.speed,life:R.life,dmg:R.dmg*eliPower(),kb:R.kb||.6,r:R.shots>1?4:5,col:R.col,mine:true,kind:P.ranged,aim:tg});}
 }
 // a weapon with leech slurps health out of what it hits. Only health the monster really had counts
 function slurp(e,dmg){
@@ -183,6 +184,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!e.dead)trickShot(e);
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
+ if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
  if(blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
@@ -206,6 +208,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 }
 // a monster is beaten: it goes flying and drops its goo
 function beat(e,dx,dy,kb){
+ if(fallsApart(e))return;   // Rattlebones needs one more hit: bones.js
  e.dead=true;knockOut(e,dx,dy,kb);
  juicePay(e);
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()),e.x,e.y);
@@ -316,7 +319,7 @@ function updMonsters(dt){
   if(!e.inAir)collide(e);
  }
  // monsters don't stack on top of each other
- const act2=enemies.filter(e=>!e.dead&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
+ const act2=enemies.filter(e=>!e.dead&&!inBones(e)&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
  for(let i=0;i<act2.length;i++)for(let j=i+1;j<act2.length;j++){const a=act2[i],b=act2[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>0){const k=(m-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;}}
  // flying balls of goo from spitters
  for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
@@ -324,7 +327,7 @@ function updMonsters(dt){
 }
 // what the banner says about the monsters in a new place
 // the first time Eli meets each kind of monster, he says something
-const SCARED={sham:'Eek! A shambler!',crit:'What is THAT?!',spit:'It spits goo?!',armor:'That one has a helmet...',mow:'That lawnmower has TEETH!',jelly:'It ate somebody\'s sock!',mini:'There are more of them!',horn:'Why is it yelling?!'},seenTypes={};
+const SCARED={sham:'Eek! A shambler!',crit:'What is THAT?!',spit:'It spits goo?!',armor:'That one has a helmet...',mow:'That lawnmower has TEETH!',jelly:'It ate somebody\'s sock!',mini:'There are more of them!',horn:'Why is it yelling?!',bones:'Is that a DECORATION?!'},seenTypes={};
 const inArena=o=>o.x>ARENA.x&&o.x<ARENA.x+ARENA.w&&o.y>ARENA.y&&o.y<ARENA.y+ARENA.h;
 
 /* ================================================================
@@ -382,7 +385,7 @@ function updBullets(dt){
  for(const b of bullets){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   if(blocked(b.x,b.y)||(doorClosed&&inArena({x:b.x,y:b.y})===false&&!b.mine)){b.life=0;continue;}
-  if(b.mine){for(const e of targets())if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){hit(e,b.dmg,b.kb,1,b);b.life=0;break;}}
+  if(b.mine){for(const e of targets())if((!inBones(e)||b.aim===e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){hit(e,b.dmg,b.kb,1,b);b.life=0;break;}}
   else if(Math.hypot(P.x-b.x,P.y-b.y)<P.r+b.r-2){hurtEli(b.dmg,b);if(P.rollT<=0)b.life=0;}
  }
  bullets=bullets.filter(b=>b.life>0);

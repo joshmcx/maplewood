@@ -58,7 +58,7 @@ function knockOut(e,dx,dy,kb){
  stop=Math.max(stop,.07);
 }
 function popFall(f){
- const e=f.e;poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
+ const e=f.e;poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
  for(let i=0;i<Math.min(6,e.goo+1);i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*130-50,t:1.2,home:.22+i*.04,col:LIME,r:4});}
 }
 // drops of goo hop out, then fly to Eli

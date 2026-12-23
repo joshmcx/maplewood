@@ -166,6 +166,7 @@ function draw(){
  for(const l of lobs)drawLob(l);
  drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
+ for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
@@ -217,7 +218,7 @@ function drawSkull(x,y,r){
  ctx.strokeStyle='#1a0d2b';ctx.lineWidth=Math.max(1,r*.11);for(const o of[-.2,.2]){ctx.beginPath();ctx.moveTo(x+o*r,y+r*.65);ctx.lineTo(x+o*r,y+r*.95);ctx.stroke();}   // teeth
 }
 function drawEnemy(e){
- const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
+ const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,look=lookVec(e),lx=look?look.x:dx/d,ly=look?look.y:dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;   // it looks at Eli, or wherever it's looking
  if(!e.gone&&!e.inAir&&!e.hidden){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
  const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.brain&&e.brain.draw)e.brain.draw(e,C,lx,ly);
@@ -238,6 +239,7 @@ function drawEnemy(e){
  if(!e.champ&&!e.gone)stanceBar(e.x,e.y-e.r-top+5,33,e);
  if(kneeling(e)&&!e.brain&&!e.gone)dizzyStars(e.x,e.y-e.r-6,e.r*.9+4,3);
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
+ drawHuh(e,e.y-e.r-top-22);
  // its level, once it's awake
  if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}

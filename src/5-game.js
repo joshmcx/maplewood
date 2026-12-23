@@ -202,7 +202,8 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
- if(blockHit(e,crack||1,fromBullet))return;
+ const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
+ if(!sneak&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
@@ -220,6 +221,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
  if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
+ friendsHear(e);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
 // a monster is beaten: it goes flying and drops its goo
@@ -294,6 +296,7 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(unaware(e))updLook(e,{d,ux,uy,step,home},dt);   // it hasn't seen Eli: sight.js
   else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
    else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)e.brain.reset(e);}}
@@ -304,7 +307,7 @@ function updMonsters(dt){
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
   else if(e.state==='chase'){
-   if(!sees||(home>800&&!e.minion)){e.state='home';}
+   if(looksAround(e)?!keepsTrack(e,{d,ux,uy,home},dt):!sees||(home>800&&!e.minion)){if(!looksAround(e))e.state='home';}
    else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
     else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
    else if(e.type==='crit')updCritter(e,{d,ux,uy,step,S});

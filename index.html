@@ -1076,7 +1076,8 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
  if(wears('bowling')&&!fromBullet&&!friendNear(e,BADGES.bowling.alongside))dmg*=BADGES.bowling.alone;
- if(blockHit(e,crack||1,fromBullet))return;
+ const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
+ if(!sneak&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
@@ -1094,6 +1095,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e.state==='chase'&&!again)e.flinch=.14;   // a short stagger
  if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
+ friendsHear(e);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
 // a monster is beaten: it goes flying and drops its goo
@@ -1168,6 +1170,7 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(unaware(e))updLook(e,{d,ux,uy,step,home},dt);   // it hasn't seen Eli: sight.js
   else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
    else if(home>20){const hd=home||1;step((e.hx-e.x)/hd,(e.hy-e.y)/hd,.8);if(home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;if(e.brain)e.brain.reset(e);}}
@@ -1178,7 +1181,7 @@ function updMonsters(dt){
   else if(e.brain)e.brain.upd(e,{d,ux,uy,step,S,home,dt},dt);   // the bosses: stan.js, mama.js
   else if(e.baby)updBaby(e,{d,ux,uy},dt);   // Mama Wobble's
   else if(e.state==='chase'){
-   if(!sees||(home>800&&!e.minion)){e.state='home';}
+   if(looksAround(e)?!keepsTrack(e,{d,ux,uy,home},dt):!sees||(home>800&&!e.minion)){if(!looksAround(e))e.state='home';}
    else if(e.type==='sham'||e.type==='armor'){if(d<MOVES.sweep.from&&wantsSweep(e)&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e))startSweep(e,{ux,uy});else if(d>=S.reach+P.r)step(ux,uy);else if(e.type==='armor'&&e.armor>0&&e.cd>0){}   // waiting behind its lid: see moves.js
     else if(mayAttack(e)){e.thought=false;e.move=e.lastMove='slam';e.state='wind';e.t=windUp(e,S.wind)/nightK(1.15);}else step(-uy*Math.sign(Math.sin(e.wob)),ux*Math.sign(Math.sin(e.wob)),.7);}
    else if(e.type==='crit')updCritter(e,{d,ux,uy,step,S});
@@ -1949,7 +1952,7 @@ function mayAttack(e){
  attackersNow++;return true;
 }
 // when one monster spots Eli, its friends look up too
-function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
+function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';o.notice=1;o.lostT=0;chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
 const windUp=(e,secs)=>secs*(e.hype>0?.78:1);               // yelled-at monsters attack sooner
 // is the way from a to b free of walls?
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/30);for(let i=1;i<n;i++)if(blocked(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true;}
@@ -2163,6 +2166,148 @@ function drawHorn(e,C,lx,ly){
 function drawHype(e,top){
  const y=e.y-e.r-top-6+Math.sin(T*9+e.wob)*1.5;ctx.lineCap='round';ctx.lineJoin='round';
  for(const[w,col]of[[5.5,OUT],[2.6,'#ff8a3d']]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(const o of[-1,1]){ctx.moveTo(e.x+o*15,y+9);ctx.lineTo(e.x+o*20,y+4);ctx.lineTo(e.x+o*16,y+1);ctx.lineTo(e.x+o*21,y-5);}ctx.stroke();}
+}
+
+/* ================================================================
+   SIGHT: monsters only come for Eli when they see him
+   Every monster looks one way, and sees what is in front of it. Houses, cars and fences block the view.
+   So Eli can sneak past behind its back.
+     1. Nobody there: it looks around and wanders a little. A whole group looks roughly the same way.
+     2. It sees something: "?" It stops and stares. The closer Eli is, the faster it makes up its mind.
+     3. It's sure: "Hey!" It comes for him, and so do its friends.
+     4. Eli gets out of sight: it goes to where it last saw him, looks around, and gives up.
+   Hitting a monster that hasn't noticed Eli does extra damage. If that beats it, its friends only look up.
+   Bosses, the Hall Monitor and Glord's helpers don't use any of this. They always know where Eli is.
+   ================================================================ */
+const SIGHT={
+ showCone:true,        // false = don't draw on the ground what monsters can see
+ coneFrom:470,         // only draw it when Eli is this close
+ far:1.1,              // how far they see: this times "see" in ETYPES (1-tune.js)
+ night:1.12,           // at night they see this much farther
+ wide:.9,              // how far to each side they see (1.57 would be everything in front of them)
+ hear:54,              // this close they notice him even from behind...
+ hearRoll:105,         // ...and a roll is louder
+ quick:.3, slow:1.15,  // seconds until it's sure: right in front of its nose, and at the far end of its view
+ forget:.45,           // how fast it calms down again when he's gone (1 = in one second)
+ turn:2.1,             // how fast it turns its head
+ look:[4,7],           // a group looks somewhere else after this many seconds (from, to)
+ stroll:46, strollSpeed:.32,   // how far it wanders from its spot, and how fast
+ chaseFar:1.6,         // once it's after him it can see this much farther, all around
+ memory:1.6,           // seconds it still knows where he is after losing sight of him
+ search:3.2,           // seconds it looks around at the last place it saw him
+ ambush:1.5,           // the first hit on a monster that hasn't noticed him
+};
+const looksAround=e=>!e.brain&&!e.minion&&!e.baby;                       // who uses these rules
+const unaware=e=>looksAround(e)&&(e.state==='idle'||e.state==='home'||e.state==='search');
+const lookVec=e=>unaware(e)&&e.look!==undefined?{x:Math.cos(e.look),y:Math.sin(e.look)}:null;   // for drawing it: where are its eyes pointing?
+const sightFar=e=>(e.stats||ETYPES[e.type]).see*SIGHT.far*(night()?SIGHT.night:1);
+// can it see (or hear) Eli right now?
+function spots(e,d){
+ if(phase!=='play'||inArena(P)||inArena(e))return false;
+ if(d<e.r+(P.rollT>0?SIGHT.hearRoll:SIGHT.hear))return clearLine(e.x,e.y,P.x,P.y);
+ return d<sightFar(e)&&Math.abs(turn(e.look,Math.atan2(P.y-e.y,P.x-e.x)))<SIGHT.wide&&clearLine(e.x,e.y,P.x,P.y);
+}
+// a group turns together, so there's a front and a back to it, and a right moment to go
+const groupLooks=new Map();
+function groupLook(e){
+ const k=e.group??e.hx+','+e.hy;let g=groupLooks.get(k);
+ if(!g||T>g.until||T<g.from){const a=g&&T>=g.from?g.a+(1+Math.random()*1.5)*(Math.random()<.5?-1:1):Math.random()*6.283;g={a,from:T,until:T+SIGHT.look[0]+Math.random()*(SIGHT.look[1]-SIGHT.look[0])};groupLooks.set(k,g);}
+ return g;
+}
+// what a monster does while it isn't after Eli. Returns true when it starts to chase him
+function updLook(e,m,dt){
+ if(e.look===undefined){e.look=groupLook(e).a;e.notice=0;}
+ if(e.state==='idle'&&e.stareT>0)e.stareT-=dt;
+ const seen=spots(e,m.d),before=e.notice;
+ if(seen){const k=clamp((m.d-90)/(sightFar(e)-90),0,1);e.notice+=dt/(SIGHT.quick+(SIGHT.slow-SIGHT.quick)*k);e.wantLook=Math.atan2(m.uy,m.ux);e.stareT=1.1;}
+ else e.notice=Math.max(0,e.notice-dt*SIGHT.forget);
+ if(before<.25&&e.notice>=.25)e.sqv=(e.sqv||0)-5;
+ if(e.notice>=1){
+  e.notice=1;
+  if(m.home<700&&notices(e,m.d)){wakeUp(e);float(e.x,e.y-e.r-34,'Hey!','#ffcf3b');return true;}   // if a big fight is already going on, it just stares: see roomFor in monsters.js
+ }
+ if(e.stareT>0&&e.state!=='search')e.dirT=0;                                             // "huh?"
+ else if(e.state==='search'){
+  const dx=e.lastX-e.x,dy=e.lastY-e.y,d=Math.hypot(dx,dy);
+  if(e.searchT===undefined){                                                             // on the way to where it last saw him
+   e.goT-=dt;if(d<26||e.goT<=0)e.searchT=SIGHT.search;
+   else{e.wantLook=Math.atan2(dy,dx);const w=clearLine(e.x,e.y,e.lastX,e.lastY)?{x:dx/d,y:dy/d}:pathTo(e,m);m.step(w.x,w.y,.85);}
+  }else{
+   if((e.searchT-=dt)<=0){e.state='home';e.searchT=undefined;}
+   else if(!(e.dirT>T)){e.dirT=T+.8;e.wantLook=e.look+(1.2+Math.random())*(Math.sin(e.searchT*9)>0?1:-1);}
+  }
+ }
+ else if(m.home>SIGHT.stroll+24||e.state==='home'){                                      // back to its own spot
+  const hx=e.hx-e.x,hy=e.hy-e.y,h=m.home||1;m.step(hx/h,hy/h,.8);e.wantLook=Math.atan2(hy,hx);
+  if(m.home<30&&e.state==='home'){e.state='idle';e.hp=e.maxHp;e.stance=0;}
+ }
+ else{
+  const g=groupLook(e);e.wantLook=g.a+Math.sin(e.wob*7)*.6;
+  // a few steps now and then, the way it's looking
+  if(Math.sin(T*.9+e.wob*3)>.45){const x=Math.cos(e.look),y=Math.sin(e.look);if(Math.hypot(e.x+x*8-e.hx,e.y+y*8-e.hy)<SIGHT.stroll)m.step(x,y,SIGHT.strollSpeed);}
+ }
+ e.look+=clamp(turn(e.look,e.wantLook),-SIGHT.turn*dt*(e.stareT>0?1.6:1),SIGHT.turn*dt*(e.stareT>0?1.6:1));
+ e.dir={x:Math.cos(e.look),y:Math.sin(e.look)};
+ return false;
+}
+// the way around a house is only worked out toward Eli (wayTo). It just lost him, so that's still nearly right
+const pathTo=(e,m)=>wayTo(e,m.d,m.ux,m.uy);
+// it knows where Eli is now
+function wakeUp(e){
+ if(e.state==='idle'||e.state==='home')chasersNow++;
+ e.state='chase';e.notice=1;e.lostT=0;e.stareT=0;e.searchT=undefined;e.lastX=P.x;e.lastY=P.y;e.cd=Math.max(e.cd,.25);wakePack(e,230);
+ if(!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}
+}
+// while it's after him: does it still know where he is?
+function keepsTrack(e,m,dt){
+ if(phase!=='play'||inArena(P)||inArena(e)||m.home>800){e.state='home';e.notice=0;return false;}
+ const far=sightFar(e)*SIGHT.chaseFar;
+ if(m.d<far&&(e.alert>0&&m.d<620||clearLine(e.x,e.y,P.x,P.y))){e.lostT=0;e.lastX=P.x;e.lastY=P.y;return true;}
+ e.lostT=(e.lostT||0)+dt;
+ if(e.lostT<SIGHT.memory&&m.d<far*1.3){e.lastX=P.x;e.lastY=P.y;return true;}
+ e.state='search';e.searchT=undefined;e.goT=5;e.notice=0;e.look=Math.atan2(m.uy,m.ux);e.wantLook=e.look;e.stareT=0;return false;
+}
+// Eli hits one that hasn't noticed him. Returns how much harder that hit counts (0 = it had already seen him)
+function ambush(e,fromBullet){
+ if(!unaware(e))return 0;
+ const sneaky=!fromBullet&&e.state==='idle'&&e.notice<1;
+ e.state='chase';e.alert=5;e.lostT=0;e.lastX=P.x;e.lastY=P.y;e.notice=1;e.stareT=0;e.searchT=undefined;e.cd=Math.max(e.cd,.5);e.surprised=T;chasersNow++;
+ if(sneaky)float(e.x,e.y-e.r-44,'Sneak attack!','#ffcf3b',1.2);
+ return sneaky?SIGHT.ambush:1;
+}
+// its friends come running if it's still standing. If not, they only look up
+function friendsHear(e){
+ if(e.surprised!==T)return;e.surprised=0;
+ if(e.hp>0)wakePack(e,230);else noise(e.x,e.y,200);
+}
+// something made a sound at x,y: monsters nearby turn around to look. They don't know it was Eli until they see him
+function noise(x,y,far){
+ for(const e of enemies)if(!e.dead&&(e.state==='idle'||e.state==='home')&&looksAround(e)&&Math.hypot(e.x-x,e.y-y)<far){
+  e.wantLook=Math.atan2(y-e.y,x-e.x);e.stareT=1.6;e.notice=Math.max(e.notice||0,.3);}
+}
+
+/* ---------- drawing it ---------- */
+// what it sees, softly on the ground. It stops at walls, because the monster can't see through them either
+const RAYS=12;
+function drawCone(e){
+ if(!SIGHT.showCone||phase!=='play'||!unaware(e)||e.look===undefined||e.dead)return;
+ const d=Math.hypot(P.x-e.x,P.y-e.y),near=clamp((SIGHT.coneFrom-d)/90,0,1);if(near<=0)return;
+ const R=sightFar(e);
+ if(!(e.rayT>T&&e.rayT<T+1)||!e.rays){ // feeling for walls takes time, so only a few times a second
+  e.rayT=T+.1+Math.random()*.05;e.rayA=e.look;e.rays=[];
+  for(let i=0;i<=RAYS;i++){const a=e.look-SIGHT.wide+2*SIGHT.wide*i/RAYS,c=Math.cos(a),s=Math.sin(a);let r=24;while(r<R&&!blocked(e.x+c*r,e.y+s*r))r+=20;e.rays.push(Math.min(r,R));}
+ }
+ const n=e.notice||0,rgb=n<.25?'255,250,215':n<.99?'255,196,70':'255,150,60',k=near*(n<.25?.27:.3+.1*n);
+ const g=ctx.createRadialGradient(e.x,e.y,10,e.x,e.y,R);g.addColorStop(0,`rgba(${rgb},${k})`);g.addColorStop(.6,`rgba(${rgb},${k*.6})`);g.addColorStop(1,`rgba(${rgb},${k*.12})`);
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(e.x,e.y+6);
+ for(let i=0;i<=RAYS;i++){const a=e.look-SIGHT.wide+2*SIGHT.wide*i/RAYS;ctx.lineTo(e.x+Math.cos(a)*e.rays[i],e.y+6+Math.sin(a)*e.rays[i]);}
+ ctx.closePath();ctx.fill();
+}
+// the "?" over its head. It fills up while it makes up its mind
+function drawHuh(e,y){
+ if(!unaware(e)||e.dead)return;
+ const n=e.notice||0,look=e.state==='search';if(n<.25&&!look)return;
+ const s=look?17:16+n*9,yy=y+Math.sin(T*6+e.wob)*1.5;label('?',e.x,yy,n>=.7?'#ff9a3d':n>=.25?'#ffcf3b':'#fff',s);
 }
 
 /* ================================================================
@@ -2501,7 +2646,7 @@ function bump(o,x,y,roll){
  roll.hit.add(o);const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  o.hp-=roll.dmg*(o.armor>0?.3:1);o.flash=.12;o.sqv=(o.sqv||0)+12;if(!o.champ&&o.state!=='wind'){o.vx+=ux*260;o.vy+=uy*260;}
  float(o.x,o.y-o.r-22,'Bonk! '+Math.round(roll.dmg),BADGES.bowling.col);parts.push({x:(o.x+x)/2,y:(o.y+y)/2,vx:0,vy:0,t:.16,life:.16,col:BADGES.bowling.col,r:18,pow:true,rot:Math.random()*6});
- if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
+ ambush(o,true);if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
 }
 function updBadges(dt){
  if(lastKid()&&Math.random()<dt*24)parts.push({x:P.x+(Math.random()-.5)*24,y:P.y+4-Math.random()*20,vx:0,vy:-70,t:.4,col:Math.random()<.5?'#ff6b6b':'#ffcf3b',r:3});
@@ -9005,6 +9150,7 @@ function draw(){
  for(const l of lobs)drawLob(l);
  drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
+ for(const e of enemies)if(!e.dead&&Math.abs(e.x-P.x)<SIGHT.coneFrom)drawCone(e);
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>drawGlord(B)]);
@@ -9056,7 +9202,7 @@ function drawSkull(x,y,r){
  ctx.strokeStyle='#1a0d2b';ctx.lineWidth=Math.max(1,r*.11);for(const o of[-.2,.2]){ctx.beginPath();ctx.moveTo(x+o*r,y+r*.65);ctx.lineTo(x+o*r,y+r*.95);ctx.stroke();}   // teeth
 }
 function drawEnemy(e){
- const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,lx=dx/d,ly=dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;
+ const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,look=lookVec(e),lx=look?look.x:dx/d,ly=look?look.y:dy/d,fl=e.flash>0,C=c=>fl?'#fff':c;   // it looks at Eli, or wherever it's looking
  if(!e.gone&&!e.inAir&&!e.hidden){ctx.fillStyle='rgba(10,0,25,.32)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.82,e.r*1.05,e.r*.4,0,0,6.283);ctx.fill();}
  const lid=e.type==='armor'&&e.armor>0&&!e.gone;if(lid&&ly<-.45)drawLid(e,C,lx,ly);
  if(e.brain&&e.brain.draw)e.brain.draw(e,C,lx,ly);
@@ -9077,6 +9223,7 @@ function drawEnemy(e){
  if(!e.champ&&!e.gone)stanceBar(e.x,e.y-e.r-top+5,33,e);
  if(kneeling(e)&&!e.brain&&!e.gone)dizzyStars(e.x,e.y-e.r-6,e.r*.9+4,3);
  if(e.maxArmor&&e.armor>0&&e.armor<e.maxArmor){rr(ctx,e.x-18,e.y-e.r-top-9,36,5,2.5);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();rr(ctx,e.x-17,e.y-e.r-top-8,34*e.armor/e.maxArmor,3,1.5);ctx.fillStyle='#c9cdd6';ctx.fill();}
+ drawHuh(e,e.y-e.r-top-22);
  // its level, once it's awake
  if(!e.brain&&!e.baby&&e.state!=='idle'&&e.state!=='wind'&&e.state!=='sweep'&&!e.gone)levelTag(e.level,e.x,e.y-e.r-top-7-(e.maxArmor&&e.armor>0?5:0),13);
  if(night()&&e.state!=='idle'){ctx.globalAlpha=.8;for(const o of[-1,1])circle(e.x+o*4+lx*4,e.y-e.r*.6,1.6,'#ff4d6d');ctx.globalAlpha=1;}
@@ -9642,7 +9789,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='3787cfb0aa',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='11f69fa26f',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

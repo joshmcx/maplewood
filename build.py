@@ -7,7 +7,7 @@ out=sys.argv[1] if len(sys.argv)>1 else os.path.join(here,'index.html')
 only=sys.argv[2:]
 regions=[os.path.basename(p) for p in sorted(glob.glob(os.path.join(d,'r[0-9]*.js')))]
 if only: regions=[r for r in regions if any(r.startswith(o) for o in only)]
-parts=['page-head.html','page-body.html','1-tune.js','2-setup.js','3-world.js','4-paint.js','5-game.js','motion.js','kit.js']+['monsters.js','bones.js','moves.js','badges.js','stance.js','crit.js','stan.js','mama.js','rusty.js','bogey.js','echo.js','clawdia.js','invader.js','weaponup.js','crawl.js']+regions+['packs.js','juice.js','lamp.js','hats.js','6-ui.js','hero.js','felled.js','tada.js','update.js','9-art.js']
+parts=['page-head.html','page-body.html','1-tune.js','2-setup.js','3-world.js','4-paint.js','5-game.js','motion.js','kit.js']+['monsters.js','sight.js','bones.js','moves.js','badges.js','stance.js','crit.js','stan.js','mama.js','rusty.js','bogey.js','echo.js','clawdia.js','invader.js','weaponup.js','crawl.js']+regions+['packs.js','juice.js','lamp.js','hats.js','6-ui.js','hero.js','felled.js','tada.js','update.js','9-art.js']
 html=''.join(open(os.path.join(d,p)).read()+'\n' for p in parts)+'}\n</script>\n</body></html>\n'
 # the version: a short code worked out from the game itself, so it changes when the game does. update.js explains what it's for
 version=hashlib.sha256(html.encode()).hexdigest()[:10];html=html.replace('__VERSION__',version)

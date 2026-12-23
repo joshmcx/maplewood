@@ -126,7 +126,7 @@ function bump(o,x,y,roll){
  roll.hit.add(o);const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  o.hp-=roll.dmg*(o.armor>0?.3:1);o.flash=.12;o.sqv=(o.sqv||0)+12;if(!o.champ&&o.state!=='wind'){o.vx+=ux*260;o.vy+=uy*260;}
  float(o.x,o.y-o.r-22,'Bonk! '+Math.round(roll.dmg),BADGES.bowling.col);parts.push({x:(o.x+x)/2,y:(o.y+y)/2,vx:0,vy:0,t:.16,life:.16,col:BADGES.bowling.col,r:18,pow:true,rot:Math.random()*6});
- if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
+ ambush(o,true);if(o.hp<=0&&!o.dead)beat(o,ux,uy,1.6);
 }
 function updBadges(dt){
  if(lastKid()&&Math.random()<dt*24)parts.push({x:P.x+(Math.random()-.5)*24,y:P.y+4-Math.random()*20,vx:0,vy:-70,t:.4,col:Math.random()<.5?'#ff6b6b':'#ffcf3b',r:3});

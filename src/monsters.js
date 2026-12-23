@@ -26,7 +26,7 @@ function mayAttack(e){
  attackersNow++;return true;
 }
 // when one monster spots Eli, its friends look up too
-function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
+function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';o.notice=1;o.lostT=0;chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
 const windUp=(e,secs)=>secs*(e.hype>0?.78:1);               // yelled-at monsters attack sooner
 // is the way from a to b free of walls?
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/30);for(let i=1;i<n;i++)if(blocked(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true;}

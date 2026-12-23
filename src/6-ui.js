@@ -184,9 +184,19 @@ function draw(){
  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
  vg.addColorStop(0,'rgba(20,5,40,0)');vg.addColorStop(1,`rgba(20,5,40,${.25+gloomAt(camX+vw/2,camY+vh/2)*.25})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  if(P.hurtF>0){const hg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);hg.addColorStop(0,'rgba(255,0,40,0)');hg.addColorStop(1,`rgba(255,0,40,${P.hurtF})`);ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);}
+ drawLowHealth();
  drawBigFlash();zoom=zoom0;
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}
+}
+// nearly out of health: the edges of the screen glow red, slowly, like a heartbeat. The middle stays clear so fights are easy to read
+let lowGlow=0;
+function drawLowHealth(){
+ const share=P.hp/P.maxHp,L=TUNE.lowGlow,want=phase==='play'&&share<L.under?.6+.4*(1-share/L.under):0;
+ lowGlow+=clamp(want-lowGlow,-.03,.03);if(lowGlow<=0)return;
+ const a=lowGlow*(L.dim+(L.bright-L.dim)*(.5-.5*Math.cos(T*6.283/L.beat)));
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(W/2,H/2);   // stretched to the screen's shape, so every edge gets some
+ const g=ctx.createRadialGradient(0,0,.72,0,0,1.42);g.addColorStop(0,'rgba(255,20,50,0)');g.addColorStop(1,`rgba(255,20,50,${a})`);ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
 // a monster's level, colored by how hard it is for Eli right now: green easy, yellow medium, red hard.
 // Way above him it's just a skull. Buying an upgrade changes the colors right away. The limits are in TUNE

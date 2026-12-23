@@ -171,8 +171,8 @@ function drawEli(){
  drawSwoosh();
  if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
  if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-33,'#fff',12);return;}
- const away=f.y<-.3,swinging=!!S&&S.t<S.act+.1,winding=P.charging&&P.charge>.03,full=P.chargeFull,mv=A.mv;
- const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=winding?Math.min(1,P.charge/TUNE.chargeTime):0;
+ const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
+ const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
  ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
@@ -204,7 +204,7 @@ function drawEli(){
  const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
   // see-through copies of the weapon where it just was
   if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
-  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:3),wh.y,0,full?1:0,big);ctx.restore();
+  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:3),wh.y,0,wu||(full?1:0),big);ctx.restore();
   if(A.glint>0){const g=A.glint/.3,L=M.len*A.k;star(wh.x+Math.cos(ang)*L,wh.y+Math.sin(ang)*L,16*Math.sin(g*Math.PI)+3,'#fff',T*6);}};
  // ---- head, worked out early: raised arms must know where his face is ----
  const hx=lx*1.3+f.x*1.5+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-18.2+hb+ly*.4+A.tired*1.5;

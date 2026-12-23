@@ -28,6 +28,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `bogey.js` | Big Bogey, the boss of Downtown. Change his numbers at the top |
 | `echo.js` | Echo Echo, the boss of the Gloomlands. Change her numbers at the top |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
+| `crit.js` | the big wind-up and the huge impact of that critical hit |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
 | `felled.js` | The big gold words when Eli beats a boss |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |

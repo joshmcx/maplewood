@@ -2,7 +2,7 @@
    STANCE: how to knock a big monster off its feet
    Heavy hits, and hits right after rolling through an attack, wear down a monster's stance.
    The white bar under its health shows how close it is. When it breaks, the monster drops to a knee
-   and stops whatever it was doing. The next hit up close is a CRITICAL hit.
+   and stops whatever it was doing. The next hit up close is a CRITICAL hit. crit.js makes it big.
    Quick taps barely count, and the bar drains if Eli leaves the monster alone.
    Little monsters have no stance: they fall over anyway. Slowpoke Stan has his own numbers in stan.js.
    ================================================================ */
@@ -22,11 +22,13 @@ const kneeling=e=>e.state==='kneel';
 function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
 // the crash of a critical hit. Returns how much harder it is
 function critHit(e){
+ const big=P.swing&&P.swing.foe===e;                                  // the full wind-up: crit.js
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,x=e.x-dx/d*e.r*.5,y=e.y-dy/d*e.r*.5-6;
  P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
- parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
+ if(!big)parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
- texts.push({x:e.x,y:e.y-e.r-44,txt:'CRITICAL!',col:GOLD,t:1.1,size:26});
+ if(big)bigOneLands(e,dx/d,dy/d,x,y);
+ texts.push({x:e.x,y:e.y-e.r-(big?52:44),txt:'CRITICAL!',col:GOLD,t:big?1.5:1.1,size:big?33:26});
  return P.boost>1?STANCE.slickCrit:STANCE.crit;
 }
 // a hit up close or a shot. Returns the damage, bigger for a critical hit

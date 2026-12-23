@@ -144,8 +144,9 @@ function updButtons(){
    DRAWING
    ================================================================ */
 function draw(){
+ const zoom0=zoomIn(),foe=windingUp()?P.swing.foe:null;   // crit.js
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#120b1f';ctx.fillRect(0,0,W,H);
- const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:P.y+P.face.y*30;
+ const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:foe?(P.x+foe.x)/2:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:foe?(P.y+foe.y)/2:P.y+P.face.y*30;
  const gx=clamp(tx-vw/2,WORLD.x,WORLD.x+WORLD.w-vw),gy=clamp(ty-vh/2,WORLD.y,WORLD.y+WORLD.h-vh);
  if(!camReady){camX=gx;camY=gy;}else{const k=Math.min(1,.016*7);camX+=(gx-camX)*k;camY+=(gy-camY)*k;}
  const sx=(Math.random()-.5)*shake+A.kickX,sy=(Math.random()-.5)*shake+A.kickY;
@@ -159,6 +160,7 @@ function draw(){
  if(on(GYM.x,GYM.y)||on(GYM.x+GYM.w,GYM.y+GYM.h))drawGymLive();
  drawPile();
  for(const l of lobs)drawLob(l);
+ drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
@@ -167,7 +169,7 @@ function draw(){
  for(const t of trees)if(on(t.x,t.y))list.push([t.y+t.r*.4,()=>drawTree(t)]);
  sortKit(list,L,Rr,U,D,on);
  list.sort((a,b)=>a[0]-b[0]);for(const a of list)a[1]();
- drawBullets();drawParts();
+ drawBullets();drawParts();drawBigOver();
  // Eli gets drawn in front of the treehouse, so he can't vanish behind it
  if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<100)drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
@@ -182,6 +184,7 @@ function draw(){
  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
  vg.addColorStop(0,'rgba(20,5,40,0)');vg.addColorStop(1,`rgba(20,5,40,${.25+gloomAt(camX+vw/2,camY+vh/2)*.25})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  if(P.hurtF>0){const hg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);hg.addColorStop(0,'rgba(255,0,40,0)');hg.addColorStop(1,`rgba(255,0,40,${P.hurtF})`);ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);}
+ drawBigFlash();zoom=zoom0;
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}
 }

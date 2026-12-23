@@ -93,7 +93,7 @@ function updEli(dt){
  }
 
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight
- const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
+ const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
  P.vx+=((inp.l>.1?inp.x*sp:0)-P.vx)*k;P.vy+=((inp.l>.1?inp.y*sp:0)-P.vy)*k;
  const v=Math.hypot(P.vx,P.vy);
  if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1;}
@@ -109,7 +109,7 @@ function updEli(dt){
   if(!hold.swing&&P.swingCd<=0){P.charging=false;swing(P.chargeFull);P.charge=0;P.chargeFull=false;}
  }
  // shoot
- if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
+ if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
  // explore: remember where Eli has been, for the map
  const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<SEEN.w&&y<SEEN.h)SAVE.seen[y*SEEN.w+x]=1;
 }
@@ -127,19 +127,20 @@ function swing(heavy){
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1),arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
   dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
- P.swingCd=heavy?Hv.cd:M.cd;P.heavy=heavy;P.spin=spin;P.lastSwing=T;
+ const foe=kneeler(M.range+50);if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
+ P.swingCd=(heavy?Hv.cd:M.cd)+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
  useStamina(S.cost,P.swingCd);
  if(rollSlash)float(P.x,P.y-40,'Roll slash!','#7fd8ff');
  updSwing(0);
 }
 function updSwing(dt){
  const S=P.swing,M=MELEE[P.melee];if(!S){P.swingT=0;return;}
- S.t+=dt;P.swingT=Math.max(0,S.act+.05-S.t);
+ S.t+=dt;if(S.foe)updBigOne(S,dt);P.swingT=Math.max(0,S.act+.05-S.t);
  if(S.t<0)return;
  if(!S.started){ // the weapon starts to move: aim, and step in toward the monster
-  S.started=true;const tg=aim(M.range+50),gap=tg?Math.hypot(tg.x-P.x,tg.y-P.y)-tg.r-P.r-8:0;
+  S.started=true;const tg=S.foe||aim(M.range+50),gap=tg?Math.hypot(tg.x-P.x,tg.y-P.y)-tg.r-P.r-8:0;
   const go=tg?clamp(gap,0,M.step*(S.heavy?1.6:1)):moveInput().l>.3?M.step*.6:3;
-  if(!S.pound)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
+  if(!S.pound&&!S.foe)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
   swingFx(S);
@@ -147,10 +148,10 @@ function updSwing(dt){
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
  if(S.slam){if(pr>=1&&!S.landed){S.landed=true;slamLand(S);}}
  else if(S.t<=S.act+dt)for(const o of targets()){   // hit whatever the weapon has swept over so far
-  if(S.hits.has(o))continue;
-  const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d>S.range+o.r)continue;
+  if(S.hits.has(o)||o===S.foe&&pr<.5)continue;
+  const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d>S.range+o.r&&o!==S.foe)continue;
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
-  if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
+  if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)||o===S.foe){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
  if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
@@ -161,7 +162,7 @@ function slamLand(S){
  for(const o of targets()){
   const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);
   let da=Math.abs(Math.atan2(dy,dx)-S.base);if(da>Math.PI)da=6.283-da;
-  if(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
+  if(o===S.foe||(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4))){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
  rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
@@ -221,7 +222,7 @@ function hurtEli(dmg,from){
   if(from)dodgedThrough();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
- if(P.iT>0)return;
+ if(P.iT>0||cantTouchEli())return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
@@ -429,6 +430,7 @@ function update(dt){
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
 function updFx(dt){
+ updBigFx(dt);
  shake=Math.max(0,shake-dt*40);banner.t-=dt;
  for(const p of parts){if(p.home!==undefined){gooFly(p,dt);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.t-=dt;}parts=parts.filter(p=>p.t>0);
  for(const t of texts){t.y-=(t.long?10:30)*dt;t.t-=dt;}texts=texts.filter(t=>t.t>0);

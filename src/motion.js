@@ -45,7 +45,7 @@ function hitFx(e,dx,dy,dmg,kb,small){
  const x=e.x-dx*e.r*.7,y=e.y-dy*e.r*.5-6;
  parts.push({x,y,vx:0,vy:0,t:.16,life:.16,col:big?GOLD:'#fff',r:(small?9:15)+Math.min(16,dmg*.35),pow:true,rot:Math.random()*6});
  const a=Math.atan2(dy,dx);for(let i=0;i<(small?2:big?9:5);i++){const b=a+(Math.random()-.5)*1.5,s=220+Math.random()*(big?380:240);parts.push({x,y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,t:.16+Math.random()*.14,col:i%2?'#fff':GOLD,r:2+Math.random()*1.5,spark:true});}
- texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:big?'#ffa62b':'#ffcf3b',t:1,size:big?24:16});
+ const huge=!small&&S&&S.landedBig&&S.foe===e;texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:huge?'#fff':big?'#ffa62b':'#ffcf3b',t:huge?1.4:1,size:huge?30:big?24:16});
 }
 // health slurped out of a monster: pink drops that fly to Eli
 function slurpFx(e,n){
@@ -92,7 +92,7 @@ function animate(dt){
  if(S&&S.slam){
   const p=S.t<0?0:clamp(S.t/S.act,0,1);[to,k]=lift(S.t<0?-.95:-.95+2.65*(S.pound?p*p*p:p*p));rate=S.t<0?22:999;if(S.t>S.act+.22)rate=0;
  }else if(S){
-  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+Y.back);rate=34;}
+  if(S.t<0||!S.started){const k=windingUp();to=base-S.dir*(S.arc/2+Y.back+k*.75);rate=k?13:34;}
   else{const p=clamp(S.t/S.act,0,1),q=clamp((S.t-S.act)/.2,0,1);to=S.a0+S.dir*(S.arc*ease(p)-Y.back*Math.pow(1-p,4)+Y.over*ease(q)*(S.spin?.6:1));if(P.melee==='broom')to+=Math.sin(S.t*46)*.09*q*(1-q)*4;rate=999;}
  }else if(P.charging){
   if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+Y.back+Math.min(.45,P.charge));rate=26;
@@ -106,9 +106,9 @@ function animate(dt){
   const wide=(S?S.heavy||S.spin:P.charge>.2)?1.35:1,d=S?S.dir:side;
   const back=!S&&P.charging||S&&!st;
   A.busy=toward(A.busy,hot?1:0,hot?40:13,dt);
-  A.push=toward(A.push,back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
+  A.push=toward(A.push,windingUp()?-4.6*Y.body:back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
   A.twist=toward(A.twist,back?-d*wide:st&&S.t<S.act+.12&&!S.slam?d*wide:0,back?18:st?34:9,dt);
-  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:0;}
+  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:S&&S.foe&&S.t<S.act?st?Math.sin(p*Math.PI)*13:Math.sin(clamp((S.t+S.windup)/.24,0,1)*Math.PI)*12:0;}
  updScarf(dt);
  // the trail behind a swinging weapon
  if(S&&S.started&&S.t<=S.act+.08)A.trail.push({a:A.ang,k:A.k,t:0});

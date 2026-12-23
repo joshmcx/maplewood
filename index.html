@@ -941,7 +941,7 @@ function updEli(dt){
  }
 
  // walking. He speeds up and slows down over a few frames, so it feels like he has weight
- const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
+ const slowK=P.swingT>0?(M.commit?.2:.45):P.charging&&P.charge>.1?.55:1,sp=S&&S.foe&&!S.landedBig?0:TUNE.eliSpeed*slowK,k=1-Math.exp(-(inp.l>.1?18:24)*dt);
  P.vx+=((inp.l>.1?inp.x*sp:0)-P.vx)*k;P.vy+=((inp.l>.1?inp.y*sp:0)-P.vy)*k;
  const v=Math.hypot(P.vx,P.vy);
  if(v>6){P.x+=P.vx*dt;P.y+=P.vy*dt;P.walk+=dt*v*.1;}
@@ -957,7 +957,7 @@ function updEli(dt){
   if(!hold.swing&&P.swingCd<=0){P.charging=false;swing(P.chargeFull);P.charge=0;P.chargeFull=false;}
  }
  // shoot
- if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
+ if(act.shoot&&P.ranged!=='none'&&P.shootCd<=0&&!windingUp()){if(P.ammo>0)shoot();else float(P.x,P.y-36,'Out of ammo! Hit monsters up close to reload','#7fd8ff');}
  // explore: remember where Eli has been, for the map
  const cx=Math.floor((P.x-WORLD.x)/100),cy=Math.floor((P.y-WORLD.y)/100);for(let y=cy-4;y<=cy+4;y++)for(let x=cx-5;x<=cx+5;x++)if(x>=0&&y>=0&&x<SEEN.w&&y<SEEN.h)SAVE.seen[y*SEEN.w+x]=1;
 }
@@ -975,19 +975,20 @@ function swing(heavy){
   act:M.act*(spin?1.9:heavy?(M.slam?2.2:1.35):1),arc:spin?6.283:heavy?(Hv.arc||M.arc):M.arc,range:(heavy?M.range*1.3:M.range)+(spin?10:0),
   dmg:(heavy?Hv.dmg:M.dmg)*(rollSlash?1.3:1)*eliPower()*badgeSwing(),kb:heavy?(Hv.kb||M.kb*1.6):M.kb,crack:heavy?M.armor*2:M.armor,cost:(heavy?Hv.st:M.st)*badgeCost(heavy),
   pound:heavy&&Hv.pound||0,base:0,a0:0,hits:new Set(),started:false,landed:false,rollSlash};
- P.swingCd=heavy?Hv.cd:M.cd;P.heavy=heavy;P.spin=spin;P.lastSwing=T;
+ const foe=kneeler(M.range+50);if(foe)startBigOne(S,foe);              // it's on its knee: crit.js
+ P.swingCd=(heavy?Hv.cd:M.cd)+(foe?S.windup:0);P.heavy=heavy;P.spin=S.spin;P.lastSwing=T;
  useStamina(S.cost,P.swingCd);
  if(rollSlash)float(P.x,P.y-40,'Roll slash!','#7fd8ff');
  updSwing(0);
 }
 function updSwing(dt){
  const S=P.swing,M=MELEE[P.melee];if(!S){P.swingT=0;return;}
- S.t+=dt;P.swingT=Math.max(0,S.act+.05-S.t);
+ S.t+=dt;if(S.foe)updBigOne(S,dt);P.swingT=Math.max(0,S.act+.05-S.t);
  if(S.t<0)return;
  if(!S.started){ // the weapon starts to move: aim, and step in toward the monster
-  S.started=true;const tg=aim(M.range+50),gap=tg?Math.hypot(tg.x-P.x,tg.y-P.y)-tg.r-P.r-8:0;
+  S.started=true;const tg=S.foe||aim(M.range+50),gap=tg?Math.hypot(tg.x-P.x,tg.y-P.y)-tg.r-P.r-8:0;
   const go=tg?clamp(gap,0,M.step*(S.heavy?1.6:1)):moveInput().l>.3?M.step*.6:3;
-  if(!S.pound)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
+  if(!S.pound&&!S.foe)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
   swingFx(S);
@@ -995,10 +996,10 @@ function updSwing(dt){
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
  if(S.slam){if(pr>=1&&!S.landed){S.landed=true;slamLand(S);}}
  else if(S.t<=S.act+dt)for(const o of targets()){   // hit whatever the weapon has swept over so far
-  if(S.hits.has(o))continue;
-  const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d>S.range+o.r)continue;
+  if(S.hits.has(o)||o===S.foe&&pr<.5)continue;
+  const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d>S.range+o.r&&o!==S.foe)continue;
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
-  if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
+  if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)||o===S.foe){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
  if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
@@ -1009,7 +1010,7 @@ function slamLand(S){
  for(const o of targets()){
   const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);
   let da=Math.abs(Math.atan2(dy,dx)-S.base);if(da>Math.PI)da=6.283-da;
-  if(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4)){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
+  if(o===S.foe||(S.pound?d<S.pound+o.r:d<=S.range+o.r&&(da<=S.arc/2+.25||d<o.r+P.r+4))){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
  rubble(gx,gy,S.pound?12:6,S.pound?34:12);crack(gx,gy,S.pound||34);dust(gx,gy,S.pound?18:9,S.pound?190:110);shake=Math.max(shake,S.pound?13:6);kick(0,1,S.pound?9:5);A.sqv+=S.pound?14:9;stop=Math.max(stop,.03);
 }
@@ -1069,7 +1070,7 @@ function hurtEli(dmg,from){
   if(from)dodgedThrough();
   if(TUNE.rollTime-P.rollT<perfectWindow()&&!P.perfectUsed){P.perfectUsed=true;badgePerfect();slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
- if(P.iT>0)return;
+ if(P.iT>0||cantTouchEli())return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
  P.hp-=dmg;P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
@@ -1277,6 +1278,7 @@ function update(dt){
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
 function updFx(dt){
+ updBigFx(dt);
  shake=Math.max(0,shake-dt*40);banner.t-=dt;
  for(const p of parts){if(p.home!==undefined){gooFly(p,dt);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.t-=dt;}parts=parts.filter(p=>p.t>0);
  for(const t of texts){t.y-=(t.long?10:30)*dt;t.t-=dt;}texts=texts.filter(t=>t.t>0);
@@ -1346,7 +1348,7 @@ function hitFx(e,dx,dy,dmg,kb,small){
  const x=e.x-dx*e.r*.7,y=e.y-dy*e.r*.5-6;
  parts.push({x,y,vx:0,vy:0,t:.16,life:.16,col:big?GOLD:'#fff',r:(small?9:15)+Math.min(16,dmg*.35),pow:true,rot:Math.random()*6});
  const a=Math.atan2(dy,dx);for(let i=0;i<(small?2:big?9:5);i++){const b=a+(Math.random()-.5)*1.5,s=220+Math.random()*(big?380:240);parts.push({x,y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,t:.16+Math.random()*.14,col:i%2?'#fff':GOLD,r:2+Math.random()*1.5,spark:true});}
- texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:big?'#ffa62b':'#ffcf3b',t:1,size:big?24:16});
+ const huge=!small&&S&&S.landedBig&&S.foe===e;texts.push({x:e.x+(Math.random()-.5)*14,y:e.y-e.r-10,txt:Math.round(dmg),col:huge?'#fff':big?'#ffa62b':'#ffcf3b',t:huge?1.4:1,size:huge?30:big?24:16});
 }
 // health slurped out of a monster: pink drops that fly to Eli
 function slurpFx(e,n){
@@ -1393,7 +1395,7 @@ function animate(dt){
  if(S&&S.slam){
   const p=S.t<0?0:clamp(S.t/S.act,0,1);[to,k]=lift(S.t<0?-.95:-.95+2.65*(S.pound?p*p*p:p*p));rate=S.t<0?22:999;if(S.t>S.act+.22)rate=0;
  }else if(S){
-  if(S.t<0||!S.started){to=base-S.dir*(S.arc/2+Y.back);rate=34;}
+  if(S.t<0||!S.started){const k=windingUp();to=base-S.dir*(S.arc/2+Y.back+k*.75);rate=k?13:34;}
   else{const p=clamp(S.t/S.act,0,1),q=clamp((S.t-S.act)/.2,0,1);to=S.a0+S.dir*(S.arc*ease(p)-Y.back*Math.pow(1-p,4)+Y.over*ease(q)*(S.spin?.6:1));if(P.melee==='broom')to+=Math.sin(S.t*46)*.09*q*(1-q)*4;rate=999;}
  }else if(P.charging){
   if(M.slam)[to,k]=lift(-.95);else to=base-side*(M.arc/2+Y.back+Math.min(.45,P.charge));rate=26;
@@ -1407,9 +1409,9 @@ function animate(dt){
   const wide=(S?S.heavy||S.spin:P.charge>.2)?1.35:1,d=S?S.dir:side;
   const back=!S&&P.charging||S&&!st;
   A.busy=toward(A.busy,hot?1:0,hot?40:13,dt);
-  A.push=toward(A.push,back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
+  A.push=toward(A.push,windingUp()?-4.6*Y.body:back?-3.4*Y.body*Math.min(1,.5+P.charge):st&&S.t<S.act+.08&&!S.pound?6.2*Y.body*wide:0,back?16:st&&S.t<S.act+.08?38:9,dt);
   A.twist=toward(A.twist,back?-d*wide:st&&S.t<S.act+.12&&!S.slam?d*wide:0,back?18:st?34:9,dt);
-  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:0;}
+  A.air=st&&S.pound&&S.t<S.act?Math.sin(Math.pow(p,.8)*Math.PI)*30:st&&S.spin&&S.t<S.act?Math.sin(p*Math.PI)*7:S&&S.foe&&S.t<S.act?st?Math.sin(p*Math.PI)*13:Math.sin(clamp((S.t+S.windup)/.24,0,1)*Math.PI)*12:0;}
  updScarf(dt);
  // the trail behind a swinging weapon
  if(S&&S.started&&S.t<=S.act+.08)A.trail.push({a:A.ang,k:A.k,t:0});
@@ -2376,7 +2378,7 @@ function drawChampName(e){
    STANCE: how to knock a big monster off its feet
    Heavy hits, and hits right after rolling through an attack, wear down a monster's stance.
    The white bar under its health shows how close it is. When it breaks, the monster drops to a knee
-   and stops whatever it was doing. The next hit up close is a CRITICAL hit.
+   and stops whatever it was doing. The next hit up close is a CRITICAL hit. crit.js makes it big.
    Quick taps barely count, and the bar drains if Eli leaves the monster alone.
    Little monsters have no stance: they fall over anyway. Slowpoke Stan has his own numbers in stan.js.
    ================================================================ */
@@ -2396,11 +2398,13 @@ const kneeling=e=>e.state==='kneel';
 function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
 // the crash of a critical hit. Returns how much harder it is
 function critHit(e){
+ const big=P.swing&&P.swing.foe===e;                                  // the full wind-up: crit.js
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,x=e.x-dx/d*e.r*.5,y=e.y-dy/d*e.r*.5-6;
  P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
- parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
+ if(!big)parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
- texts.push({x:e.x,y:e.y-e.r-44,txt:'CRITICAL!',col:GOLD,t:1.1,size:26});
+ if(big)bigOneLands(e,dx/d,dy/d,x,y);
+ texts.push({x:e.x,y:e.y-e.r-(big?52:44),txt:'CRITICAL!',col:GOLD,t:big?1.5:1.1,size:big?33:26});
  return P.boost>1?STANCE.slickCrit:STANCE.crit;
 }
 // a hit up close or a shot. Returns the damage, bigger for a critical hit
@@ -2438,6 +2442,87 @@ function stanceBar(x,y,w,e){
  rr(ctx,x-w/2-1.5,y-1.5,w+3,6,3);ctx.fillStyle='rgba(15,5,30,.8)';ctx.fill();
  rr(ctx,x-w/2,y,Math.max(3,w*k),3,1.5);ctx.fillStyle=kneeling(e)&&Math.sin(T*24)>0?GOLD:'#fff';ctx.fill();
 }
+
+/* ================================================================
+   THE BIG ONE: the critical hit on a monster that's down on a knee (stance.js puts it there)
+   Swing at it, and Eli leaps back, pulls his weapon way behind him, holds it... and lets go.
+   The world gets dark and the camera moves in while he winds up. Then everything stops for a blink.
+   It looks much bigger than a normal swing, but how hard it hits is still up to stance.js.
+   Nothing can hurt Eli in the middle of it, and the monster stays down until it lands.
+   ================================================================ */
+const BIGONE={
+ wind:.68, hammerWind:.76,     // seconds of winding up. The hammer is heavier
+ act:.2,                       // seconds the swing itself takes. The hammer keeps its own time
+ back:46,                      // how far Eli leaps back first
+ safe:.5,                      // seconds he's still safe after it lands
+ stop:.12, slow:.55,           // everything stops, then runs in slow motion. slow = seconds for both together. The stop runs on slow time too, so .12 feels like a third of a second
+ zoom:1.42, hitZoom:1.6,       // how close the camera comes while he winds up, and when it lands
+ dark:.55,                     // how dark the world gets
+};
+const BIG={dark:0,zoom:1,drawn:1,boom:null};      // what the camera and the light are doing right now
+// the monster on its knee that Eli would hit if he swung now
+function kneeler(reach){
+ let best=null,bd=reach;for(const e of targets())if(kneeling(e)&&!e.hidden){const d=Math.hypot(e.x-P.x,e.y-P.y)-e.r;if(d<bd){bd=d;best=e;}}return best;
+}
+const windingUp=()=>P.swing&&P.swing.foe&&P.swing.t<0?clamp(1+P.swing.t/P.swing.windup,.01,1):0;   // 0 = no, then up to 1
+const cantTouchEli=()=>!!(P.swing&&P.swing.foe)||T<(P.safeT||0);
+// turns a swing that just started into the big one
+function startBigOne(S,e){
+ S.foe=e;S.spin=false;S.windup=S.slam?BIGONE.hammerWind:BIGONE.wind;S.t=-S.windup;if(!S.slam)S.act=BIGONE.act;
+ P.brave=0;P.vx=P.vy=0;A.sqv+=10;dust(P.x,P.y+11,8,110);
+}
+// every frame of it: Eli leaps back, waits, then flies at the monster
+function updBigOne(S,dt){
+ const e=S.foe;if(S.landedBig)return;
+ if(e.dead||!kneeling(e)||S.t>S.act+.05){S.foe=null;if(S.t<0)S.t=Math.max(S.t,-.06);return;}
+ e.t=Math.max(e.t,.6);                                      // no getting up now
+ let dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<1){dx=1;dy=0;d=1;}
+ const ux=dx/d,uy=dy/d,touch=e.r+P.r,want=S.t<0?touch+BIGONE.back:touch+4,go=toward(d,want,S.t<0?9:26,dt)-d;
+ P.face={x:ux,y:uy};P.x-=ux*go;P.y-=uy*go;collide(P);
+ if(S.t>=0)return;
+ // sparks rush to the end of his weapon
+ const k=windingUp(),L=MELEE[P.melee].len*A.k,tx=P.x+Math.cos(A.ang)*L,ty=P.y-4+Math.sin(A.ang)*L;
+ if(Math.random()<dt*(20+50*k)){const a=Math.random()*6.283,r=45+Math.random()*40;parts.push({x:tx+Math.cos(a)*r,y:ty+Math.sin(a)*r,vx:-Math.cos(a)*r*6,vy:-Math.sin(a)*r*6,t:.26,col:Math.random()<.5?'#fff':GOLD,r:2.6,spark:true});}
+ if(S.t>-.16&&!S.glint){S.glint=true;A.glint=.3;A.sqv+=5;}
+}
+// it lands. Called by critHit in stance.js
+function bigOneLands(e,ux,uy,x,y){
+ const S=P.swing;if(!S||S.foe!==e)return;
+ S.landedBig=true;P.safeT=T+BIGONE.safe;P.iT=0;
+ BIG.boom={x,y,t:0,a:Math.atan2(uy,ux)};BIG.zoom=calm?1.1:BIGONE.hitZoom;
+ stop=Math.max(stop,BIGONE.stop);slow=Math.max(slow,BIGONE.slow);shake=Math.max(shake,calm?6:20);kick(ux,uy,14);
+ e.sqv=(e.sqv||0)+14;e.tilt=(ux<0?-1:1)*.55;push(-ux,-uy,16);
+ crack(e.x,e.y+e.r*.6,95+e.r);rubble(e.x,e.y+e.r*.5,14,e.r+12);dust(e.x,e.y+10,16,230);
+ for(let i=0;i<22;i++){const a=BIG.boom.a+(Math.random()-.5)*2.2,s=380+Math.random()*620;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.35+Math.random()*.3,col:['#fff',GOLD,'#ff8a3d'][i%3],r:2.6+Math.random()*2,spark:true});}
+}
+// every frame, also while the game stands still
+function updBigFx(dt){
+ const k=phase==='play'?windingUp():0,b=BIG.boom,on=k>0||P.swing&&P.swing.foe&&!P.swing.landedBig;
+ BIG.dark=toward(BIG.dark,on||b&&b.t<.3?BIGONE.dark:0,on?9:6,dt);
+ BIG.zoom=toward(BIG.zoom,k>0&&!calm?1+(BIGONE.zoom-1)*(.35+.65*k):b&&b.t<.3||on?BIG.zoom:1,k>0?7:5,dt);if(Math.abs(BIG.zoom-1)<.002&&!on)BIG.zoom=1;
+ if(b&&(b.t+=dt)>.65)BIG.boom=null;
+}
+
+/* ---------- how it looks ---------- */
+// moves the camera in. draw() calls it first, and zoomBack at the end
+function zoomIn(){const z=zoom;zoom=z*BIG.zoom;if(BIG.drawn!==BIG.zoom){camX+=(W/(z*BIG.drawn)-W/zoom)/2;camY+=(H/(z*BIG.drawn)-H/zoom)/2;BIG.drawn=BIG.zoom;}return z;}
+// under everybody: the ground gets dark, and light bursts out from the hit
+function drawBigUnder(){
+ if(BIG.dark>.01){ctx.fillStyle=`rgba(14,4,34,${BIG.dark})`;ctx.fillRect(camX-60,camY-60,W/zoom+120,H/zoom+120);}
+ const b=BIG.boom;if(!b)return;
+ const p=clamp(b.t/.65,0,1),R=150+300*ease(p),fade=.85*Math.pow(1-p,1.4);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);
+ for(let i=0;i<14;i++){const a=i*.4488,w=(i%2?.07:.13)*(1-p*.6),r=R*(i%2?.7:1);ctx.beginPath();ctx.moveTo(Math.cos(a)*18,Math.sin(a)*18);ctx.lineTo(Math.cos(a-w)*r,Math.sin(a-w)*r);ctx.lineTo(Math.cos(a+w)*r,Math.sin(a+w)*r);ctx.closePath();ctx.fillStyle=i%2?`rgba(255,250,220,${.7*fade})`:`rgba(255,196,50,${.75*fade})`;ctx.fill();}
+ ctx.restore();
+}
+// over everybody: the slash through the monster, and rings that race away
+function drawBigOver(){
+ const b=BIG.boom;if(!b)return;const p=clamp(b.t/.65,0,1);
+ for(const[n,c]of[[0,'255,255,255'],[.1,'255,207,59']]){const q=(p-n)/.6;if(q>0&&q<1){ctx.strokeStyle=`rgba(${c},${1-q})`;ctx.lineWidth=(1-q)*13+1;ctx.beginPath();ctx.ellipse(b.x,b.y+8,30+260*ease(q),(30+260*ease(q))*.62,0,0,6.283);ctx.stroke();}}
+ const s=clamp(b.t/.2,0,1);if(s<1){const L=95+70*ease(s),w=15*Math.pow(1-s,1.2);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a+1.15);
+  for(const[k,c]of[[1.7,GOLD],[1,'#fff']]){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-L,0);ctx.quadraticCurveTo(0,-w*k*1.5,L,0);ctx.quadraticCurveTo(0,w*k*.7,-L,0);ctx.fill();}ctx.restore();}
+}
+// one soft flash over the whole screen
+function drawBigFlash(){const b=BIG.boom;if(b&&!calm&&b.t<.045){ctx.fillStyle=`rgba(255,250,230,${.65*(1-b.t/.045)})`;ctx.fillRect(0,0,W,H);}}
 
 /* ================================================================
    SLOWPOKE STAN, the boss of Old Town
@@ -8200,8 +8285,9 @@ function updButtons(){
    DRAWING
    ================================================================ */
 function draw(){
+ const zoom0=zoomIn(),foe=windingUp()?P.swing.foe:null;   // crit.js
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#120b1f';ctx.fillRect(0,0,W,H);
- const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:P.y+P.face.y*30;
+ const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:foe?(P.x+foe.x)/2:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:foe?(P.y+foe.y)/2:P.y+P.face.y*30;
  const gx=clamp(tx-vw/2,WORLD.x,WORLD.x+WORLD.w-vw),gy=clamp(ty-vh/2,WORLD.y,WORLD.y+WORLD.h-vh);
  if(!camReady){camX=gx;camY=gy;}else{const k=Math.min(1,.016*7);camX+=(gx-camX)*k;camY+=(gy-camY)*k;}
  const sx=(Math.random()-.5)*shake+A.kickX,sy=(Math.random()-.5)*shake+A.kickY;
@@ -8215,6 +8301,7 @@ function draw(){
  if(on(GYM.x,GYM.y)||on(GYM.x+GYM.w,GYM.y+GYM.h))drawGymLive();
  drawPile();
  for(const l of lobs)drawLob(l);
+ drawBigUnder();
  // characters, sorted so the ones lower on screen stand in front
  for(const e of enemies)if(!e.dead&&on(e.x,e.y))drawSweepFloor(e);
  const list=[];for(const e of enemies)if(!e.dead&&on(e.x,e.y))list.push([e.y,()=>drawMoving(e)]);for(const f of falls)if(on(f.e.x,f.e.y))list.push([f.e.y+4,()=>drawFall(f)]);
@@ -8223,7 +8310,7 @@ function draw(){
  for(const t of trees)if(on(t.x,t.y))list.push([t.y+t.r*.4,()=>drawTree(t)]);
  sortKit(list,L,Rr,U,D,on);
  list.sort((a,b)=>a[0]-b[0]);for(const a of list)a[1]();
- drawBullets();drawParts();
+ drawBullets();drawParts();drawBigOver();
  // Eli gets drawn in front of the treehouse, so he can't vanish behind it
  if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<100)drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
@@ -8238,6 +8325,7 @@ function draw(){
  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
  vg.addColorStop(0,'rgba(20,5,40,0)');vg.addColorStop(1,`rgba(20,5,40,${.25+gloomAt(camX+vw/2,camY+vh/2)*.25})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  if(P.hurtF>0){const hg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);hg.addColorStop(0,'rgba(255,0,40,0)');hg.addColorStop(1,`rgba(255,0,40,${P.hurtF})`);ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);}
+ drawBigFlash();zoom=zoom0;
  if(phase!=='title')drawHUD();
  if(slow>0){ctx.fillStyle=`rgba(127,216,255,${slow*.15})`;ctx.fillRect(0,0,W,H);}
 }
@@ -8817,7 +8905,7 @@ function updTada(dt){ // every frame
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='ea34bae090',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='e71f83e265',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
@@ -9021,8 +9109,8 @@ function drawEli(){
  drawSwoosh();
  if(P.iT>0&&!rolling&&A.hurt<=.2&&Math.floor(T*20)%2)return;
  if(rolling){drawScarf(0,0);drawEliBall();label('Eli',x,y-33,'#fff',12);return;}
- const away=f.y<-.3,swinging=!!S&&S.t<S.act+.1,winding=P.charging&&P.charge>.03,full=P.chargeFull,mv=A.mv;
- const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=winding?Math.min(1,P.charge/TUNE.chargeTime):0;
+ const away=f.y<-.3,wu=windingUp(),swinging=!!S&&S.t<S.act+.1&&!wu,winding=wu>0||P.charging&&P.charge>.03,full=P.chargeFull||wu>.7,mv=A.mv;
+ const w=P.walk,bob=-Math.abs(Math.sin(w))*2.6*mv+Math.sin(T*2.6)*.45*(1-mv)+A.push*P.face.y*.45,charge=wu?.6+wu*.6:winding?Math.min(1,P.charge/TUNE.chargeTime):0;
  const sq=clamp(A.sq+charge*.13+A.tired*.05*(1+Math.sin(T*9)),-.3,.35),shiver=full?Math.sin(T*70)*.7:0,jig=stop>0&&A.hurt>.25?(Math.random()-.5)*4:0;
  ctx.save();ctx.translate(x+shiver+jig,y-air+12);ctx.rotate(A.leanX*.09-(winding?f.x*.1*charge:0)+(S&&S.started&&S.t<S.act+.12?f.x*.12:0)-(A.hurt>0?f.x*.22*A.hurt/.35:0));ctx.scale(1+sq*.8,1-sq);ctx.translate(0,-12);
  if(flip){ctx.translate(0,-3);ctx.rotate(flip);ctx.translate(0,3);}   // a flip on the way down with the hammer
@@ -9054,7 +9142,7 @@ function drawEli(){
  const weapon=()=>{const big=(M.len/37)*(swinging&&!M.slam?1.18:1);drawSlamStreak(wh.x,wh.y,M.len*1.05);
   // see-through copies of the weapon where it just was
   if(S&&S.started&&S.t<S.act)for(const[n,o]of[[3,.18],[2,.34]]){const q=A.trail[A.trail.length-n];if(!q)continue;ctx.save();ctx.globalAlpha=o;ctx.translate(wh.x,wh.y);ctx.rotate(q.a);ctx.scale(q.k,1);drawMelee(P.melee,0,0,0,0,big);ctx.restore();}
-  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:3),wh.y,0,full?1:0,big);ctx.restore();
+  ctx.save();ctx.translate(wh.x,wh.y);ctx.rotate(ang);ctx.scale(A.k,1);ctx.translate(-wh.x,-wh.y);drawMelee(P.melee,wh.x-(busy?0:3),wh.y,0,wu||(full?1:0),big);ctx.restore();
   if(A.glint>0){const g=A.glint/.3,L=M.len*A.k;star(wh.x+Math.cos(ang)*L,wh.y+Math.sin(ang)*L,16*Math.sin(g*Math.PI)+3,'#fff',T*6);}};
  // ---- head, worked out early: raised arms must know where his face is ----
  const hx=lx*1.3+f.x*1.5+(A.hurt>0?-f.x*3*A.hurt/.35:0),hy=-18.2+hb+ly*.4+A.tired*1.5;

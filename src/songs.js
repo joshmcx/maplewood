@@ -26,6 +26,17 @@ const SONGS={
   'Eb5 - D5 - C5 - G4 .',
   'F#4 - A4 - C5 - A4 -',
   'G4 - - - . . D4 .']},
+ // the same tune after way too much coffee
+ stan2:{speed:152,steps:8,swing:0,lead:'square',bass:'1.151.58',drums:'k.hks.hh',
+  chords:'Gm Gm Eb D Gm Cm D Gm',tune:[
+  'G4 G4 . Bb4 D5 . D5 .',
+  'D5 Db5 C5 . Bb4 C5 Bb4 .',
+  'G4 G4 . Bb4 Eb5 . Eb5 .',
+  'D5 C5 A4 . F#4 A4 C5 .',
+  'G4 G4 . Bb4 D5 . G5 .',
+  'Eb5 D5 C5 . G4 C5 Eb5 .',
+  'F#4 A4 C5 . D5 C5 A4 .',
+  'G4 . G4 G4 . . D5 .']},
  // bouncy, like jelly
  mama:{speed:124,steps:8,swing:.12,lead:'triangle',bass:'1.8.5.8.',drums:'k.h.s.hh',wobble:14,
   chords:'Dm Dm Gm A Dm Bb A Dm',tune:[

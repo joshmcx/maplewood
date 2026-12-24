@@ -224,7 +224,7 @@ function drawBossBars(e){
 }
 // the sign on its corner. He takes it with him, and leaves it lying there once he's beaten
 live({x:SIGNPOST.x,y:SIGNPOST.y-30,w:170,h:150,sortY:SIGNPOST.y,draw(g){
- const{x,y}=SIGNPOST,s=theStan();if(s&&s.sign)return;
+ const{x,y}=SIGNPOST,s=theStan();if(s&&s.sign||theWide())return;
  if(stanBeaten()){drawStopSign(g,x-20,y+4,.12,1.3);return;}
  oval(x,y,14,5,'rgba(10,0,25,.3)');drawStopSign(g,x,y-16,-1.571,1.45);
 }});

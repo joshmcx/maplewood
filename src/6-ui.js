@@ -184,7 +184,7 @@ function draw(){
  drawBeam();
  ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();drawRareGlow();
  world();
- drawKit('glow',L,Rr,U,D);drawLights(on);if(phase!=='title')drawSparkles(L,Rr,U,D);
+ drawKit('glow',L,Rr,U,D);drawLights(on);if(phase!=='title'){drawSparkles(L,Rr,U,D);drawSmoke(L,Rr,U,D);}
  if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(atLadder()?'Press E to climb up':SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
  drawThingMark();drawFireWay();
  drawTexts();

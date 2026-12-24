@@ -315,7 +315,7 @@ function drawShambler(e,C,lx,ly){
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
- const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=(e.golf?['#ff7ab8','#d94f92','#ffe08a']:SHIRTS[seed%3]).map(C);
+ const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=(e.golf?['#ff7ab8','#d94f92','#ffe08a']:e.wide?['#8f7fe0','#6a59bd','#f4efff']:SHIRTS[seed%3]).map(C);
  ctx.save();ctx.translate(e.x+quake,e.y);
  // feet in torn trousers
  for(const o of[-1,1]){const ph=wk+(o>0?Math.PI:0),x=o*7+lx*Math.sin(ph)*5*mv,y=15+ly*Math.sin(ph)*3*mv-Math.max(0,Math.cos(ph))*4*mv;
@@ -360,9 +360,9 @@ function drawShambler(e,C,lx,ly){
  if(!front){circle(-6,-11,2.6,skinD);circle(4,-15,1.9,skinD);circle(7,-7,2.2,skinD);}else circle(-lx*11-(Math.abs(lx)<.4?12:0),-4,2,skinD);
  ctx.restore();
  // a gloom mushroom growing on its head
- if(!e.golf){const mx=seed%2?9:-9,sz=.8+(seed%3)*.12;ctx.save();ctx.translate(mx-lx*4,-19);ctx.rotate(mx*.05);ctx.scale(sz,sz);rr(ctx,-2,-5,4,7,1.5);inked(C('#efe3ff'),1.6);ctx.beginPath();ctx.ellipse(0,-5,6,4.4,0,Math.PI,0);ctx.closePath();inked(C('#b26bff'),1.8);circle(-2,-7,1.1,'#fff');circle(2.2,-6.4,.9,'#fff');ctx.restore();}
+ if(e.wide)drawNightcap(C,lx);else if(!e.golf){const mx=seed%2?9:-9,sz=.8+(seed%3)*.12;ctx.save();ctx.translate(mx-lx*4,-19);ctx.rotate(mx*.05);ctx.scale(sz,sz);rr(ctx,-2,-5,4,7,1.5);inked(C('#efe3ff'),1.6);ctx.beginPath();ctx.ellipse(0,-5,6,4.4,0,Math.PI,0);ctx.closePath();inked(C('#b26bff'),1.8);circle(-2,-7,1.1,'#fff');circle(2.2,-6.4,.9,'#fff');ctx.restore();}
  if(front){ // googly eyes with sleepy lids, and a jaw with two teeth
-  const lid=wind?0:down>.2||rest?.5:(T*.31+wob)%1<.03?1:.24;
+  const lid=wind||e.wide&&e.state!=='kneel'?0:down>.2||rest?.5:(T*.31+wob)%1<.03?1:.24;
   for(const[ox,oy,r,pr]of[[-6,0,6,2.6],[6,1,4.6,2]]){const x=ex+ox,y=ey+oy;ctx.beginPath();ctx.arc(x,y,r,0,6.283);inked('#fffbe0',1.8);
    circle(x+lx*r*.42+Math.sin(T*3+wob+ox)*.5,y+ly*r*.36+lid*1.2,wind?pr*.72:pr,'#111');
    glowEye(e,x,y,r-.6);if(lid>0&&!e.rare){ctx.save();ctx.beginPath();ctx.arc(x,y,r-.7,0,6.283);ctx.clip();ctx.fillStyle=skin;ctx.fillRect(x-r,y-r,r*2,r*2*lid);ctx.fillStyle=OUT;ctx.fillRect(x-r,y-r+r*2*lid,r*2,1.4);ctx.restore();}}

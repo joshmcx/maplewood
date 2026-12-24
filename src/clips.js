@@ -1,4 +1,4 @@
-// Made by mix.py: where each recorded clip sits in clips.mp3, [start, seconds]. CREDITS.md says where the recordings come from
+// Made by mix.py: where each recorded clip sits in the mp3 in clips.txt, [start, seconds]. CREDITS.md says where the recordings come from
 const CLIPS={
  swing:[[0.15,0.2],[0.41,0.2],[0.67,0.2],[0.93,0.2],[1.19,0.2]],
  heavy:[[1.45,0.34],[1.85,0.34],[2.25,0.34]],
@@ -22,4 +22,4 @@ const CLIPS={
  spit:[[24.21,0.18],[24.45,0.18],[24.69,0.18]],
  golf:[[24.93,0.16],[25.15,0.16],[25.37,0.16]],
 };
-const CLIPDATA='__CLIPS__';   // build.py puts clips.mp3 in here
+const CLIPDATA='__CLIPS__';   // build.py puts clips.txt in here

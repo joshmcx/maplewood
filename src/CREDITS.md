@@ -1,6 +1,6 @@
 # Where the recorded sounds come from
 
-The fighting sounds in `clips.mp3` are mixed from these recordings. All of them are CC0 (public domain): free to use, change and share, no credit needed. Here it is anyway, with thanks.
+The fighting sounds in `clips.txt` are mixed from these recordings. All of them are CC0 (public domain): free to use, change and share, no credit needed. Here it is anyway, with thanks.
 
 | Recordings | Made by | Found at |
 |---|---|---|

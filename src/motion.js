@@ -39,7 +39,7 @@ function crack(x,y,r){sfx('thump',loudAt(x,y)*clamp(r/70,.35,1));cracks.push({x,
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
  const S=P.swing,first=small||!S||S.hits.size<=1,big=dmg>=30;
- sfx(!small&&S&&(S.heavy||S.spin)?'bigHit':'hit',small?.6:1);
+ thwack(small||!S,S&&(S.heavy||S.spin));
  stop=Math.max(stop,small?.02:first?Math.min(.12,.012+dmg*.0022):.015);
  e.sqv=(e.sqv||0)+(big?15:9);e.hitT=.16;e.tilt=dx*(big?.5:.28);
  if(!small){kick(dx,dy,clamp(dmg*.22,2.5,10));if(big)shake=Math.max(shake,6);}

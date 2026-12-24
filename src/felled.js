@@ -12,7 +12,7 @@ const FELLED={
  small:1.3,                     // the same for the small one
 };
 let fell=null;
-function felled(tier,name){fell={tier,name,at:T};banner.t=0;sfx('felled');slow=Math.max(slow,tier>1?.9:tier?.5:.12);}
+function felled(tier,name){fell={tier,name,at:T};banner.t=0;sfx(tier<1?'fell1':'felled');slow=Math.max(slow,tier>1?.9:tier?.5:.12);}
 const fellNow=()=>!!fell&&T-fell.at<(fell.tier?FELLED.time:FELLED.small);
 function drawFelled(){
  if(!fellNow()){fell=null;return;}

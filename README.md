@@ -21,7 +21,8 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `tada.js` | the big moment when Eli finds a weapon or wins a badge, the small pop for a campfire upgrade, and the "Upgrade ready" sign |
 | `update.js` | the "new version" box: checks the website for a newer game and loads it |
 | `songs.js` | the music for each boss: speed, chords, bass, drums and tune. Change the notes and listen |
-| `sound.js` | every sound effect, made out of plain waves (no sound files), the Sound switch, and which song plays when |
+| `sound.js` | every sound effect, how each weapon sounds (`WEAPONSOUND`), the Sound switch, and which song plays when |
+| `clips.js`, `clips.mp3` | the recorded sounds for fighting, all in one mp3, and where each one sits in it. `CREDITS.md` says who recorded them |
 | `backup.js`, `backup-eli.js` | Save a copy and Bring one back: the save as a small file you keep yourself |
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |

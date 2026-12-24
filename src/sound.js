@@ -1,7 +1,10 @@
 /* ================================================================
-   SOUND: every noise in the game is made here, out of plain waves. There are no sound files.
-     sfx('hit')        plays a sound from the list below
+   SOUND: every noise in the game starts here.
+     sfx('hit')        plays a sound
      sfx('hit',.5)     the same, at half the loudness
+     sfx('hit',1,.7)   the same, slower and deeper
+   Fighting uses real recordings: clips.js says what there is. Every sound has a few versions that take turns.
+   Everything else (goo, chests, winning) is made out of plain waves, in the list below.
    The songs are in songs.js. Which one plays is decided by songNow(), further down.
    ================================================================ */
 /* Each sound is a list of parts that play together:
@@ -10,24 +13,6 @@
    from, to = how high it starts and ends (100 is a rumble, 1000 a whistle, 4000 a sizzle)
    wait = seconds before this part starts. Leave it out for right away. */
 const SOUNDS={
- swing:  [['hiss',700,2200,.13,.55]],
- heavy:  [['hiss',350,1500,.22,.5],['sawtooth',110,240,.16,.1]],
- ready:  [['triangle',880,1320,.09,.22]],                                         // a heavy hit is all charged up
- hit:    [['square',300,120,.07,.24],['hiss',1800,500,.07,.45]],
- bigHit: [['square',220,60,.16,.34],['hiss',1400,250,.17,.7],['sine',150,55,.2,.6]],
- crit:   [['sine',190,38,.5,.9],['sawtooth',330,50,.35,.35],['hiss',3200,180,.5,.8],['triangle',1320,1980,.35,.22,.05]],
- kneel:  [['triangle',620,200,.3,.35],['triangle',930,300,.3,.2,.05]],            // knocked off its feet
- clang:  [['square',1240,1180,.12,.16],['square',1870,1790,.17,.11],['hiss',5000,3500,.05,.3]],
- thump:  [['sine',140,45,.22,.7],['triangle',240,70,.13,.35],['hiss',500,160,.16,.5]],
- pop:    [['sine',240,760,.1,.45],['hiss',900,2600,.12,.35,.03]],                 // a monster turns into goo
- ouch:   [['square',420,150,.17,.3],['hiss',900,300,.12,.45]],
- roll:   [['hiss',320,950,.22,.55]],
- perfect:[['triangle',988,988,.09,.25],['triangle',1480,1480,.2,.25,.07]],
- shoot:  [['square',820,210,.1,.28],['hiss',2400,900,.05,.25]],
- soda:   [['sawtooth',300,60,.25,.35],['hiss',1600,300,.3,.6]],
- splat:  [['hiss',1100,300,.1,.35],['sine',320,130,.1,.3]],
- spit:   [['sine',480,220,.13,.25],['hiss',700,400,.08,.2]],
- golf:   [['triangle',1500,900,.05,.4],['hiss',3000,1500,.04,.3]],
  chime:  [['sine',1175,1170,.35,.2],['sine',1760,1755,.25,.1]],                   // Echo Echo's crystals
  whistle:[['square',2350,2450,.09,.1],['square',2300,2450,.28,.11,.12]],         // the Hall Monitor is coming
  slurp:  [['sine',300,900,.12,.2],['sine',350,1000,.12,.2,.17],['sine',400,1200,.14,.2,.34]],
@@ -38,13 +23,30 @@ const SOUNDS={
  up:     [['square',523,523,.07,.13],['square',784,784,.07,.13,.07],['square',1047,1047,.22,.13,.14]],
  solve:  [['triangle',587,587,.12,.28],['triangle',740,740,.12,.28,.12],['triangle',880,880,.12,.28,.24],['triangle',1175,1175,.5,.28,.36]],
  tada:   [['square',523,523,.11,.15],['square',523,523,.11,.15,.14],['square',523,523,.11,.15,.28],['square',784,784,.6,.15,.42],['triangle',659,659,.6,.28,.42]],
+ fell1: [['triangle',494,494,.5,.26],['triangle',784,784,.7,.28,.1],['sine',98,96,.5,.35]],
  felled: [['triangle',392,392,1.3,.3],['triangle',494,494,1.3,.26,.12],['triangle',587,587,1.3,.26,.24],['triangle',784,784,1.7,.34,.36],['sine',98,96,1.6,.5]],
  fall:   [['triangle',440,415,.22,.32],['triangle',370,349,.22,.32,.22],['triangle',311,233,.6,.32,.44]],
  crawl:  [['triangle',330,220,.3,.3],['sine',90,70,.12,.6,.35],['sine',90,70,.12,.5,.55]],
  tap:    [['triangle',660,880,.05,.3]],
 };
-const LOUD={effects:1.5,music:.34,paused:.35};   // paused = how much of the music is left on the pause screen
-const REST={swing:.05,hit:.04,bigHit:.05,thump:.07,pop:.05,goo:.07,spit:.12,splat:.06,chime:.09,clang:.06};   // the same sound never plays again sooner than this many seconds
+const LOUD={effects:1.5,clips:.8,music:.35,paused:.35};   // paused = how much of the music is left on the pause screen
+/* ---------- fighting: every weapon sounds different ---------- */
+// swing, hit = how fast its swish and its hits play (below 1 is deeper), on = what else you hear when it lands, and how fast and loud that is
+const WEAPONSOUND={
+ broom:  {swing:1.15,hit:1.12,on:['straw',1,1]},
+ bat:    {swing:1,   hit:1,   on:['wood',.95,.8]},
+ stick:  {swing:1.22,hit:1.06,on:['wood',1.3,.8]},
+ plunger:{swing:.95, hit:1.02,on:['rubber',1,1]},
+ hammer: {swing:.78, hit:.82, on:['clang',.6,.4]},
+};
+const swish=S=>sfx(S.heavy||S.slam||S.spin||S.foe?'heavy':'swing',1,WEAPONSOUND[P.melee].swing*(S.foe?.8:1));
+const justCrit=()=>!!SND&&SND.ac.currentTime-(lastAt.crit??-9)<.15;   // a critical hit is so big that nothing else should get in its way
+// something got hit. small = by a shot or a cat
+function thwack(small,big){
+ if(justCrit())return;if(small){sfx('hit',.55,1.15);return;}
+ const w=WEAPONSOUND[P.melee],[on,speed,loud]=w.on;sfx(big?'bigHit':'hit',1,w.hit);sfx(on,loud,speed*(big?.85:1));
+}
+const REST={swing:.05,hit:.04,wood:.05,straw:.05,rubber:.05,bigHit:.05,thump:.07,pop:.05,goo:.07,spit:.12,splat:.06,chime:.09,clang:.06};   // the same sound never plays again sooner than this many seconds
 
 /* ---------- the switch: on, fx (no music) or off ---------- */
 const SOUNDKEY='eli-vs-glord-sound';
@@ -63,8 +65,14 @@ let SND=null,playing=0,tapped={real:0,heard:-1};const lastAt={};
 function makeSound(ac){
  const lim=ac.createDynamicsCompressor(),all=ac.createGain(),fx=ac.createGain(),music=ac.createGain(),hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=hiss.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- lim.threshold.value=-14;lim.ratio.value=8;fx.gain.value=LOUD.effects;music.gain.value=LOUD.music;fx.connect(lim);music.connect(lim);all.gain.value=.8;lim.connect(all);all.connect(ac.destination);
+ lim.threshold.value=-9;lim.ratio.value=10;lim.attack.value=.004;lim.release.value=.12;fx.gain.value=LOUD.effects;music.gain.value=LOUD.music;fx.connect(lim);music.connect(lim);all.gain.value=.68;lim.connect(all);all.connect(ac.destination);
  return {ac,fx,music,hiss};
+}
+// unpacks the recordings. They sit in one long clip, and a click at the start shows where it really begins
+async function loadClips(S){
+ const raw=Uint8Array.from(atob(CLIPDATA),c=>c.charCodeAt(0)).buffer;
+ const b=await new Promise((yes,no)=>{const p=S.ac.decodeAudioData(raw,yes,no);if(p)p.catch(no);}),d=b.getChannelData(0);
+ let i=0;while(i<d.length&&Math.abs(d[i])<.25)i++;if(i<b.sampleRate){S.zero=i/b.sampleRate;S.clips=b;}
 }
 // phones only allow sound after a tap, and turn it off again after a phone call. So every tap checks if it's awake
 function wakeSound(){
@@ -75,7 +83,7 @@ function wakeSound(){
   if(SND&&SND.ac.state==='running'&&real-tapped.real>1000){if(SND.ac.currentTime===tapped.heard){SND.ac.close().catch(()=>{});SND=song=null;playing=0;for(const k in lastAt)delete lastAt[k];}tapped={real,heard:SND?SND.ac.currentTime:-1};}
   if(!SND){
    if(navigator.audioSession)navigator.audioSession.type='ambient';   // iPhone: stays quiet when the phone is on silent, and doesn't stop other music
-   SND=makeSound(new(window.AudioContext||window.webkitAudioContext)());
+   SND=makeSound(new(window.AudioContext||window.webkitAudioContext)());loadClips(SND).catch(()=>{});
   }
   if(SND.ac.state!=='running')SND.ac.resume().catch(()=>{});
  }catch(e){}   // no sound here. The game works without it
@@ -96,11 +104,21 @@ function wave(S,out,kind,from,to,secs,loud,at,soft){
  playing++;o.onended=()=>{playing--;g.disconnect();};
  if(kind==='hiss')o.start(at,Math.random()*.9);else o.start(at);o.stop(at+secs+.02);return o;
 }
-function sfx(name,loud=1){
- if(!soundOn()||loud<.03||playing>44)return;   // so much is going on already that nobody would hear it
- const now=SND.ac.currentTime;if(now-(lastAt[name]??-9)<(REST[name]||.02))return;lastAt[name]=now;
- const p=/^(swing|heavy|hit|bigHit|pop|goo|thump|ouch|roll|shoot|splat|spit|golf|chime)$/.test(name)?.93+Math.random()*.14:1;   // a little higher or lower every time, so it doesn't get boring
- for(const[kind,from,to,secs,l,wait]of SOUNDS[name])wave(SND,SND.fx,kind,from*p,to*p,secs,l*loud,now+(wait||0));
+// plays one version of a recording, never the same one twice in a row, and a little higher or lower every time
+const lastClip={};
+function playClip(S,name,loud,speed,at){
+ if(!S.clips)return;const list=CLIPS[name];let n=Math.floor(Math.random()*list.length);if(n===lastClip[name])n=(n+1)%list.length;lastClip[name]=n;
+ const[from,secs]=list[n],o=S.ac.createBufferSource(),g=S.ac.createGain();o.buffer=S.clips;o.playbackRate.value=speed*(.95+Math.random()*.1);
+ g.gain.value=loud*LOUD.clips*(.88+Math.random()*.2);o.connect(g);g.connect(S.fx);playing++;o.onended=()=>{playing--;g.disconnect();};o.start(at,S.zero+from,secs);
+}
+function playSound(S,name,loud,speed,at){
+ if(CLIPS[name]){playClip(S,name,loud,speed,at);return;}
+ const p=speed*(/^(goo|chime)$/.test(name)?.93+Math.random()*.14:1);
+ for(const[kind,from,to,secs,l,wait]of SOUNDS[name])wave(S,S.fx,kind,from*p,to*p,secs,l*loud,at+(wait||0));
+}
+function sfx(name,loud=1,speed=1){
+ if(!soundOn()||loud<.03||playing>44||name==='thump'&&justCrit())return;   // over 44 so much is going on that nobody would hear it
+ const now=SND.ac.currentTime;if(now-(lastAt[name]??-9)<(REST[name]||.02))return;lastAt[name]=now;playSound(SND,name,loud,speed,now);
 }
 // how loud something over there is for Eli
 const loudAt=(x,y)=>clamp(1.15-Math.hypot(x-P.x,y-P.y)/800,0,1);
@@ -171,5 +189,5 @@ function updSound(){
 function hearKneel(e){if(kneeling(e)&&!e.dead){if(!e.heardKneel){e.heardKneel=true;sfx('kneel',loudAt(e.x,e.y));}}else if(e.heardKneel)e.heardKneel=false;}
 // buttons on the menus
 document.addEventListener('click',e=>{if(e.target.closest('.ov button'))sfx('tap');});
-document.querySelectorAll('[data-snd]').forEach(b=>b.addEventListener('click',()=>{setSound(b.dataset.snd);setTimeout(()=>sfx('hit'),60);}));
+document.querySelectorAll('[data-snd]').forEach(b=>b.addEventListener('click',()=>{setSound(b.dataset.snd);setTimeout(()=>sfx('hit'),150);}));
 showSoundMode();

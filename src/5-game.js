@@ -157,7 +157,7 @@ function updSwing(dt){
   if(!S.pound&&!S.foe)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
-  sfx(S.heavy||S.slam||S.spin||S.foe?'heavy':'swing');   // every sound is in sound.js
+  swish(S);   // every sound is in sound.js
   swingFx(S);
  }
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);

@@ -24,6 +24,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `sound.js` | every sound effect, how each weapon sounds (`WEAPONSOUND`), the Sound switch, and which song plays when |
 | `clips.js`, `clips.txt` | the recorded sounds for fighting, all in one mp3 (saved as text), and where each one sits in it. `CREDITS.md` says who recorded them |
 | `backup.js`, `backup-eli.js` | Save a copy and Bring one back: the save as a small file you keep yourself |
+| `playlog.js` | the play log: counts how you play, on your device only. You can see it, share it, erase it or turn it off on the title and pause screens |
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |

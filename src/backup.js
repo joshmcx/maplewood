@@ -6,7 +6,7 @@
 // Miri's game uses this file too, so:
 //  - BACKUP, just below in Eli's game and in m-backup.js in Miri's, says what is different: names, what goes in, how to describe a save
 //  - browser things her build doesn't know go through window (window.File), or it swaps them for a stand-in
-//   openBackup('out')   make a copy        openBackup('in')   bring one back
+//   openBackup('out')   make a copy        openBackup('in')   bring one back        openBackup('log')   Eli's play log (playlog.js)
 const bkLine=text=>{let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return(h>>>0).toString(16).padStart(8,'0');};   // a short code worked out from the text. It shows when a piece went missing
 const bkRead=k=>{try{return localStorage.getItem(SAVEKEY+k);}catch(e){return null;}};
 const bkDay=t=>new Date(t).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
@@ -51,21 +51,26 @@ function bkButton(text,main,fn){const b=bkNode('button',text,BACKUP.button(main)
 function bkArea(label){const a=bkNode('textarea');a.setAttribute('aria-label',label);a.spellcheck=false;a.autocapitalize='off';a.setAttribute('autocorrect','off');return a;}
 function openBackup(way){
  if(!bkIsOpen())bkBack=document.activeElement;
- if(way==='out')saveGame();$('ovBackup').classList.add('on');$('ovBackup').scrollTop=0;(way==='out'?bkOut:bkIn)();
+ if(way==='out')saveGame();$('ovBackup').classList.add('on');$('ovBackup').scrollTop=0;(way==='out'?bkOut:way==='log'?showLog:bkIn)();
 }
 function closeBackup(){document.activeElement?.blur?.();$('ovBackup').classList.remove('on');bkBox().replaceChildren();if(BACKUP.closed)BACKUP.closed();bkBack?.focus?.({preventScroll:true});}
-function bkOut(){
- const text=backupText(),name=`${BACKUP.id}-${new Date().toLocaleDateString('en-CA')}.txt`,said=bkNode('p','','bkSaid');said.setAttribute('role','status');
+// the buttons that hand a text over: as a file, or copied. Gives back [button, button, the line that says how it went]
+// copyFirst makes Copy the big button. copied is what it says afterwards
+function bkGive(text,name,{copyFirst,copied='Copied. Now paste it into a note or a message to yourself.'}={}){
+ const said=bkNode('p','','bkSaid');said.setAttribute('role','status');
  let file=null;try{file=new window.File([text],name,{type:'text/plain'});}catch(e){}
  const share=!!(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})),framed=window.top!==window;   // inside claude.ai the page can't hand out files, only text
  const done=t=>{said.textContent=t;};
- const send=bkButton(share?'Save or send it':'Download it',true,async()=>{
+ const send=bkButton(share?'Save or send it':'Download it',!copyFirst,async()=>{
   if(share){try{await navigator.share({files:[file]});done('Done. Check that it arrived where you sent it.');}catch(e){if(e.name!=='AbortError')said.textContent="That didn't work here. Try Copy as text.";}return;}
   const a=bkNode('a'),u=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);done(`Look for ${name} in your downloads.`);});
- const copy=bkButton('Copy as text',framed,async()=>{
-  try{await navigator.clipboard.writeText(text);done('Copied. Now paste it into a note or a message to yourself.');}
-  catch(e){let a=bkBox().querySelector('textarea');if(!a){a=bkArea('The backup, as text');a.readOnly=true;a.value=text;said.before(a);}a.focus();a.select();said.textContent='Copy all of the text in the box, then paste it into a note or a message to yourself.';}});
- bkBox().replaceChildren(bkNode('h2','Save a copy'),bkNode('p',BACKUP.why),bkNode('p',bkTell(bkNow()),'bkTells'),...(framed?[]:[send]),copy,said,bkButton('Done',false,closeBackup));
+ const copy=bkButton('Copy as text',framed||copyFirst,async()=>{
+  try{await navigator.clipboard.writeText(text);done(copied);}
+  catch(e){let a=bkBox().querySelector('textarea');if(!a){a=bkArea('All of it, as text');a.readOnly=true;a.value=text;said.before(a);}a.focus();a.select();said.textContent='Copy all of the text in the box, then paste it into a note or a message.';}});
+ return copyFirst?[copy,...(framed?[]:[send]),said]:[...(framed?[]:[send]),copy,said];
+}
+function bkOut(){
+ bkBox().replaceChildren(bkNode('h2','Save a copy'),bkNode('p',BACKUP.why),bkNode('p',bkTell(bkNow()),'bkTells'),...bkGive(backupText(),`${BACKUP.id}-${new Date().toLocaleDateString('en-CA')}.txt`),bkButton('Done',false,closeBackup));
 }
 function bkIn(){
  const said=bkNode('p','','bkSaid'),pick=bkNode('input'),area=bkArea('Paste a backup here');said.setAttribute('role','status');area.placeholder='Or paste the backup text here';

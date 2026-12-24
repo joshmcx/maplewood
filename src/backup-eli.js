@@ -1,5 +1,6 @@
 // what Eli's backups hold, and how they look. backup.js does the work
 const BACKUP={id:'eli-vs-glord',title:'Eli vs. Glord',
+ skip:['-log'],   // the play log is about this device, so it stays here (playlog.js)
  why:'Your whole game fits in one small file. Keep it somewhere safe, like Files or a message to yourself. You can bring it back here or on another device.',
  button:main=>main?'':'alt',
  // one line about a save. Throws when it isn't a save this game can load

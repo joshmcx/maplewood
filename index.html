@@ -171,6 +171,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <button id="start">Start</button><button id="wipe" class="alt" style="display:none">Start over</button>
  <div class="scr" role="group" aria-label="Screen"><b>Screen</b><button data-scr="auto">Auto</button><button data-scr="land">Landscape</button></div>
  <p class="tip scrTip"></p>
+ <div class="scr" role="group" aria-label="Sound"><b>Sound</b><button data-snd="on">On</button><button data-snd="fx">No music</button><button data-snd="off">Off</button></div>
  <div class="scr bkRow" role="group" aria-label="Backup"><b>Backup</b><button data-bk="out">Save a copy</button><button data-bk="in">Bring one back</button></div>
  <details><summary>How to play</summary><div class="ctl" id="howTo"></div></details>
 </div></div>
@@ -185,6 +186,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  </div>
  <div class="scr" role="group" aria-label="Screen"><b>Screen</b><button data-scr="auto">Auto</button><button data-scr="land">Landscape</button></div>
  <p class="tip scrTip"></p>
+ <div class="scr" role="group" aria-label="Sound"><b>Sound</b><button data-snd="on">On</button><button data-snd="fx">No music</button><button data-snd="off">Off</button></div>
  <div class="scr bkRow" role="group" aria-label="Backup"><b>Backup</b><button data-bk="out">Save a copy</button><button data-bk="in">Bring one back</button></div>
  </div><div>
  <canvas id="map" width="1120" height="1073"></canvas>
@@ -938,7 +940,7 @@ function say(txt,sub){banner={t:3,txt,sub:sub||''};}
 function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
 // a boss pops, and goo flies everywhere
 function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
-function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
+function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);sfx('goo');}
 // Eli's level is 1, plus one for every upgrade he bought. statSum('speed') adds up what all his stats give him of one thing (STATS in 1-tune.js)
 const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=statAt(k,what,P.lvl[k]||0);return n;};
 // what a stat gives at a level, and what the next level adds
@@ -1065,6 +1067,7 @@ function updSwing(dt){
   if(!S.pound&&!S.foe)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
+  sfx(S.heavy||S.slam||S.spin||S.foe?'heavy':'swing');   // every sound is in sound.js
   swingFx(S);
  }
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
@@ -1108,7 +1111,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
-  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
+  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;sfx('clang',.7);float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
@@ -1139,11 +1142,11 @@ function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
   if(from)dodgedThrough();
-  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
+  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;sfx('perfect');float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;streakHit();P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ P.hp-=dmg;streakHit();sfx('ouch');P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
@@ -1154,7 +1157,7 @@ const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.fa
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
  SAVE.flags.falls=(SAVE.flags.falls||0)+1;
- P.hp=0;phase='dead';deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
+ P.hp=0;phase='dead';sfx('fall');deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
  if(mercy()>1)$('deadTxt').textContent+=' Monsters are carrying extra goo until your next upgrade.';
  pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
@@ -1164,7 +1167,7 @@ function respawn(){
  refill();spawnMonsters();resetBoss();bullets=[];lobs=[];phase='play';show(null);resetCats();
 }
 function openChest(ch){
- if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
+ if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);sfx('chest');
  if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
@@ -1229,7 +1232,7 @@ function updMonsters(dt){
     if(e.type==='crit'){e.state='lunge';e.t=.32;e.hitP=false;}
     else if(e.type==='spit'){ // lob a ball of goo where Eli is heading
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
-     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
+     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);sfx('spit',loudAt(e.x,e.y));e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
     }
@@ -1247,7 +1250,7 @@ function updMonsters(dt){
  const act2=enemies.filter(e=>!e.dead&&!inBones(e)&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
  for(let i=0;i<act2.length;i++)for(let j=i+1;j<act2.length;j++){const a=act2[i],b=act2[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>0){const k=(m-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;}}
  // flying balls of goo from spitters
- for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
+ for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);sfx('splat',loudAt(l.x,l.y));if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
  lobs=lobs.filter(l=>l.t<l.dur+.1);
 }
 // what the banner says about the monsters in a new place
@@ -1272,7 +1275,7 @@ function hitBoss(dmg,fromBullet){
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
  if(B.hp<=0){B.dead=true;gooBurst(B.x,B.y);addGoo(TUNE.glordGoo,B.x,B.y-60);felled(3,'Glord, King of the Gloom');SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);winT=FELLED.time+.6;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
 }
-function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
+function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});sfx('spit',.6);}
 function updBoss(dt){
  if(B.dead)return;dt*=coldK(B);
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
@@ -1336,12 +1339,12 @@ let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
- const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
 }
 // the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
  P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
- phase='rest';renderRest();show('ovRest');saveGame();
+ phase='rest';sfx('rest');renderRest();show('ovRest');saveGame();
 }
 
 /* ================================================================
@@ -1375,7 +1378,7 @@ function loop(now){
  else animate(dt);
  if(phase==='crawl')updCrawl(dt);
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
- updFx(dt);
+ updFx(dt);updSound();
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
  updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }
@@ -1417,10 +1420,11 @@ function swingFx(S){
  else if(P.melee==='stick')for(let i=0;i<(S.heavy?9:4);i++){const b=a+side*(i/(S.heavy?8:3)-.5)*S.arc*.8;parts.push({x:P.x+Math.cos(b)*R*.82,y:P.y+6+Math.sin(b)*R*.82,vx:Math.cos(b+side)*90,vy:Math.sin(b+side)*60-40,t:.2+Math.random()*.2,col:i%2?'rgba(214,240,255,.8)':'rgba(214,202,180,.6)',r:2+Math.random()*2});}
  if(S.spin||S.heavy)dust(P.x,P.y+13,S.spin?8:5,120);else if(!S.slam&&Math.abs(fx)>.5)dust(P.x-fx*13,P.y+11,2,30);
 }
-function crack(x,y,r){cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
+function crack(x,y,r){sfx('thump',loudAt(x,y)*clamp(r/70,.35,1));cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
  const S=P.swing,first=small||!S||S.hits.size<=1,big=dmg>=30;
+ sfx(!small&&S&&(S.heavy||S.spin)?'bigHit':'hit',small?.6:1);
  stop=Math.max(stop,small?.02:first?Math.min(.12,.012+dmg*.0022):.015);
  e.sqv=(e.sqv||0)+(big?15:9);e.hitT=.16;e.tilt=dx*(big?.5:.28);
  if(!small){kick(dx,dy,clamp(dmg*.22,2.5,10));if(big)shake=Math.max(shake,6);}
@@ -1440,7 +1444,7 @@ function knockOut(e,dx,dy,kb){
  stop=Math.max(stop,.07);
 }
 function popFall(f){
- const e=f.e;poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
+ const e=f.e;sfx('pop',loudAt(e.x,e.y));poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
  for(let i=0;i<Math.min(6,e.goo+1);i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*130-50,t:1.2,home:.22+i*.04,col:LIME,r:4});}
 }
 // drops of goo hop out, then fly to Eli
@@ -2095,7 +2099,7 @@ function mowGuard(e,dmg,crackN,fromX,fromY){
  if(e.stun>0)return dmg*1.5;
  const dx=fromX-e.x,dy=fromY-e.y,d=Math.hypot(dx,dy)||1;
  if((dx*e.dir.x+dy*e.dir.y)/d<.25||crackN>=5)return dmg;
- if(!(e.clankT>T)){e.clankT=T+.5;float(e.x,e.y-e.r-30,seenTypes.mowTip?'clank':'Hit it from behind!','#c9cdd6',seenTypes.mowTip?1:1.6);seenTypes.mowTip=1;}
+ sfx('clang',.6);if(!(e.clankT>T)){e.clankT=T+.5;float(e.x,e.y-e.r-30,seenTypes.mowTip?'clank':'Hit it from behind!','#c9cdd6',seenTypes.mowTip?1:1.6);seenTypes.mowTip=1;}
  return dmg*.3;
 }
 // a big Wobbler pops into three little ones
@@ -2672,7 +2676,7 @@ function blockHit(e,crackN,fromBullet){
  if(!fromBullet&&(P.swing&&P.swing.heavy||crackN>=5)){ // a slammer
   e.stun=MOVES.block.dizzy;e.armor=Math.max(1,e.armor-MOVES.block.crack);shake=Math.max(shake,7);float(e.x,e.y-e.r-44,'Block broken!','#ffcf3b',1.2);dust(x,y,8,120);return false;
  }
- e.lidT=.18;parts.push({x,y,vx:0,vy:0,t:.14,life:.14,col:'#e8eefc',r:15,pow:true,rot:Math.random()*6});
+ sfx('clang');e.lidT=.18;parts.push({x,y,vx:0,vy:0,t:.14,life:.14,col:'#e8eefc',r:15,pow:true,rot:Math.random()*6});
  float(x,y-26,'clang!','#c9cdd6');if(!fromBullet)push(dx/d,dy/d,9);return true;
 }
 function drawLid(e,C,lx,ly){
@@ -2873,7 +2877,7 @@ function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
 function critHit(e){
  const big=P.swing&&P.swing.foe===e;                                  // the full wind-up: crit.js
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,x=e.x-dx/d*e.r*.5,y=e.y-dy/d*e.r*.5-6;
- P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
+ sfx('crit');P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
  if(!big)parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
  if(big)bigOneLands(e,dx/d,dy/d,x,y);
@@ -3647,6 +3651,7 @@ function bogeyHurt(e){
 
 /* ---------- the golf balls ---------- */
 function teeOff(e,speed,power,hits){
+ sfx('golf');
  const s=e.r+10,b={golf:true,x:e.x+e.dir.x*s,y:e.y+e.dir.y*s,vx:e.dir.x*speed,vy:e.dir.y*speed,t:BOGEY.ball.life,dmg:e.dmg*power,back:false,hits:hits||0,tail:[],S:null};
  e.balls.push(b);e.atkT=.4;e.sqv=(e.sqv||0)+7;dust(b.x,b.y+8,5,80);kick(-e.dir.x,-e.dir.y,3);
 }
@@ -3887,7 +3892,7 @@ function updBooms(e,dt){
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=K.again;continue;}
   }else{
    if(b.spike){parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.25,col:'#c79bff',r:b.r*.6,ring:true});e.shards.push({x:b.x,y:b.y,t:.4});}
-   else{crack(b.x,b.y+8,b.r*.6);dust(b.x,b.y+8,8,130);}
+   else{sfx('chime',loudAt(b.x,b.y));crack(b.x,b.y+8,b.r*.6);dust(b.x,b.y+8,8,130);}
    shake=Math.max(shake,b.spike?3:6);if(near(P,P.r*.4))hurtEli(b.dmg,b);
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=b.back;continue;}
   }
@@ -4295,8 +4300,8 @@ function updInvader(dt){
  // another boss woke up, or Eli went into the gym: not his problem
  if(B.active||inArena(P)||enemies.some(o=>o!==e&&o.brain&&!o.dead&&o.state!=='idle'&&o.state!=='home')){monitorLeaves(e);return;}
  const d=Math.hypot(e.x-P.x,e.y-P.y);
- INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(d>300&&!inView(e)&&INV.tweet<=0){INV.tweet=2.3;INV.tw=1.5;}
- if((d<390||onScreen(e.x,e.y,-90))&&!e.seen){e.seen=true;INV.tw=0;say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.9);}
+ INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(d>300&&!inView(e)&&INV.tweet<=0){INV.tweet=2.3;INV.tw=1.5;sfx('whistle',.55);}
+ if((d<390||onScreen(e.x,e.y,-90))&&!e.seen){e.seen=true;INV.tw=0;sfx('whistle');say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.9);}
  // stuck behind something, or left behind: he takes another way
  e.lost=d>400?(e.lost||0)+dt:0;
  if(e.lost>13){e.lost=0;e.tries=(e.tries||0)+1;const s=e.tries<4&&monitorSpot();if(s){e.x=s.x;e.y=s.y;}else monitorLeaves(e);}
@@ -4314,7 +4319,7 @@ function monitorComes(){
  HALLWAY.name=R.name;HALLWAY.size=R.size;
  e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
  Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.early,juice:MONITOR.juice.boxes,way:1,lift:0});
- enemies.push(e);INV.on=e;INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
+ enemies.push(e);INV.on=e;sfx('whistle',.4);INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
  if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-48,'Did somebody just whistle?','#fff',2.4);}
  return true;
 }
@@ -4600,7 +4605,7 @@ function renderWeaponUps(){
 }
 $('wups').addEventListener('click',e=>{
  const k=e.target.closest('[data-wup]')?.dataset.wup;if(!k)return;const c=weaponPrice(k);if(P.goo<c||!raiseWeapon(k))return;
- P.goo-=c;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
+ P.goo-=c;sfx('up');SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
  const row=$('wups').querySelector(`[data-w="${k}"]`),b=document.createElement('b');row.style.setProperty('--c',GOLD);b.className='gain';b.textContent='+'+weaponLv(k)+'!';row.append(b);row.classList.add('got');   // the same small pop as the other upgrades
 });
 
@@ -4657,7 +4662,7 @@ function addLoad(n,tell){
 
 /* ---------- a shot ---------- */
 function shoot(){
- const R=RANGED[P.ranged],id=gunPart(),G=GUNPARTS[id]||{},one=R.shots===1;P.ammo-=shotCost();A.gunT=.7;A.recoil=1;P.shootCd=R.cd/fireSpeed()*(id==='soda'?1.5:1);
+ const R=RANGED[P.ranged],id=gunPart(),G=GUNPARTS[id]||{},one=R.shots===1;P.ammo-=shotCost();sfx(id==='soda'?'soda':'shoot');A.gunT=.7;A.recoil=1;P.shootCd=R.cd/fireSpeed()*(id==='soda'?1.5:1);
  const speed=R.speed*(G.speed||1),life=R.life*(G.life||1);
  const tg=nearestTarget(speed*life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
@@ -4713,6 +4718,7 @@ function chill(e,shot){
 
 /* ---------- how it looks ---------- */
 function splatFx(b){
+ sfx('splat',loudAt(b.x,b.y)*.7);
  const big=b.part==='soda'&&b.splat,r=b.splat?b.splat.r:20;
  if(big){shake=Math.max(shake,b.splat.r>60?7:3);dust(b.x,b.y+6,8,130);parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.22,life:.22,col:b.col,r:r*.7,pow:true,rot:Math.random()*6});}
  if(b.splat)parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.26,col:b.col,r:r*.55,ring:true});
@@ -4756,7 +4762,7 @@ function renderGun(){
  $('gunParts').innerHTML=Object.entries(GUNPARTS).map(([k,g])=>{const own=ownsPart(k),on=gunPart()===k;
   return `<button data-part="${k}" aria-pressed="${on}" class="${on?'sel':''}" ${own||P.goo>=g.cost?'':'disabled'}><i style="background:${g.col}"></i>${g.name}<small>${g.job}.</small><small class="tag">${on?'On your gun':own?'Tap to put it on':'Buy: '+g.cost+' goo'}</small></button>`;}).join('');
 }
-function gunPop(row,txt,col){const b=document.createElement('b');row.style.setProperty('--c',col);b.className='gain';b.textContent=txt;row.append(b);row.classList.add('got');}
+function gunPop(row,txt,col){sfx('up');const b=document.createElement('b');row.style.setProperty('--c',col);b.className='gain';b.textContent=txt;row.append(b);row.classList.add('got');}
 $('gunUps').addEventListener('click',e=>{
  const k=e.target.closest('[data-gup]')?.dataset.gup;if(!k)return;const u=GUNUPS[k],c=u.cost[gunUp(k)];if(!c||P.goo<c)return;
  P.goo-=c;SAVE.flags['gun '+k]=gunUp(k)+1;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;gunPop($('gunUps').querySelector(`[data-g="${k}"]`),'+'+Math.round(u.add*100)+'%',u.col);
@@ -4830,7 +4836,7 @@ function startCrawl(){
  const t=w.len/CRAWL.speed*CRAWL.spare+CRAWL.extra;
  P.crawled=true;P.hp=0;P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.charging=false;P.charge=0;
  crawl={camp:w.camp,way:w.way,look:0,point:null,t,all:t,drop:CRAWL.drop,walk:0,s:P.face.x<0?-1:1,tilt:0,gone:1.6};
- phase='crawl';show(null);document.body.classList.add('crawling');A.sqv+=12;dust(P.x,P.y+11,8);
+ phase='crawl';sfx('crawl');show(null);document.body.classList.add('crawling');A.sqv+=12;dust(P.x,P.y+11,8);
  say('Crawl to '+CAMPS[w.camp].name+'!','Follow the arrow before your health runs out');return true;
 }
 function endCrawl(){crawl=null;document.body.classList.remove('crawling');for(const k in act)act[k]=false;}
@@ -8650,7 +8656,7 @@ function puzzle(p){
  return p;
 }
 function solve(p){
- if(isDone(p))return;hideNote();SAVE.flags['pz '+p.id]=1;say(p.win,'A lantern just lit up at your treehouse');
+ if(isDone(p))return;hideNote();sfx('solve');SAVE.flags['pz '+p.id]=1;say(p.win,'A lantern just lit up at your treehouse');
  for(let i=0;i<6;i++)poof(P.x+cos(i)*50,P.y-20+sin(i)*34,LCOL[i],8);poof(p.chest[0],p.chest[1],GOLD,9);shake=6;saveGame();
 }
 window.PUZZLES=PZ;   // the pause map counts these
@@ -10609,7 +10615,7 @@ const FELLED={
  time:3.4,                      // seconds on screen. New badges wait until it's done
 };
 let fell=null;
-function felled(tier,name){fell={tier,name,at:T};banner.t=0;slow=Math.max(slow,tier>1?.9:.5);}
+function felled(tier,name){fell={tier,name,at:T};banner.t=0;sfx('felled');slow=Math.max(slow,tier>1?.9:.5);}
 const fellNow=()=>!!fell&&T-fell.at<FELLED.time;
 function drawFelled(){
  if(!fellNow()){fell=null;return;}
@@ -10644,7 +10650,7 @@ const TADA={
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;
 // o: kind, col, top (small line), name (big line), text, item(g) draws what he holds with its middle at 0,0. wait = seconds before it starts
-function showTada(o){tada={...o,...TADA[o.kind],t:0,bits:[],from:phase};if(phase==='play'){phase='tada';show(null);joy=null;}tadaCv.classList.add('on');}
+function showTada(o){sfx('tada');tada={...o,...TADA[o.kind],t:0,bits:[],from:phase};if(phase==='play'){phase='tada';show(null);joy=null;}tadaCv.classList.add('on');}
 function tadaSoon(o){tadaNext=o;}          // for things found while playing: starts when this frame is done
 function endTada(){
  if(!tada)return;const back=tada.from;tada=null;tadaCv.classList.remove('on');
@@ -10725,6 +10731,7 @@ for(const ch of CHESTS){
 /* ---------- campfire upgrades ---------- */
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
+ sfx('up');
  const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
  b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k])-statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k]-1));row.append(b);row.classList.add('got');
 }
@@ -10858,13 +10865,293 @@ document.querySelector('#ovTitle [data-bk=out]').style.display=bkTell(bkNow())?'
 document.querySelectorAll('[data-bk]').forEach(b=>b.addEventListener('click',()=>openBackup(b.dataset.bk)));
 
 
+/* ================================================================
+   SONGS: the music for each boss. All of it was written for this game.
+   Change the notes and see what happens! How to read a song:
+     speed   how fast it goes. 100 is slow, 150 is fast
+     steps   how many steps fit in one bar (8 is normal, 6 sways like a ship)
+     swing   0 is straight, .3 makes it bounce
+     chords  one for each bar. 'G' sounds happy, 'Gm' sounds spooky
+     tune    one line for each bar, one note for each step:
+             'C5' plays a note (a higher number is a higher note, # is a half step up, b a half step down)
+             '-'  keeps holding it,  '.' is quiet
+     bass    for each step: 1 is the chord's lowest note, 5 the middle one, 8 the high one, '.' is quiet
+     drums   for each step: k = kick, s = snare, h = hi-hat, '.' is quiet
+     lead    what plays the tune: sine (soft), triangle (flute), square (old video game), sawtooth (buzzy)
+     echo    the tune comes back this many steps later, more quietly
+   In the second half of a boss fight sound.js speeds the song up and adds fast little notes on top.
+   ================================================================ */
+const SONGS={
+ // half asleep: a big slow tuba, and a tune that keeps nodding off
+ stan:{speed:104,steps:8,swing:.2,lead:'square',bass:'1...5...',drums:'k...s..h',
+  chords:'Gm Gm Eb D Gm Cm D Gm',tune:[
+  'G4 - . Bb4 D5 - - .',
+  'D5 - Db5 - C5 - Bb4 .',
+  'G4 - . Bb4 Eb5 - - .',
+  'D5 - C5 - A4 - F#4 .',
+  'G4 - . Bb4 D5 - - .',
+  'Eb5 - D5 - C5 - G4 .',
+  'F#4 - A4 - C5 - A4 -',
+  'G4 - - - . . D4 .']},
+ // bouncy, like jelly
+ mama:{speed:124,steps:8,swing:.12,lead:'triangle',bass:'1.8.5.8.',drums:'k.h.s.hh',wobble:14,
+  chords:'Dm Dm Gm A Dm Bb A Dm',tune:[
+  'D5 . A4 . F4 . A4 .',
+  'D5 . E5 . F5 - D5 .',
+  'G5 . D5 . Bb4 . D5 .',
+  'E5 - C#5 - A4 - . .',
+  'D5 . A4 . F4 . A4 .',
+  'F5 . D5 . Bb4 . D5 .',
+  'E5 . C#5 . A4 . C#5 E5',
+  'D5 - - - . . D5 D5']},
+ // an old engine that won't stop
+ rusty:{speed:138,steps:8,swing:.24,lead:'sawtooth',bass:'11511151',drums:'khshkhsh',
+  chords:'Em Em A Em G A B Em',tune:[
+  'E4 . G4 A4 . G4 E4 .',
+  'E4 . G4 A4 B4 - A4 G4',
+  'A4 . C#5 E5 . C#5 A4 .',
+  'G4 - E4 - . . D4 D#4',
+  'G4 . B4 D5 . B4 G4 .',
+  'A4 . C#5 E5 . C#5 A4 .',
+  'B4 - D#5 - F#5 - D#5 B4',
+  'E5 - - - . E4 E4 .']},
+ // a very fancy golf club, with a villain in it
+ bogey:{speed:128,steps:8,swing:0,lead:'square',bass:'1.5.1.5.',drums:'k.s.k.sh',
+  chords:'C Am F G C Fm G C',tune:[
+  'E5 . E5 F5 G5 - E5 .',
+  'C5 . C5 D5 E5 - C5 .',
+  'A4 . C5 . F5 - A5 .',
+  'G5 - F#5 - F5 - D5 .',
+  'E5 . E5 F5 G5 - C6 .',
+  'Ab5 - G5 - F5 - C5 .',
+  'D5 . G5 . B4 . D5 .',
+  'C5 - . C5 C5 - . .']},
+ // glass bells, and every note comes back, just like her attacks
+ echo:{speed:108,steps:8,swing:0,lead:'sine',bass:'1.....5.',drums:'k..h..h.',echo:3,
+  chords:'Bm G D A Bm G F# Bm',tune:[
+  'F#5 - - . D5 - B4 .',
+  'G5 - - . D5 - B4 .',
+  'F#5 - - . A5 - D5 .',
+  'E5 - - . C#5 - A4 .',
+  'F#5 - B5 - - . F#5 .',
+  'G5 - D5 - - . B4 .',
+  'A#4 - C#5 - F#5 - E5 .',
+  'D5 - C#5 - B4 - - .']},
+ // a song for sailors, six steps to a bar
+ claw:{speed:172,steps:6,swing:0,lead:'square',bass:'1..5..',drums:'k.hs.h',
+  chords:'Am Am G G Am F E Am C G Am E C G E Am',tune:[
+  'A4 - B4 C5 - A4',
+  'E5 - D5 C5 - A4',
+  'G4 - A4 B4 - G4',
+  'D5 - C5 B4 - G4',
+  'A4 - B4 C5 - E5',
+  'F5 - E5 C5 - A4',
+  'E5 - D5 B4 - G#4',
+  'A4 - - A4 - .',
+  'E5 - E5 E5 - C5',
+  'D5 - D5 D5 - B4',
+  'C5 - B4 A4 - C5',
+  'B4 - A4 G#4 - .',
+  'E5 - G5 E5 - C5',
+  'D5 - G5 D5 - B4',
+  'B4 - C5 D5 - G#4',
+  'A4 - - A4 - .']},
+ // the King of the Gloom: galloping bass, and everything at once
+ glord:{speed:150,steps:8,swing:0,lead:'sawtooth',bass:'1.111.18',drums:'k.hks.hk',
+  chords:'Cm Ab Fm G Cm Ab G Cm',tune:[
+  'C5 - - G4 C5 - D5 -',
+  'Eb5 - - C5 Ab4 - C5 -',
+  'F5 - - Eb5 C5 - Ab4 -',
+  'G5 - F5 - D5 - B4 -',
+  'C5 - - G4 Eb5 - D5 C5',
+  'Ab5 - G5 - Eb5 - C5 -',
+  'G5 - - F5 D5 - B4 D5',
+  'C5 - - - G4 - G4 G4']},
+};
+
+/* ================================================================
+   SOUND: every noise in the game is made here, out of plain waves. There are no sound files.
+     sfx('hit')        plays a sound from the list below
+     sfx('hit',.5)     the same, at half the loudness
+   The songs are in songs.js. Which one plays is decided by songNow(), further down.
+   ================================================================ */
+/* Each sound is a list of parts that play together:
+     [wave, from, to, seconds, loud, wait]
+   wave = sine (soft), triangle (hollow), square (buzzy), sawtooth (rough), or hiss (like wind)
+   from, to = how high it starts and ends (100 is a rumble, 1000 a whistle, 4000 a sizzle)
+   wait = seconds before this part starts. Leave it out for right away. */
+const SOUNDS={
+ swing:  [['hiss',700,2200,.13,.55]],
+ heavy:  [['hiss',350,1500,.22,.5],['sawtooth',110,240,.16,.1]],
+ ready:  [['triangle',880,1320,.09,.22]],                                         // a heavy hit is all charged up
+ hit:    [['square',300,120,.07,.24],['hiss',1800,500,.07,.45]],
+ bigHit: [['square',220,60,.16,.34],['hiss',1400,250,.17,.7],['sine',150,55,.2,.6]],
+ crit:   [['sine',190,38,.5,.9],['sawtooth',330,50,.35,.35],['hiss',3200,180,.5,.8],['triangle',1320,1980,.35,.22,.05]],
+ kneel:  [['triangle',620,200,.3,.35],['triangle',930,300,.3,.2,.05]],            // knocked off its feet
+ clang:  [['square',1240,1180,.12,.16],['square',1870,1790,.17,.11],['hiss',5000,3500,.05,.3]],
+ thump:  [['sine',140,45,.22,.7],['triangle',240,70,.13,.35],['hiss',500,160,.16,.5]],
+ pop:    [['sine',240,760,.1,.45],['hiss',900,2600,.12,.35,.03]],                 // a monster turns into goo
+ ouch:   [['square',420,150,.17,.3],['hiss',900,300,.12,.45]],
+ roll:   [['hiss',320,950,.22,.55]],
+ perfect:[['triangle',988,988,.09,.25],['triangle',1480,1480,.2,.25,.07]],
+ shoot:  [['square',820,210,.1,.28],['hiss',2400,900,.05,.25]],
+ soda:   [['sawtooth',300,60,.25,.35],['hiss',1600,300,.3,.6]],
+ splat:  [['hiss',1100,300,.1,.35],['sine',320,130,.1,.3]],
+ spit:   [['sine',480,220,.13,.25],['hiss',700,400,.08,.2]],
+ golf:   [['triangle',1500,900,.05,.4],['hiss',3000,1500,.04,.3]],
+ chime:  [['sine',1175,1170,.35,.2],['sine',1760,1755,.25,.1]],                   // Echo Echo's crystals
+ whistle:[['square',2350,2450,.09,.1],['square',2300,2450,.28,.11,.12]],         // the Hall Monitor is coming
+ slurp:  [['sine',300,900,.12,.2],['sine',350,1000,.12,.2,.17],['sine',400,1200,.14,.2,.34]],
+ goo:    [['sine',520,820,.07,.2],['sine',780,1180,.08,.16,.06]],
+ chest:  [['triangle',523,523,.1,.3],['triangle',659,659,.1,.3,.08],['triangle',784,784,.1,.3,.16],['triangle',1047,1047,.3,.3,.24]],
+ fire:   [['hiss',300,1400,.45,.4],['triangle',392,392,.2,.22,.15],['triangle',587,587,.4,.22,.3]],
+ rest:   [['triangle',392,392,.3,.22],['triangle',494,494,.3,.22,.15],['triangle',587,587,.6,.22,.3]],
+ up:     [['square',523,523,.07,.13],['square',784,784,.07,.13,.07],['square',1047,1047,.22,.13,.14]],
+ solve:  [['triangle',587,587,.12,.28],['triangle',740,740,.12,.28,.12],['triangle',880,880,.12,.28,.24],['triangle',1175,1175,.5,.28,.36]],
+ tada:   [['square',523,523,.11,.15],['square',523,523,.11,.15,.14],['square',523,523,.11,.15,.28],['square',784,784,.6,.15,.42],['triangle',659,659,.6,.28,.42]],
+ felled: [['triangle',392,392,1.3,.3],['triangle',494,494,1.3,.26,.12],['triangle',587,587,1.3,.26,.24],['triangle',784,784,1.7,.34,.36],['sine',98,96,1.6,.5]],
+ fall:   [['triangle',440,415,.22,.32],['triangle',370,349,.22,.32,.22],['triangle',311,233,.6,.32,.44]],
+ crawl:  [['triangle',330,220,.3,.3],['sine',90,70,.12,.6,.35],['sine',90,70,.12,.5,.55]],
+ tap:    [['triangle',660,880,.05,.3]],
+};
+const LOUD={effects:1.5,music:.34,paused:.35};   // paused = how much of the music is left on the pause screen
+const REST={swing:.05,hit:.04,bigHit:.05,thump:.07,pop:.05,goo:.07,spit:.12,splat:.06,chime:.09,clang:.06};   // the same sound never plays again sooner than this many seconds
+
+/* ---------- the switch: on, fx (no music) or off ---------- */
+const SOUNDKEY='eli-vs-glord-sound';
+let soundMode='on';try{const s=localStorage.getItem(SOUNDKEY);if(s==='fx'||s==='off')soundMode=s;}catch(e){}
+function showSoundMode(){
+ document.querySelectorAll('[data-snd]').forEach(b=>{const on=b.dataset.snd===soundMode;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on);});
+}
+function setSound(m){
+ soundMode=m;try{localStorage.setItem(SOUNDKEY,m);}catch(e){}showSoundMode();
+ if(m==='off'){stopSong(.05);if(SND)SND.ac.suspend().catch(()=>{});}else wakeSound();
+}
+
+/* ---------- the sound machine ---------- */
+let SND=null,playing=0,tapped={real:0,heard:-1};const lastAt={};
+// builds it: effects and music each have their own volume, and a limiter keeps a big fight from getting too loud
+function makeSound(ac){
+ const lim=ac.createDynamicsCompressor(),all=ac.createGain(),fx=ac.createGain(),music=ac.createGain(),hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=hiss.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ lim.threshold.value=-14;lim.ratio.value=8;fx.gain.value=LOUD.effects;music.gain.value=LOUD.music;fx.connect(lim);music.connect(lim);all.gain.value=.8;lim.connect(all);all.connect(ac.destination);
+ return {ac,fx,music,hiss};
+}
+// phones only allow sound after a tap, and turn it off again after a phone call. So every tap checks if it's awake
+function wakeSound(){
+ if(soundMode==='off')return;
+ try{
+  // some iPhones say the sound is running after a call, but its clock stands still. Then build a new one
+  const real=performance.now();
+  if(SND&&SND.ac.state==='running'&&real-tapped.real>1000){if(SND.ac.currentTime===tapped.heard){SND.ac.close().catch(()=>{});SND=song=null;playing=0;for(const k in lastAt)delete lastAt[k];}tapped={real,heard:SND?SND.ac.currentTime:-1};}
+  if(!SND){
+   if(navigator.audioSession)navigator.audioSession.type='ambient';   // iPhone: stays quiet when the phone is on silent, and doesn't stop other music
+   SND=makeSound(new(window.AudioContext||window.webkitAudioContext)());
+  }
+  if(SND.ac.state!=='running')SND.ac.resume().catch(()=>{});
+ }catch(e){}   // no sound here. The game works without it
+}
+const soundOn=()=>SND&&soundMode!=='off'&&SND.ac.state==='running';
+for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,wakeSound,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!SND)return;if(document.hidden)SND.ac.suspend().catch(()=>{});else wakeSound();});
+
+// plays one wave, or a bit of hiss, that starts at the time at and dies away
+function wave(S,out,kind,from,to,secs,loud,at,soft){
+ const ac=S.ac,g=ac.createGain();let o;
+ if(kind==='hiss'){
+  loud*=2;   // the filter below makes it quieter
+  o=ac.createBufferSource();o.buffer=S.hiss;o.loop=true;
+  const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(from,at);f.frequency.exponentialRampToValueAtTime(to,at+secs);o.connect(f);f.connect(g);
+ }else{o=ac.createOscillator();o.type=kind;o.frequency.setValueAtTime(from,at);if(to!==from)o.frequency.exponentialRampToValueAtTime(to,at+secs);o.connect(g);}
+ const up=soft||.004;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(loud,at+up);g.gain.exponentialRampToValueAtTime(.0008,at+Math.max(secs,up+.01));g.connect(out);
+ playing++;o.onended=()=>{playing--;g.disconnect();};
+ if(kind==='hiss')o.start(at,Math.random()*.9);else o.start(at);o.stop(at+secs+.02);return o;
+}
+function sfx(name,loud=1){
+ if(!soundOn()||loud<.03||playing>44)return;   // so much is going on already that nobody would hear it
+ const now=SND.ac.currentTime;if(now-(lastAt[name]??-9)<(REST[name]||.02))return;lastAt[name]=now;
+ const p=/^(swing|heavy|hit|bigHit|pop|goo|thump|ouch|roll|shoot|splat|spit|golf|chime)$/.test(name)?.93+Math.random()*.14:1;   // a little higher or lower every time, so it doesn't get boring
+ for(const[kind,from,to,secs,l,wait]of SOUNDS[name])wave(SND,SND.fx,kind,from*p,to*p,secs,l*loud,now+(wait||0));
+}
+// how loud something over there is for Eli
+const loudAt=(x,y)=>clamp(1.15-Math.hypot(x-P.x,y-P.y)/800,0,1);
+
+/* ---------- music ---------- */
+const NOTES={C:0,D:2,E:4,F:5,G:7,A:9,B:11},sharp=s=>s==='#'?1:s==='b'?-1:0;
+const pitch=n=>440*Math.pow(2,(n-69)/12);                                         // 69 is the A in the middle
+const noteOf=s=>{const m=/^([A-G])([#b]?)(\d)$/.exec(s);return 12*(+m[3]+1)+NOTES[m[1]]+sharp(m[2]);};
+// the three notes of a chord, starting at its lowest
+const chordOf=s=>{const m=/^([A-G])([#b]?)(m?)$/.exec(s),r=NOTES[m[1]]+sharp(m[2]);return[r,r+(m[3]?3:4),r+7];};
+for(const k in SONGS){const s=SONGS[k];s.chord=s.chords.split(' ').map(chordOf);s.line=s.tune.flatMap(l=>l.split(' '));}
+let song=null;
+// which song should be playing right now, or '' for none
+function songNow(){
+ if(!['play','pause','tada'].includes(phase)||homeIn)return'';
+ if(B.active&&!B.dead)return'glord';
+ const e=enemies.find(e=>e.brain&&!e.dead&&e.champ&&SONGS[e.champ.id]&&e.state!=='idle'&&e.state!=='home');return e?e.champ.id:'';
+}
+const angry=id=>id==='glord'?B.phase2:enemies.some(e=>e.champ&&e.champ.id===id&&!e.dead&&e.half);   // the second half of the fight
+function startSong(id){
+ const g=SND.ac.createGain(),low=SND.ac.createBiquadFilter();low.type='lowpass';low.frequency.value=3200;   // takes the sharp edge off the notes, not the drums
+ low.connect(g);g.connect(SND.music);
+ song={id,out:low,beat:g,g,step:0,next:SND.ac.currentTime+.06};
+}
+function stopSong(secs){
+ if(!song)return;const s=song,t=SND.ac.currentTime;song=null;s.g.gain.setValueAtTime(1,t);s.g.gain.linearRampToValueAtTime(0,t+secs);
+ setTimeout(()=>s.g.disconnect(),secs*1000+300);
+}
+// one step of a song: bass, drums and tune
+function playStep(S,s,at,len,mad){
+ const Q=SONGS[s.id],n=s.step%Q.line.length,bar=Math.floor(n/Q.steps),i=n%Q.steps,ch=Q.chord[bar],again=Math.floor(s.step/Q.line.length)%2;
+ const b={1:ch[0],5:ch[2],8:ch[0]+12}[Q.bass[i]];
+ if(b!==undefined)wave(S,s.out,'triangle',pitch(b+36),pitch(b+36),len*1.5,.75,at),wave(S,s.out,'square',pitch(b+36),pitch(b+36),len*1.1,.16,at);   // the square is for small phone speakers, which can't play low notes
+ const d=Q.drums[i];
+ if(d==='k')wave(S,s.beat,'sine',190,48,.14,.65,at);else if(d==='s')wave(S,s.beat,'hiss',1900,1300,.12,.3,at);else if(d==='h')wave(S,s.beat,'hiss',7000,7000,.035,.12,at);
+ const note=Q.line[n];
+ if(note!=='.'&&note!=='-'){
+  let hold=1;while(Q.line[n+hold]==='-')hold++;
+  const f=pitch(noteOf(note)),l={sine:.75,triangle:.75,square:.27,sawtooth:.32}[Q.lead],secs=Math.max(.16,len*(hold+.4));
+  const o=wave(S,s.out,Q.lead,f,f,secs,l,at,.012);
+  if(Q.wobble)for(let k=0;k*.05<secs;k++)o.detune.setValueAtTime(Math.sin(k*1.4)*Q.wobble*2,at+k*.05);
+  if(Q.echo){wave(S,s.out,'sine',f,f,secs*.8,l*.42,at+len*Q.echo);wave(S,s.out,'sine',f*2,f*2,secs*.5,l*.16,at);}
+  if(again)wave(S,s.out,'triangle',f/2,f/2,secs,.3,at,.012);   // every second time around, a deeper voice joins in
+ }
+ if(mad)for(const h of[0,.5]){const k=ch[(i*2+h*2)%3]+72;wave(S,s.out,'square',pitch(k),pitch(k),.07,.1,at+len*h);}
+}
+const stepTime=(Q,mad)=>30/Q.speed/(mad?1.12:1);
+// every frame: picks the song and writes the next few notes a moment ahead, so a slow frame can't make it stumble
+function updSong(){
+ if(!soundOn())return;const id=soundMode==='on'?songNow():'',now=SND.ac.currentTime;
+ if(song&&song.id!==id)stopSong(.9);if(!song&&id)startSong(id);if(!song)return;
+ const Q=SONGS[song.id],mad=angry(song.id),want=LOUD.music*(phase==='pause'?LOUD.paused:1);
+ if(SND.want!==want){SND.want=want;SND.music.gain.setTargetAtTime(want,now,.12);}
+ if(song.next<now)song.next=now+.03;
+ while(song.next<now+.25){const len=stepTime(Q,mad);playStep(SND,song,song.next+(song.step%2?Q.swing*len:0),len,mad);song.step++;song.next+=len;}
+}
+
+/* ---------- sounds that go with something you can see ---------- */
+// every frame: listens for things that just started
+const EARS={roll:0,heal:0,full:false};
+function updSound(){
+ updSong();
+ if(P.rollT>EARS.roll)sfx('roll');EARS.roll=P.rollT;
+ if(P.healT>EARS.heal)sfx('slurp');EARS.heal=P.healT;
+ const full=P.charging&&P.chargeFull;if(full&&!EARS.full)sfx('ready');EARS.full=full;
+ for(const e of enemies)hearKneel(e);hearKneel(B);
+}
+function hearKneel(e){if(kneeling(e)&&!e.dead){if(!e.heardKneel){e.heardKneel=true;sfx('kneel',loudAt(e.x,e.y));}}else if(e.heardKneel)e.heardKneel=false;}
+// buttons on the menus
+document.addEventListener('click',e=>{if(e.target.closest('.ov button'))sfx('tap');});
+document.querySelectorAll('[data-snd]').forEach(b=>b.addEventListener('click',()=>{setSound(b.dataset.snd);setTimeout(()=>sfx('hit'),60);}));
+showSoundMode();
+
 
 /* ================================================================
    NEW VERSION: tells Eli when a newer game is out
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='075775a773',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='4ab25ec71e',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

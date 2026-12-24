@@ -85,7 +85,7 @@ function blockHit(e,crackN,fromBullet){
  if(!fromBullet&&(P.swing&&P.swing.heavy||crackN>=5)){ // a slammer
   e.stun=MOVES.block.dizzy;e.armor=Math.max(1,e.armor-MOVES.block.crack);shake=Math.max(shake,7);float(e.x,e.y-e.r-44,'Block broken!','#ffcf3b',1.2);dust(x,y,8,120);return false;
  }
- e.lidT=.18;parts.push({x,y,vx:0,vy:0,t:.14,life:.14,col:'#e8eefc',r:15,pow:true,rot:Math.random()*6});
+ sfx('clang');e.lidT=.18;parts.push({x,y,vx:0,vy:0,t:.14,life:.14,col:'#e8eefc',r:15,pow:true,rot:Math.random()*6});
  float(x,y-26,'clang!','#c9cdd6');if(!fromBullet)push(dx/d,dy/d,9);return true;
 }
 function drawLid(e,C,lx,ly){

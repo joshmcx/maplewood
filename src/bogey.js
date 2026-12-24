@@ -55,6 +55,7 @@ function bogeyHurt(e){
 
 /* ---------- the golf balls ---------- */
 function teeOff(e,speed,power,hits){
+ sfx('golf');
  const s=e.r+10,b={golf:true,x:e.x+e.dir.x*s,y:e.y+e.dir.y*s,vx:e.dir.x*speed,vy:e.dir.y*speed,t:BOGEY.ball.life,dmg:e.dmg*power,back:false,hits:hits||0,tail:[],S:null};
  e.balls.push(b);e.atkT=.4;e.sqv=(e.sqv||0)+7;dust(b.x,b.y+8,5,80);kick(-e.dir.x,-e.dir.y,3);
 }

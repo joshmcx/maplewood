@@ -27,6 +27,6 @@ function renderWeaponUps(){
 }
 $('wups').addEventListener('click',e=>{
  const k=e.target.closest('[data-wup]')?.dataset.wup;if(!k)return;const c=weaponPrice(k);if(P.goo<c||!raiseWeapon(k))return;
- P.goo-=c;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
+ P.goo-=c;sfx('up');SAVE.flags.falls=0;renderRest();saveGame();upTold=true;
  const row=$('wups').querySelector(`[data-w="${k}"]`),b=document.createElement('b');row.style.setProperty('--c',GOLD);b.className='gain';b.textContent='+'+weaponLv(k)+'!';row.append(b);row.classList.add('got');   // the same small pop as the other upgrades
 });

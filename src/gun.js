@@ -51,7 +51,7 @@ function addLoad(n,tell){
 
 /* ---------- a shot ---------- */
 function shoot(){
- const R=RANGED[P.ranged],id=gunPart(),G=GUNPARTS[id]||{},one=R.shots===1;P.ammo-=shotCost();A.gunT=.7;A.recoil=1;P.shootCd=R.cd/fireSpeed()*(id==='soda'?1.5:1);
+ const R=RANGED[P.ranged],id=gunPart(),G=GUNPARTS[id]||{},one=R.shots===1;P.ammo-=shotCost();sfx(id==='soda'?'soda':'shoot');A.gunT=.7;A.recoil=1;P.shootCd=R.cd/fireSpeed()*(id==='soda'?1.5:1);
  const speed=R.speed*(G.speed||1),life=R.life*(G.life||1);
  const tg=nearestTarget(speed*life,true)||nearestTarget(260,false);
  let a=Math.atan2(P.face.y,P.face.x);if(tg){a=Math.atan2(tg.y-P.y,tg.x-P.x);P.face={x:Math.cos(a),y:Math.sin(a)};}
@@ -107,6 +107,7 @@ function chill(e,shot){
 
 /* ---------- how it looks ---------- */
 function splatFx(b){
+ sfx('splat',loudAt(b.x,b.y)*.7);
  const big=b.part==='soda'&&b.splat,r=b.splat?b.splat.r:20;
  if(big){shake=Math.max(shake,b.splat.r>60?7:3);dust(b.x,b.y+6,8,130);parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.22,life:.22,col:b.col,r:r*.7,pow:true,rot:Math.random()*6});}
  if(b.splat)parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.26,col:b.col,r:r*.55,ring:true});
@@ -150,7 +151,7 @@ function renderGun(){
  $('gunParts').innerHTML=Object.entries(GUNPARTS).map(([k,g])=>{const own=ownsPart(k),on=gunPart()===k;
   return `<button data-part="${k}" aria-pressed="${on}" class="${on?'sel':''}" ${own||P.goo>=g.cost?'':'disabled'}><i style="background:${g.col}"></i>${g.name}<small>${g.job}.</small><small class="tag">${on?'On your gun':own?'Tap to put it on':'Buy: '+g.cost+' goo'}</small></button>`;}).join('');
 }
-function gunPop(row,txt,col){const b=document.createElement('b');row.style.setProperty('--c',col);b.className='gain';b.textContent=txt;row.append(b);row.classList.add('got');}
+function gunPop(row,txt,col){sfx('up');const b=document.createElement('b');row.style.setProperty('--c',col);b.className='gain';b.textContent=txt;row.append(b);row.classList.add('got');}
 $('gunUps').addEventListener('click',e=>{
  const k=e.target.closest('[data-gup]')?.dataset.gup;if(!k)return;const u=GUNUPS[k],c=u.cost[gunUp(k)];if(!c||P.goo<c)return;
  P.goo-=c;SAVE.flags['gun '+k]=gunUp(k)+1;SAVE.flags.falls=0;renderRest();saveGame();upTold=true;gunPop($('gunUps').querySelector(`[data-g="${k}"]`),'+'+Math.round(u.add*100)+'%',u.col);

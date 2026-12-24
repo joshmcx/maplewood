@@ -68,7 +68,7 @@ function updBooms(e,dt){
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=K.again;continue;}
   }else{
    if(b.spike){parts.push({x:b.x,y:b.y,vx:0,vy:0,t:.25,col:'#c79bff',r:b.r*.6,ring:true});e.shards.push({x:b.x,y:b.y,t:.4});}
-   else{crack(b.x,b.y+8,b.r*.6);dust(b.x,b.y+8,8,130);}
+   else{sfx('chime',loudAt(b.x,b.y));crack(b.x,b.y+8,b.r*.6);dust(b.x,b.y+8,8,130);}
    shake=Math.max(shake,b.spike?3:6);if(near(P,P.r*.4))hurtEli(b.dmg,b);
    if(b.left>0&&e.booms.includes(b)){b.left--;b.t=b.t0=b.back;continue;}
   }

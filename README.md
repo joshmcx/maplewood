@@ -20,6 +20,8 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `hero.js` | the big drawing of Eli for the title screen and the big moments |
 | `tada.js` | the big moment when Eli finds a weapon or wins a badge, the small pop for a campfire upgrade, and the "Upgrade ready" sign |
 | `update.js` | the "new version" box: checks the website for a newer game and loads it |
+| `songs.js` | the music for each boss: speed, chords, bass, drums and tune. Change the notes and listen |
+| `sound.js` | every sound effect, made out of plain waves (no sound files), the Sound switch, and which song plays when |
 | `backup.js`, `backup-eli.js` | Save a copy and Bring one back: the save as a small file you keep yourself |
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |

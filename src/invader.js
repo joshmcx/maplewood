@@ -76,8 +76,8 @@ function updInvader(dt){
  // another boss woke up, or Eli went into the gym: not his problem
  if(B.active||inArena(P)||enemies.some(o=>o!==e&&o.brain&&!o.dead&&o.state!=='idle'&&o.state!=='home')){monitorLeaves(e);return;}
  const d=Math.hypot(e.x-P.x,e.y-P.y);
- INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(d>300&&!inView(e)&&INV.tweet<=0){INV.tweet=2.3;INV.tw=1.5;}
- if((d<390||onScreen(e.x,e.y,-90))&&!e.seen){e.seen=true;INV.tw=0;say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.9);}
+ INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(d>300&&!inView(e)&&INV.tweet<=0){INV.tweet=2.3;INV.tw=1.5;sfx('whistle',.55);}
+ if((d<390||onScreen(e.x,e.y,-90))&&!e.seen){e.seen=true;INV.tw=0;sfx('whistle');say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.9);}
  // stuck behind something, or left behind: he takes another way
  e.lost=d>400?(e.lost||0)+dt:0;
  if(e.lost>13){e.lost=0;e.tries=(e.tries||0)+1;const s=e.tries<4&&monitorSpot();if(s){e.x=s.x;e.y=s.y;}else monitorLeaves(e);}
@@ -95,7 +95,7 @@ function monitorComes(){
  HALLWAY.name=R.name;HALLWAY.size=R.size;
  e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
  Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.early,juice:MONITOR.juice.boxes,way:1,lift:0});
- enemies.push(e);INV.on=e;INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
+ enemies.push(e);INV.on=e;sfx('whistle',.4);INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
  if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-48,'Did somebody just whistle?','#fff',2.4);}
  return true;
 }

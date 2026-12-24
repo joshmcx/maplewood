@@ -35,10 +35,11 @@ function swingFx(S){
  else if(P.melee==='stick')for(let i=0;i<(S.heavy?9:4);i++){const b=a+side*(i/(S.heavy?8:3)-.5)*S.arc*.8;parts.push({x:P.x+Math.cos(b)*R*.82,y:P.y+6+Math.sin(b)*R*.82,vx:Math.cos(b+side)*90,vy:Math.sin(b+side)*60-40,t:.2+Math.random()*.2,col:i%2?'rgba(214,240,255,.8)':'rgba(214,202,180,.6)',r:2+Math.random()*2});}
  if(S.spin||S.heavy)dust(P.x,P.y+13,S.spin?8:5,120);else if(!S.slam&&Math.abs(fx)>.5)dust(P.x-fx*13,P.y+11,2,30);
 }
-function crack(x,y,r){cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
+function crack(x,y,r){sfx('thump',loudAt(x,y)*clamp(r/70,.35,1));cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
  const S=P.swing,first=small||!S||S.hits.size<=1,big=dmg>=30;
+ sfx(!small&&S&&(S.heavy||S.spin)?'bigHit':'hit',small?.6:1);
  stop=Math.max(stop,small?.02:first?Math.min(.12,.012+dmg*.0022):.015);
  e.sqv=(e.sqv||0)+(big?15:9);e.hitT=.16;e.tilt=dx*(big?.5:.28);
  if(!small){kick(dx,dy,clamp(dmg*.22,2.5,10));if(big)shake=Math.max(shake,6);}
@@ -58,7 +59,7 @@ function knockOut(e,dx,dy,kb){
  stop=Math.max(stop,.07);
 }
 function popFall(f){
- const e=f.e;poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
+ const e=f.e;sfx('pop',loudAt(e.x,e.y));poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
  for(let i=0;i<Math.min(6,e.goo+1);i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*130-50,t:1.2,home:.22+i*.04,col:LIME,r:4});}
 }
 // drops of goo hop out, then fly to Eli

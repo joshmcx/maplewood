@@ -138,7 +138,7 @@ function mowGuard(e,dmg,crackN,fromX,fromY){
  if(e.stun>0)return dmg*1.5;
  const dx=fromX-e.x,dy=fromY-e.y,d=Math.hypot(dx,dy)||1;
  if((dx*e.dir.x+dy*e.dir.y)/d<.25||crackN>=5)return dmg;
- if(!(e.clankT>T)){e.clankT=T+.5;float(e.x,e.y-e.r-30,seenTypes.mowTip?'clank':'Hit it from behind!','#c9cdd6',seenTypes.mowTip?1:1.6);seenTypes.mowTip=1;}
+ sfx('clang',.6);if(!(e.clankT>T)){e.clankT=T+.5;float(e.x,e.y-e.r-30,seenTypes.mowTip?'clank':'Hit it from behind!','#c9cdd6',seenTypes.mowTip?1:1.6);seenTypes.mowTip=1;}
  return dmg*.3;
 }
 // a big Wobbler pops into three little ones

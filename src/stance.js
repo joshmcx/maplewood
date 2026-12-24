@@ -24,7 +24,7 @@ function dodgedThrough(){P.brave=T+STANCE.dodgeTime;}
 function critHit(e){
  const big=P.swing&&P.swing.foe===e;                                  // the full wind-up: crit.js
  const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)||1,x=e.x-dx/d*e.r*.5,y=e.y-dy/d*e.r*.5-6;
- P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
+ sfx('crit');P.brave=0;shake=Math.max(shake,13);stop=Math.max(stop,.16);kick(dx/d,dy/d,12);crack(e.x,e.y+e.r*.6,40+e.r);dust(e.x,e.y+10,12,150);
  if(!big)parts.push({x,y,vx:0,vy:0,t:.28,life:.28,col:GOLD,r:46,pow:true,rot:Math.random()*6});
  for(let i=0;i<12;i++){const a=i*.5236,s=260+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.3,col:i%2?'#fff':GOLD,r:3,spark:true});}
  if(big)bigOneLands(e,dx/d,dy/d,x,y);

@@ -30,7 +30,7 @@ function say(txt,sub){banner={t:3,txt,sub:sub||''};}
 function float(x,y,txt,col,t){texts.push({x,y,txt,col,t:t||1,long:t>1});}
 // a boss pops, and goo flies everywhere
 function gooBurst(x,y){for(let i=0;i<34;i++){const a=Math.random()*6.283,s=90+Math.random()*330;parts.push({x,y:y-14,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.7-70,t:.5+Math.random()*.6,col:i%4?LIME:'#eaffb0',r:3+Math.random()*5});}}
-function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);}
+function addGoo(n,x,y){P.goo+=n;float(x,y-20,'+'+n+' goo',LIME);sfx('goo');}
 // Eli's level is 1, plus one for every upgrade he bought. statSum('speed') adds up what all his stats give him of one thing (STATS in 1-tune.js)
 const eliLevel=()=>{let n=1;for(const k in STATS)n+=P.lvl[k]||0;return n;},statSum=what=>{let n=0;for(const k in STATS)n+=statAt(k,what,P.lvl[k]||0);return n;};
 // what a stat gives at a level, and what the next level adds
@@ -157,6 +157,7 @@ function updSwing(dt){
   if(!S.pound&&!S.foe)push(P.face.x,P.face.y,S.rollSlash?go+22:go);
   S.base=Math.atan2(P.face.y,P.face.x);S.a0=S.base-S.dir*(S.spin?1:S.arc/2);
   if(!S.slam)A.sqv-=S.heavy?7:4;
+  sfx(S.heavy||S.slam||S.spin||S.foe?'heavy':'swing');   // every sound is in sound.js
   swingFx(S);
  }
  const pr=clamp(S.t/S.act,0,1),e=ease(pr);
@@ -200,7 +201,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
-  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;float(e.x,e.y-e.r-30,'clank','#c9cdd6');
+  e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;sfx('clang',.7);float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
  }
  dmg=e.brain?e.brain.hit(e,dmg,fromBullet):stanceHit(e,dmg,fromBullet);   // stan.js, mama.js, stance.js
@@ -231,11 +232,11 @@ function hurtEli(dmg,from){
  if(phase!=='play')return;
  if(P.rollT>0){ // rolling through an attack is safe, and right at the start of a roll it's a perfect dodge
   if(from)dodgedThrough();
-  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;float(P.x,P.y-40,'Perfect!','#7fd8ff');}
+  if(TUNE.rollTime-P.rollT<TUNE.perfectWindow&&!P.perfectUsed){P.perfectUsed=true;slow=.6;sfx('perfect');float(P.x,P.y-40,'Perfect!','#7fd8ff');}
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;streakHit();P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ P.hp-=dmg;streakHit();sfx('ouch');P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
@@ -246,7 +247,7 @@ const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.fa
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
  SAVE.flags.falls=(SAVE.flags.falls||0)+1;
- P.hp=0;phase='dead';deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
+ P.hp=0;phase='dead';sfx('fall');deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
  if(mercy()>1)$('deadTxt').textContent+=' Monsters are carrying extra goo until your next upgrade.';
  pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
@@ -256,7 +257,7 @@ function respawn(){
  refill();spawnMonsters();resetBoss();bullets=[];lobs=[];phase='play';show(null);resetCats();
 }
 function openChest(ch){
- if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);
+ if(SAVE.chests[ch.id])return;SAVE.chests[ch.id]=true;poof(ch.x,ch.y-6,GOLD,16);sfx('chest');
  if(ch.goo){const n=chestGoo(ch);addGoo(n,ch.x,ch.y);say('Goo stash!','+'+n+' goo');return;}
  if(ch.melee==='plunger')getPlunger(0);
  else if(ch.melee){P.owned.melee.push(ch.melee);P.melee=ch.melee;tadaSoon(tadaWeapon('melee',ch.melee));}
@@ -321,7 +322,7 @@ function updMonsters(dt){
     if(e.type==='crit'){e.state='lunge';e.t=.32;e.hitP=false;}
     else if(e.type==='spit'){ // lob a ball of goo where Eli is heading
      const tx=P.x+(P.rollT>0?0:moveInput().x*60),ty=P.y+(P.rollT>0?0:moveInput().y*60);
-     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
+     lobs.push({x0:e.x,y0:e.y-14,x:tx,y:ty,t:0,dur:.9,dmg:e.dmg});rareLobs(e,tx,ty);sfx('spit',loudAt(e.x,e.y));e.sqv+=12;e.atkT=.25;e.state='chase';e.cd=2.4+Math.random()*.6;
     }else{ // shamblers swing their arms
      e.atkT=.4;dust(e.x+ux*28,e.y+uy*24+8,5);if(d<S.reach+P.r+12)hurtEli(e.dmg,e);e.state='rec';e.t=.8;if(e.type==='armor')e.cd=.8+MOVES.block.hold;
     }
@@ -339,7 +340,7 @@ function updMonsters(dt){
  const act2=enemies.filter(e=>!e.dead&&!inBones(e)&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
  for(let i=0;i<act2.length;i++)for(let j=i+1;j<act2.length;j++){const a=act2[i],b=act2[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>0){const k=(m-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;}}
  // flying balls of goo from spitters
- for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
+ for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);sfx('splat',loudAt(l.x,l.y));if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
  lobs=lobs.filter(l=>l.t<l.dur+.1);
 }
 // what the banner says about the monsters in a new place
@@ -364,7 +365,7 @@ function hitBoss(dmg,fromBullet){
  if(!B.phase2&&B.hp<B.maxHp/2){B.phase2=true;say('Glord is angry!','He attacks faster now');}
  if(B.hp<=0){B.dead=true;gooBurst(B.x,B.y);addGoo(TUNE.glordGoo,B.x,B.y-60);felled(3,'Glord, King of the Gloom');SAVE.flags.glordBeaten=1;B.active=false;doorClosed=false;shake=20;for(let i=0;i<5;i++)poof(B.x+(Math.random()-.5)*80,B.y+(Math.random()-.5)*80,'#55208c',24);winT=FELLED.time+.6;enemies.forEach(e=>{if(e.minion)e.dead=true;});}
 }
-function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});}
+function bossShot(a,sp){bullets.push({x:B.x+Math.cos(a)*B.r,y:B.y+Math.sin(a)*B.r,vx:Math.cos(a)*(sp||185),vy:Math.sin(a)*(sp||185),life:4,dmg:10*TUNE.glordPower,r:7,col:'#c060ff',mine:false});sfx('spit',.6);}
 function updBoss(dt){
  if(B.dead)return;dt*=coldK(B);
  if(!B.active){if(inArena(P)&&phase==='play'){B.active=true;doorClosed=true;say('GLORD wakes up!','King of the Gloom');B.state='rec';B.t=1.2;}return;}
@@ -428,12 +429,12 @@ let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
- const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
 }
 // the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
  P.camp=i;refill();spawnMonsters();resetBoss();bullets=[];lobs=[];
- phase='rest';renderRest();show('ovRest');saveGame();
+ phase='rest';sfx('rest');renderRest();show('ovRest');saveGame();
 }
 
 /* ================================================================
@@ -467,7 +468,7 @@ function loop(now){
  else animate(dt);
  if(phase==='crawl')updCrawl(dt);
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
- updFx(dt);
+ updFx(dt);updSound();
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
  updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }

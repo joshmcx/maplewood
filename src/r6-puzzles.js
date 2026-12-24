@@ -20,7 +20,7 @@ function puzzle(p){
  return p;
 }
 function solve(p){
- if(isDone(p))return;hideNote();SAVE.flags['pz '+p.id]=1;say(p.win,'A lantern just lit up at your treehouse');
+ if(isDone(p))return;hideNote();sfx('solve');SAVE.flags['pz '+p.id]=1;say(p.win,'A lantern just lit up at your treehouse');
  for(let i=0;i<6;i++)poof(P.x+cos(i)*50,P.y-20+sin(i)*34,LCOL[i],8);poof(p.chest[0],p.chest[1],GOLD,9);shake=6;saveGame();
 }
 window.PUZZLES=PZ;   // the pause map counts these

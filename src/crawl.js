@@ -39,7 +39,7 @@ function startCrawl(){
  const t=w.len/CRAWL.speed*CRAWL.spare+CRAWL.extra;
  P.crawled=true;P.hp=0;P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.charging=false;P.charge=0;
  crawl={camp:w.camp,way:w.way,look:0,point:null,t,all:t,drop:CRAWL.drop,walk:0,s:P.face.x<0?-1:1,tilt:0,gone:1.6};
- phase='crawl';show(null);document.body.classList.add('crawling');A.sqv+=12;dust(P.x,P.y+11,8);
+ phase='crawl';sfx('crawl');show(null);document.body.classList.add('crawling');A.sqv+=12;dust(P.x,P.y+11,8);
  say('Crawl to '+CAMPS[w.camp].name+'!','Follow the arrow before your health runs out');return true;
 }
 function endCrawl(){crawl=null;document.body.classList.remove('crawling');for(const k in act)act[k]=false;}

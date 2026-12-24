@@ -9,7 +9,7 @@ const FELLED={
  time:3.4,                      // seconds on screen. New badges wait until it's done
 };
 let fell=null;
-function felled(tier,name){fell={tier,name,at:T};banner.t=0;slow=Math.max(slow,tier>1?.9:.5);}
+function felled(tier,name){fell={tier,name,at:T};banner.t=0;sfx('felled');slow=Math.max(slow,tier>1?.9:.5);}
 const fellNow=()=>!!fell&&T-fell.at<FELLED.time;
 function drawFelled(){
  if(!fellNow()){fell=null;return;}

@@ -15,7 +15,7 @@ const TADA={
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;
 // o: kind, col, top (small line), name (big line), text, item(g) draws what he holds with its middle at 0,0. wait = seconds before it starts
-function showTada(o){tada={...o,...TADA[o.kind],t:0,bits:[],from:phase};if(phase==='play'){phase='tada';show(null);joy=null;}tadaCv.classList.add('on');}
+function showTada(o){sfx('tada');tada={...o,...TADA[o.kind],t:0,bits:[],from:phase};if(phase==='play'){phase='tada';show(null);joy=null;}tadaCv.classList.add('on');}
 function tadaSoon(o){tadaNext=o;}          // for things found while playing: starts when this frame is done
 function endTada(){
  if(!tada)return;const back=tada.from;tada=null;tadaCv.classList.remove('on');
@@ -96,6 +96,7 @@ for(const ch of CHESTS){
 /* ---------- campfire upgrades ---------- */
 // the row he tapped lights up in its color for a moment, and what he got floats up from the button
 function upPop(k){
+ sfx('up');
  const row=$('ups').children[UPS.findIndex(u=>u[0]===k)],b=document.createElement('b');row.style.setProperty('--c',STATS[k].col);
  b.className='gain';b.textContent=(n=>'+'+(n<1?Math.round(n*100)+'%':n))(statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k])-statAt(k,Object.keys(STATS[k].gives)[0],P.lvl[k]-1));row.append(b);row.classList.add('got');
 }

@@ -8,6 +8,7 @@ addEventListener('keydown',e=>{
  if((keymap[e.code]||actmap[e.code])&&isTouch&&!coarse)useKeys();
  if(keymap[e.code]){K[keymap[e.code]]=true;e.preventDefault();}
  if(actmap[e.code]){if(!e.repeat)act[actmap[e.code]]=true;hold[actmap[e.code]]=true;e.preventDefault();}
+ if(e.code==='Escape'&&phase==='build'){closeBox();return;}
  if(e.code==='Escape'&&phase==='rest'){$('leave').click();return;}
  if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM')pause(phase==='play');
 });
@@ -48,7 +49,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ================================================================
    SCREENS
    ================================================================ */
-const OVS=['ovTitle','ovRest','ovDead','ovWin','ovPause'];
+const OVS=['ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
 function show(id){document.activeElement?.blur?.();document.body.classList.toggle('playing',!id&&phase==='play');OVS.forEach(o=>$(o).classList.toggle('on',o===id));}
 function pause(on){
  if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();show('ovPause');}
@@ -129,18 +130,18 @@ const KEYCAPS=document.querySelectorAll('#keys [data-k]');
 function updButtons(){
  setUI('nAmmo','text',String(P.ammo));setUI('chg','cd',Math.min(1,P.charge/TUNE.chargeTime).toFixed(2));
  const sw=$('bSwing').querySelector('span'),sh=$('bShoot').querySelector('span');
- const mw=weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;
+ const mw=homeIn?homeVerb()||'Pick up':weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;
  if(sh.textContent!==rw)sh.textContent=rw;
- setUI('bShoot','hide',P.ranged==='none');setUI('bShoot','off',P.ammo<shotCost());
- setUI('bSwing','off',P.st<=0);setUI('bRoll','off',P.st<=0);
+ setUI('bShoot','hide',P.ranged==='none'||homeIn);setUI('bHeal','hide',homeIn);setUI('bShoot','off',P.ammo<shotCost());
+ setUI('bSwing','off',homeIn?!homeVerb():P.st<=0);setUI('bRoll','off',P.st<=0);
  setUI('nJuice','text',String(P.juice));const low=P.juice>0&&P.healT<=0&&P.hp<P.maxHp*TUNE.healLow;for(const id of['bHeal','kJuice']){setUI(id,'off',P.juice<=0);$(id).classList.toggle('low',low);}
  const ci=nearCamp(),camp=ci>=0;setUI('bRest','hide',!(phase==='play'&&(camp||nearThing)&&!B.active));
- const rs=$('bRest').querySelector('span'),rt=camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp);
+ const rs=$('bRest').querySelector('span'),rt=atLadder()?'Climb up':camp?(SAVE.camps[ci]?'Rest here':'Light fire'):nearThing?.verb||'';if(rs.textContent!==rt)rs.textContent=rt;setUI('bRestFire','hide',!camp||atLadder());
  if(!isTouch){
   for(const k of KEYCAPS)k.classList.toggle('down',!!(K[k.dataset.k]||hold[k.dataset.k]));
-  setUI('kSwing','off',P.st<=0);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none');setUI('kShoot','off',P.ammo<shotCost());
+  setUI('kSwing','off',homeIn?!homeVerb():P.st<=0);setUI('kJuice','hide',homeIn);setUI('kRoll','off',P.st<=0);setUI('kShoot','hide',P.ranged==='none'||homeIn);setUI('kShoot','off',P.ammo<shotCost());
   setUI('kRest','hide',!((camp||nearThing)&&!B.active));
-  for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
+  for(const[id,t]of[['kSwing',mw],['kShoot',rw+' ('+P.ammo+')'],['kJuice','Heal '+P.juice],['kRest',camp&&SAVE.camps[ci]&&!atLadder()?'Rest':rt]]){const s=$(id).firstElementChild;if(s.textContent!==t)s.textContent=t;}
  }
  for(const[id,r]of[['juice',hudBox],['juiceRow',juiceBox]])setUI(id,'box',{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
 }
@@ -149,6 +150,7 @@ function updButtons(){
    DRAWING
    ================================================================ */
 function draw(){
+ if(homeIn){drawHome();return;}   // up in the treehouse: home.js
  const zoom0=zoomIn(),foe=windingUp()?P.swing.foe:null;   // crit.js
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#120b1f';ctx.fillRect(0,0,W,H);
  const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:foe?(P.x+foe.x)/2:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:foe?(P.y+foe.y)/2:P.y+P.face.y*30;
@@ -177,13 +179,13 @@ function draw(){
  list.sort((a,b)=>a[0]-b[0]);for(const a of list)a[1]();
  drawBullets();drawParts();drawBigOver();
  // Eli gets drawn in front of the treehouse, so he can't vanish behind it
- if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<100)drawEli();}
+ if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<(builtRooms().length>1?190:100))drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
  drawBeam();
  ctx.setTransform(DPR,0,0,DPR,0,0);drawNight();drawRareGlow();
  world();
  drawKit('glow',L,Rr,U,D);drawLights(on);
- if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
+ if(!isTouch&&phase==='play'&&nearCamp()>=0&&!B.active){const c=CAMPS[nearCamp()];label(atLadder()?'Press E to climb up':SAVE.camps[nearCamp()]?'Press E to rest':'Press E to light the fire',c.x,c.y+(c.tree?108:70),GOLD,14);}
  drawThingMark();drawFireWay();
  drawTexts();
  ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -437,7 +439,7 @@ function drawMap(){
  g.fillStyle='rgba(18,8,32,.93)';for(let y=0;y<SEEN.h;y++)for(let x=0;x<SEEN.w;x++)if(!SAVE.seen[y*SEEN.w+x])g.fillRect(WORLD.x+x*100-1,WORLD.y+y*100-1,102,102);
  for(const s of KIT.sights)if(SAVE.sights[s.id]){g.fillStyle='#ffcf3b';g.strokeStyle=OUT;g.lineWidth=14;g.beginPath();g.arc(s.x,s.y,38,0,6.283);g.stroke();g.fill();}
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
- g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(P.x,P.y,80,0,6.283);g.fill();g.stroke();
+ g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(homeIn?TREEHOUSE.x:P.x,homeIn?TREEHOUSE.y:P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
  g.setTransform(1,0,0,1,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
  for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}

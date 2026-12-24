@@ -356,7 +356,7 @@ function updCats(dt){
 const SAVEKEY='eli-vs-glord-world-1';let hasSave=false;
 function saveGame(){
  if(phase==='title')return;
- try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,
+ try{localStorage.setItem(SAVEKEY,JSON.stringify({gates:SAVE.gates,chests:SAVE.chests,camps:CAMPS.filter((c,i)=>SAVE.camps[i]).map(c=>c.name),seen:Array.from(SAVE.seen).join(''),sights:SAVE.sights,cats:SAVE.cats,flags:SAVE.flags,deaths:SAVE.deaths,time:SAVE.time,clock:SAVE.clock,home:SAVE.home,
   p:{goo:P.goo,pile,badges:P.badges,hats:P.hats,lvl:P.lvl,melee:P.melee,ranged:P.ranged,owned:P.owned,camp:CAMPS[P.camp].name}}));}catch(e){}
 }
 // campfires that moved or went away: an old save gets the one that took over
@@ -368,7 +368,7 @@ function loadGame(){
   pile=s.p.pile||null;if(s.p.badges){const ok=a=>(a||[]).filter(k=>BADGES[k]);P.badges={own:ok(s.p.badges.own),on:ok(s.p.badges.on)};spawnMonsters();}
   if(s.p.hats)P.hats={own:(s.p.hats.own||[]).filter(k=>HATBOX[k]),on:HATBOX[s.p.hats.on]?s.p.hats.on:null};
   Object.assign(P,{goo:s.p.goo,lvl:{...P.lvl,...s.p.lvl},melee:s.p.melee,ranged:s.p.ranged,owned:s.p.owned,camp:Math.max(0,CAMPS.findIndex(c=>c.name===s.p.camp))});
-  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);B.dead=!!SAVE.flags.glordBeaten;refill();buildWorld();resetCats();hasSave=true;$('start').textContent='Keep exploring';$('wipe').style.display='';
+  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);B.dead=!!SAVE.flags.glordBeaten;refill();buildWorld();resetCats();if(s.home)for(const k in SAVE.home)SAVE.home[k]=s.home[k]??SAVE.home[k];hasSave=true;$('start').textContent='Keep exploring';$('wipe').style.display='';
  }catch(e){}
 }
 function wipeGame(){phase='title';try{localStorage.removeItem(SAVEKEY);}catch(e){}}

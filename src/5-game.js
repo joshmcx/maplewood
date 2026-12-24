@@ -167,7 +167,7 @@ function updSwing(dt){
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
   if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)||o===S.foe){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- if(pr>=.5&&!S.chests){S.chests=true;for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
+ if(pr>=.5&&!S.chests){S.chests=true;hitCages(S);for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
 }
 // the sledgehammer comes down
@@ -440,9 +440,11 @@ function rest(i){
    GAME LOOP
    ================================================================ */
 function update(dt){
- SAVE.time+=dt;updClock(dt);
+ SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
+ updClock(dt);updJar();updRunners(dt);
  updEli(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
- if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
+ if(act.rest&&!B.active&&atLadder())enterHome();
+ else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
 }
 function updFx(dt){

@@ -603,6 +603,7 @@ function drawTreehouseTop(){
  // flag
  ctx.strokeStyle=OUT;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+30,y-50);ctx.lineTo(x+30,y-98);ctx.stroke();ctx.strokeStyle='#8a5a32';ctx.lineWidth=2.5;ctx.stroke();
  ctx.beginPath();ctx.moveTo(x+31,y-97);for(let i=1;i<=6;i++)ctx.lineTo(x+31+i*5,y-97+i*1.2+Math.sin(T*5-i*.8)*2.4*i/6);for(let i=6;i>=1;i--)ctx.lineTo(x+31+i*5,y-80-i*1.2+Math.sin(T*5-i*.8)*2.4*i/6);ctx.lineTo(x+31,y-80);ctx.closePath();inked(LIME,2.2);
+ homeOutside(x,y);   // what he has built: home-eli.js
  drawCampfire(x+52,y+60,true);
  label('Treehouse',x,y+90,'#fff',15);
 }

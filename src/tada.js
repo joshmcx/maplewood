@@ -9,6 +9,8 @@ const TADA={
  juice:  {time:7,  skip:1.1},
  lamp:   {time:7,  skip:1.1},
  sash:   {time:7,  skip:1.1},
+ friend: {time:8,  skip:1.1},
+ thing:  {time:7,  skip:1.1},
 };
 const tadaCv=$('tada'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tada=null,tadaNext=null;
@@ -101,7 +103,7 @@ function upPop(k){
 /* ---------- enough goo for an upgrade ---------- */
 const canUpgrade=()=>P.goo>=upgradeCost();   // there's always Strength to buy
 let upTold=false,upSince=-9;
-const allQuiet=()=>phase==='play'&&!B.active&&banner.t<=0&&!fellNow()&&!INV.bye&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
+const allQuiet=()=>phase==='play'&&!homeIn&&!B.active&&banner.t<=0&&!fellNow()&&!INV.bye&&!noteAt&&!enemies.some(e=>!e.dead&&e.state!=='idle'&&Math.hypot(e.x-P.x,e.y-P.y)<900);   // nothing is after Eli and no other message is up
 let upWas=false;
 function tellUpgrade(){
  const can=canUpgrade();if(can&&!upWas)upSince=T;if(!can)upTold=false;upWas=can;

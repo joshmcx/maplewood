@@ -80,6 +80,9 @@
 #bookInvite{position:absolute;z-index:3;right:calc(16px + env(safe-area-inset-right));top:calc(80px + env(safe-area-inset-top));width:226px;padding:11px 15px;border:3px solid var(--ink);border-radius:18px;background:var(--cream);font-size:16px;line-height:21px;font-weight:700;text-align:left;animation:bookPop .3s ease-out}
 #bookInvite::before{content:"";position:absolute;right:17px;top:-10px;width:14px;height:14px;background:var(--cream);border:3px solid var(--ink);border-right:0;border-bottom:0;transform:rotate(45deg)}
 .paneled #bookInvite{display:none}@keyframes bookPop{from{opacity:0;transform:translateY(-8px)}}@media (prefers-reduced-motion:reduce){#bookInvite{animation:none}}
+#logPeek{position:absolute;inset:0;z-index:30;background:var(--cream);padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}#logPeek h2{font:600 27px/1.1 Fredoka,sans-serif;margin:0}#logPeek p{margin:0;font-size:16px;line-height:1.35}#logPeek pre{flex:1;overflow:auto;margin:0;padding:12px;border-radius:14px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.45 Nunito,sans-serif}#logPeek .btn{text-align:center;flex:none}
+.foldx #logPeek{right:auto;width:var(--fa)}
+.info .peek{border:0;background:none;padding:0;min-height:44px;margin:-4px 0 -8px;font-weight:800;font-size:15px;color:var(--teal);text-decoration:underline;text-align:left}
 
 /* ---------- title: the name of the game is a painted sign, the button a plank ---------- */
 #titlePic{display:block}
@@ -133,8 +136,10 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 .btn{display:block;width:100%;min-height:48px;padding:10px 18px;border:3px solid var(--ink);border-radius:16px;background:#fff;text-align:left;font-weight:800;font-size:16px;line-height:1.3}
 .btn.main{background:var(--teal);color:#fff}.btn:active{transform:translateY(2px)}
 #book{position:absolute;top:calc(16px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:50px;height:50px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);padding:9px;z-index:3}
+#zoom{position:absolute;top:calc(76px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:50px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);overflow:hidden;z-index:3}
+#zoom button{display:block;width:44px;height:46px;padding:9px;border:0;background:none}#zoom button+button{border-top:2px solid rgba(74,47,69,.25)}#zoom button:disabled{opacity:.3}#zoom svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;display:block}
 #act{position:absolute;right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:3px solid var(--ink);background:var(--teal);color:#fff;font:600 17px/1.12 Fredoka,sans-serif;padding:6px;opacity:0;transform:scale(.7);pointer-events:none;transition:.16s;z-index:3}
-#act.on{opacity:1;transform:none;pointer-events:auto}.paneled #act,.paneled #book,#title.on~#act{opacity:0;pointer-events:none}
+#act.on{opacity:1;transform:none;pointer-events:auto}.paneled #act,.paneled #book,.paneled #zoom,#stage:has(#home.on) #zoom,#title.on~#act{opacity:0;pointer-events:none}
 #banner{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-24px);opacity:0;transition:.3s;background:var(--cream);border:3px solid var(--ink);border-radius:18px;padding:8px 18px;text-align:center;pointer-events:none;max-width:min(340px,calc(100% - 150px))}
 #banner.on{opacity:1;transform:translate(-50%,0)}#banner b{display:block;font:600 19px/1.2 Fredoka,sans-serif}#banner span{font-size:15px;line-height:1.3;display:block}
 .foldx #banner{left:calc(var(--fa)/2)}.foldx #toast{left:calc(var(--fa)/2)}
@@ -153,6 +158,15 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 .who b{display:block;font:600 26px/1.1 Fredoka,sans-serif}.who span{font-size:15px;line-height:1.3;display:block}
 .say{font-size:19px;line-height:1.45;margin:14px 0;flex:1 0 auto}.ghost{opacity:0}
 .foot{display:flex;flex-direction:column;gap:10px;flex:none}.short .say{font-size:17px;margin:8px 0}
+#guide{position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));max-width:min(330px,calc(100% - 96px));display:none;z-index:3;border:3px solid var(--ink);border-radius:16px;background:var(--cream);overflow:hidden}
+#guide.on{display:flex}.paneled #guide,#stage:has(#home.on) #guide{display:none}#guide button{border:0;background:none;min-height:46px;padding:5px 12px 5px 7px;display:flex;align-items:center;gap:7px;text-align:left;font-weight:800;font-size:16px;line-height:1.2}
+#guide i{flex:none;width:34px;height:34px;border-radius:50%;background:#ff7e67;color:#fff;display:grid;place-items:center;transition:transform .25s}#guide svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}#guide.near i{background:#7fc8a9}
+#guideNext{border-left:2px solid rgba(74,47,69,.25)!important;padding:5px 11px!important;width:46px}#guide:not(.many) #guideNext{display:none}
+#stage:has(#guide.on) #banner{top:calc(82px + env(safe-area-inset-top))}#stage:has(#newer.on) :is(#banner,#guide){visibility:hidden}
+#panel.news h2{font:600 27px/1.1 Fredoka,sans-serif;margin:0}.news .soft{margin:0 0 14px;font-size:15px;color:#6f5268}.newsList{margin:12px 0;padding-left:22px;font-size:17px;line-height:1.4}.newsList li{margin:0 0 8px}.newsList li::marker{color:#ff7e67}#panel.news .btn{text-align:center;flex:none}.side #panel.news{top:auto}
+#newerList .newsList{margin:4px 0;font-size:15px;padding-left:19px}#newerList li{margin:0 0 3px}
+#newer{position:absolute;z-index:9;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:min(330px,calc(100% - 96px));display:none;grid-template-columns:1fr 1fr;gap:10px;background:var(--cream);border:3px solid var(--ink);border-radius:20px;padding:12px 14px;box-shadow:0 5px 0 rgba(74,47,69,.18)}
+#newer.on{display:grid}#newer div{grid-column:1/3}#newer b{display:block;font:600 19px/1.2 Fredoka,sans-serif}#newer span{display:block;font-size:15px;line-height:1.35;margin-top:2px}#newer .btn{text-align:center;padding:8px}
 #title{position:absolute;inset:0;display:none;z-index:8;background:#8fcdf0}#title.on{display:block}#titlePic{position:absolute;inset:0;width:100%;height:100%}
 #titleBox{position:absolute;text-align:center;left:50%;top:12%;transform:translateX(-50%)}#title h1{font:600 42px/1.05 Fredoka,sans-serif;margin:0 0 20px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -164,9 +178,12 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 <div id="toast" aria-live="polite"><canvas></canvas><span></span></div>
 <div id="note" aria-live="polite"><b></b><p></p></div>
 <button id="book" aria-label="Open the friend book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg></button>
+<div id="guide"><button id="guideGo" aria-label="Show me the way"><i id="guideArrow"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></i><span id="guideText"></span></button><button id="guideNext" aria-label="Something else to do"><svg viewBox="0 0 24 24"><path d="M5 9h13l-4-4M19 15H6l4 4"/></svg></button></div>
+<div id="zoom"><button id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
 <button id="act"><span></span></button>
 <div id="panel" role="dialog"></div>
 <div id="title" class="on"><canvas id="titlePic" role="img" aria-label="Miri and friends in front of the treehouse"></canvas><div id="titleBox"><h1>Room for One More</h1><button id="start" class="btn main">Come on in</button></div></div>
+<div id="newer" role="status"><div><b>There's something new</b><div id="newerList"></div><span>You keep everything.</span></div><button id="newerNo" class="btn">Later</button><button id="newerGo" class="btn main">Update</button></div>
 <div id="safe"></div>
 </div>
 <script>
@@ -197,6 +214,7 @@ homeOutside=()=>0,
 inBones=()=>0,
 kneeling=()=>0,
 lerp2=()=>0,
+loudAt=()=>0,
 openCells=new Map(),
 poseKneel=()=>0,
 shape=()=>0,
@@ -357,6 +375,8 @@ const VIEW={rot:false,k:1,x:0,y:0,pw:0},at=e=>({x:e.clientX,y:e.clientY});
    axis 'y' = held upright, it runs side to side. null = closed, or some other screen. Safari doesn't say when a phone is folded: only the size changes. */
 const FOLD={axis:null,a:0,b:0};
 let shapeNow='';
+/* How much of the world she sees. zoomBase fits the screen, zoomBy is her own choice (the + and - buttons, or two fingers) and is kept in the browser. */
+const ZOOMS=[.6,.78,1,1.3];let zoomBase=1,zoomBy=1;
 function resize(){
  const o=$('stage').getBoundingClientRect();W=Math.round(o.width)||innerWidth;H=Math.round(o.height)||innerHeight;
  const wide=Math.abs(W-951)<=14&&H<=690&&H>=440,tall=Math.abs(W-669)<=14&&H>=740&&H<=960;
@@ -365,8 +385,10 @@ function resize(){
  const side=W>=760&&W>H*1.15||W>H*1.5,shape=(FOLD.axis?'fold'+FOLD.axis+' ':'')+(side?'side':'bottom')+(H<=400?' short':'')+(W<=480?' narrow':'');
  const st=$('stage');st.className=shape+(st.classList.contains('paneled')?' paneled':'');st.style.setProperty('--fa',FOLD.a+'px');st.style.setProperty('--fb',FOLD.b+'px');
  DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;
- zoom=clamp(Math.min(W/470,H/330),1.1,2);
- const s=clamp(Math.round(DPR*zoom*2)/2,1,2);if(s!==tileScale){tileScale=s;tiles=new Map();}
+ zoomBase=clamp(Math.min(W/620,H/430),.98,1.55);zoom=zoomBase*zoomBy;
+ // the ground is painted for the middle zoom, so zooming doesn't mean painting it all again. Keep enough tiles for the widest view
+ const s=clamp(Math.round(DPR*zoomBase*2)/2,1,2);if(s!==tileScale){tileScale=s;tiles=new Map();}
+ const far=zoomBase*ZOOMS[0]*TILE;maxTiles=(Math.ceil(W/far)+1)*(Math.ceil(H/far)+1)+4;
  const c=getComputedStyle($('safe'));SA.t=parseFloat(c.paddingTop)||0;SA.r=parseFloat(c.paddingRight)||0;SA.b=parseFloat(c.paddingBottom)||0;SA.l=parseFloat(c.paddingLeft)||0;
  lightCv.width=Math.ceil(W/2);lightCv.height=Math.ceil(H/2);
  if(shape!==shapeNow){shapeNow=shape;dispatchEvent(new CustomEvent('shape',{detail:shape}));}   // she folded or unfolded it: rearrange, keep her place
@@ -924,10 +946,11 @@ function swingFx(S){
  else if(P.melee==='stick')for(let i=0;i<(S.heavy?9:4);i++){const b=a+side*(i/(S.heavy?8:3)-.5)*S.arc*.8;parts.push({x:P.x+Math.cos(b)*R*.82,y:P.y+6+Math.sin(b)*R*.82,vx:Math.cos(b+side)*90,vy:Math.sin(b+side)*60-40,t:.2+Math.random()*.2,col:i%2?'rgba(214,240,255,.8)':'rgba(214,202,180,.6)',r:2+Math.random()*2});}
  if(S.spin||S.heavy)dust(P.x,P.y+13,S.spin?8:5,120);else if(!S.slam&&Math.abs(fx)>.5)dust(P.x-fx*13,P.y+11,2,30);
 }
-function crack(x,y,r){cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
+function crack(x,y,r){sfx('thump',loudAt(x,y)*clamp(r/70,.35,1));cracks.push({x,y,r,t:2.5,seed:Math.random()*9});if(cracks.length>8)cracks.shift();parts.push({x,y,vx:0,vy:0,t:.35,col:'#fff',r:r*.45,ring:true});}
 // something got hit: freeze for a blink, bump the camera, throw sparks the way the hit went
 function hitFx(e,dx,dy,dmg,kb,small){
  const S=P.swing,first=small||!S||S.hits.size<=1,big=dmg>=30;
+ sfx(!small&&S&&(S.heavy||S.spin)?'bigHit':'hit',small?.6:1);
  stop=Math.max(stop,small?.02:first?Math.min(.12,.012+dmg*.0022):.015);
  e.sqv=(e.sqv||0)+(big?15:9);e.hitT=.16;e.tilt=dx*(big?.5:.28);
  if(!small){kick(dx,dy,clamp(dmg*.22,2.5,10));if(big)shake=Math.max(shake,6);}
@@ -947,7 +970,7 @@ function knockOut(e,dx,dy,kb){
  stop=Math.max(stop,.07);
 }
 function popFall(f){
- const e=f.e;poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
+ const e=f.e;sfx('pop',loudAt(e.x,e.y));poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
  for(let i=0;i<Math.min(6,e.goo+1);i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*130-50,t:1.2,home:.22+i*.04,col:LIME,r:4});}
 }
 // drops of goo hop out, then fly to Eli
@@ -4312,11 +4335,23 @@ const keymap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'lef
 addEventListener('keydown',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(keymap[e.code]&&phase==='play'){K[keymap[e.code]]=true;P.goal=null;e.preventDefault();}
  if(e.repeat)return;if((e.code==='KeyE'||e.code==='Space'||e.code==='Enter')&&phase==='play'){e.preventDefault();doAct();}
- if(e.code==='KeyB'&&phase==='play')openBook();if(e.code==='Escape')closePanel();});
+ if(e.code==='KeyB'&&phase==='play')openBook();if(phase==='play'&&(e.key==='+'||e.key==='='))zoomStep(1);if(phase==='play'&&e.key==='-')zoomStep(-1);if(e.code==='Escape')closePanel();});
 addEventListener('keyup',e=>{if(keymap[e.code])K[keymap[e.code]]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;joy=null;});
 const toWorld=p=>({x:camX+p.x/zoom,y:camY+p.y/zoom});
-cv.addEventListener('pointerdown',e=>{const p=at(e);if(phase==='home'){HOME.down?.(p,e);tapAt={id:e.pointerId,...p,t:performance.now()};return;}if(phase!=='play')return;
+/* zooming: the view glides there, because camZ takes up the difference */
+function setZoom(v,keep){v=clamp(v,ZOOMS[0],ZOOMS[3]);if(!keep)camZ*=zoomBy/v;else if(phase!=='talk')camZ=1;zoomBy=v;zoom=zoomBase*v;zoomShow();try{localStorage.setItem(SAVEKEY+'-zoom',String(+v.toFixed(3)));}catch(e){}}
+function zoomStep(d){const v=d>0?ZOOMS.find(z=>z>zoomBy+.02):ZOOMS.findLast(z=>z<zoomBy-.02);if(v){setZoom(v);sfx('tap');}}
+function zoomShow(){$('zoomIn').disabled=zoomBy>=ZOOMS[3]-.02;$('zoomOut').disabled=zoomBy<=ZOOMS[0]+.02;}
+$('zoomIn').addEventListener('click',()=>zoomStep(1));$('zoomOut').addEventListener('click',()=>zoomStep(-1));
+{let v=1;try{v=+localStorage.getItem(SAVEKEY+'-zoom')||1;}catch(e){}zoomBy=clamp(v,ZOOMS[0],ZOOMS[3]);zoomShow();}
+const fingers=new Map();let pinch=null;
+const spread=()=>{const[a,b]=[...fingers.values()];return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y));};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;fingers.set(e.pointerId,at(e));if(fingers.size===2)pinch={d:spread(),z:zoomBy};});
+cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,at(e));if(pinch&&fingers.size===2&&phase==='play')setZoom(pinch.z*spread()/pinch.d,true);});
+for(const n of['pointerup','pointercancel','lostpointercapture'])addEventListener(n,e=>{fingers.delete(e.pointerId);if(!fingers.size)pinch=null;});
+cv.addEventListener('wheel',e=>{if(phase!=='play')return;e.preventDefault();setZoom(zoomBy*Math.exp(-e.deltaY*.0015),true);},{passive:false});
+cv.addEventListener('pointerdown',e=>{const p=at(e);if(pinch){joy=null;tapAt=null;P.goal=null;return;}if(phase==='home'){HOME.down?.(p,e);tapAt={id:e.pointerId,...p,t:performance.now()};return;}if(phase!=='play')return;
  tapAt={id:e.pointerId,...p,t:performance.now()};joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,on:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{const p=at(e);if(phase==='home'){HOME.move?.(p,e);return;}if(joy&&e.pointerId===joy.id){joy.x=p.x;joy.y=p.y;if(!joy.on&&Math.hypot(p.x-joy.ox,p.y-joy.oy)>14){joy.on=true;P.goal=null;}}});
 const lift=(e,ok)=>{const p=at(e),t=tapAt;tapAt=null;if(phase==='home'){HOME.up?.(p,e);if(ok&&t&&Math.hypot(p.x-t.x,p.y-t.y)<14)HOME.tap?.(p);return;}
@@ -4326,9 +4361,10 @@ cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passi
 for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
 // tap on somebody: walk over and do it. Tap on the ground: walk there
 function tapWorld(p){
- let best=null,bd=46;for(const a of ACTORS)if(!a.hidden&&verbOf(a)){const d=Math.min(Math.hypot(a.x-p.x,a.y-p.y),Math.hypot(a.x-p.x,a.y-34*(a.size/.66)-p.y));if(d<bd){bd=d;best=a;}}
+ let best=null;const reach=Math.max(46,38/zoom);let bd=reach;for(const a of ACTORS)if(!a.hidden&&verbOf(a)){const d=Math.min(Math.hypot(a.x-p.x,a.y-p.y),Math.hypot(a.x-p.x,a.y-34*(a.size/.66)-p.y));if(d<bd){bd=d;best=a;}}
  if(!best)for(const o of KIT.things)if(!o.when||o.when()){const d=Math.min(Math.hypot(o.x-p.x,o.y-p.y),Math.hypot(o.x-p.x,o.y-24-p.y));if(d<bd){bd=d;best=o;}}
  if(best&&Math.hypot(best.x-P.x,best.y-P.y)<(best.near||best.r)*.95){P.goal=null;target=best;doAct();return;}
+ if(!best)logTap(p);
  P.goal={path:findPath(P,best||p),use:best,t:0};parts.push({kind:'ring',x:best?best.x:p.x,y:best?best.y:p.y,t:.45,life:.45});sfx('tap',.5);
 }
 // a rough way around houses and fences: squares of 26, good for about 900 steps
@@ -4353,7 +4389,7 @@ function findTarget(){
  for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y)+14;if(d<o.r+14&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}
  target=best;nearThing=best&&!ACTORS.includes(best)?best:null;
 }
-function doAct(){if(phase!=='play'||busy||!target)return;const a=target;P.goal=null;sfx('tap');const dx=a.x-P.x;if(Math.abs(dx)>4)P.face={x:Math.sign(dx),y:0};if(ACTORS.includes(a))a.act(a);else useThing(a);}
+function doAct(){if(phase!=='play'||busy||!target)return;const a=target;logActs++;P.goal=null;sfx('tap');const dx=a.x-P.x;if(Math.abs(dx)>4)P.face={x:Math.sign(dx),y:0};if(ACTORS.includes(a))a.act(a);else useThing(a);}
 /* ---------- walking ---------- */
 let stepT=0;
 function updMiri(dt){
@@ -4421,7 +4457,7 @@ function focus(){
 let camZ=1,camOn=null;   // camOn: look at this spot instead of at Miri (for a little show)
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#9ccb6b';ctx.fillRect(0,0,W,H);
- const z0=zoom,want=phase==='talk'?1.22:1;camZ+=(want-camZ)*.08;zoom=z0*camZ;
+ const z0=zoom,want=phase==='talk'?Math.max(1.22,1.22/zoomBy):1;camZ+=(want-camZ)*.08;zoom=z0*camZ;
  const f=focus(),vw=W/zoom,vh=H/zoom,o=camOn||(phase==='talk'&&talkWith?{x:(P.x+talkWith.x)/2,y:Math.max(P.y,talkWith.y)-22}:{x:P.x+P.face.x*14,y:P.y-22});
  const gx=clamp(o.x-f.x/zoom,WORLD.x,WORLD.x+WORLD.w-vw),gy=clamp(o.y-f.y/zoom,WORLD.y,WORLD.y+WORLD.h-vh);
  if(!camReady){camX=gx;camY=gy;}else{camX+=(gx-camX)*.1;camY+=(gy-camY)*.1;}
@@ -4466,7 +4502,7 @@ function frame(dt){
  T+=dt;
  if(phase==='play'||phase==='talk'){if(phase==='play'||P.goal)updMiri(dt);updActors(dt);if(phase==='play')updWorld(dt);}
  if(phase==='talk')updTalk(dt);if(phase==='home')HOME.update(dt);
- updFx(dt);
+ updFx(dt);logUpdate(dt);guideUpdate(dt);
  const v=phase==='play'&&target&&!busy?verbOf(target)||'':'';if(v!==btn){btn=v;const b=$('act');b.classList.toggle('on',!!v);if(v)b.querySelector('span').textContent=v;}
  if(phase==='home')HOME.draw();else draw();
 }
@@ -4953,6 +4989,92 @@ function giveaway(id,x,y,title,text){const k='find-'+id,there=()=>!SAVE.flags[k]
 giveaway('teapot',1010,1290,'Free to a good home','A teapot with a note: "Pours left. Otherwise perfect."');
 giveaway('lamp',3700,3640,'Lost property','A lamp from the drive-in, with a ticket: "Take me. I was in every film."');
 
+/* ================= WHAT'S NEW =================
+   EVERY release that goes live gets a line here: n goes up by one, and 1 to 4 short things to look for. For any player, no names of real people.
+   The card in an older game fetches news.json (build.py writes it from this list) and shows everything since the release it is.
+   If somebody just reloads, the same list greets them once, counted from the last release they played (kept as SAVEKEY-rel). */
+const RELEASES=[
+ {n:1,items:['The very first version, with a goat in it']},
+ {n:2,items:['Zoom in and out: the + and - buttons, or two fingers','A little compass in the corner knows where to go next. Tap it and follow the paw prints','The game tells you when there\'s something new']},
+];
+const RELEASE=RELEASES[RELEASES.length-1].n;
+let newsUsed=0;try{newsUsed=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
+const newsSince=(list,n)=>list.filter(r=>r.n>n).sort((a,b)=>b.n-a.n).flatMap(r=>r.items);
+function newsSeen(n=RELEASE){newsUsed=Math.max(n,newsUsed);try{localStorage.setItem(SAVEKEY+'-rel',String(newsUsed));}catch(e){}}
+function newsList(items,most){const l=node('ul','newsList');for(const t of items.slice(0,most))l.append(node('li','',t));if(items.length>most)l.append(node('li','','And '+(items.length-most)+' more small things'));return l;}
+function newsOpen(items){const p=openPanel('news');phase='panel';p.replaceChildren(node('h2','','What\'s new'),newsList(items,9),node('p','soft','Notes you send can now bring a short play log along. You can read it first, or switch it off.'),button('Lovely',true,()=>{newsSeen();closePanel();}));}
+// before there was a list, a save without a number was made by release 1
+function newsStart(){const from=newsUsed||(hasSave?1:RELEASE);const items=newsSince(RELEASES,from);if(items.length)newsOpen(items);else newsSeen();}
+
+/* ================= THE PLAY LOG =================
+   Kept in this browser only. A short summary goes along when a player sends a note (they can read it there, and leave it out).
+   What's in it: minutes per place, places never seen, walking around without finding anything ("lost"), taps on things that don't answer,
+   hints used, and where each visit ended. Nothing about the person or the phone apart from the screen size.
+   Other files can add: logIt('kind','what') counts it. */
+const LOGKEY=SAVEKEY+'-log',LOG={visits:0,sec:0,zones:{},dead:{},lost:[],ends:[],count:{},since:''};
+try{Object.assign(LOG,JSON.parse(localStorage.getItem(LOGKEY))||{});}catch(e){}
+let logOn=0,logTrack=[],logActs=0,logLostAt=-1e9,logMiss=null,logT=0;
+const logBump=(o,k,n=1)=>{o[k]=Math.round(((o[k]||0)+n)*10)/10;};
+function logIt(kind,what){logBump(LOG.count,kind+(what?':'+what:''));}
+function logPlace(x=P.x,y=P.y){if(SAVE.home.in&&phase==='home')return'Inside the treehouse';if(Math.hypot(x-TREEHOUSE.x,y-TREEHOUSE.y)<320)return'Treehouse';let n=null,d=420;for(const s of KIT.sights){const q=Math.hypot(x-s.x,y-s.y);if(q<d){d=q;n=s;}}return n?n.name:'around '+(AREAS[areaAt(x,y)]?.name||'the edge');}
+function logKeep(){const e=LOG.ends[LOG.ends.length-1];if(logOn&&e)Object.assign(e,{at:logPlace(),min:Math.round((LOG.sec-e.s0)/6)/10,goal:guideNow()?.id||''});try{localStorage.setItem(LOGKEY,JSON.stringify(LOG));}catch(e){}}
+function logDead(what,x,y){const k=what+' @'+Math.round(x/40)*40+','+Math.round(y/40)*40;logBump(LOG.dead,k);const all=Object.entries(LOG.dead);if(all.length>60)LOG.dead=Object.fromEntries(all.sort((a,b)=>b[1]-a[1]).slice(0,40));}
+// a tap that found nothing to do. Walking works that way too, so it only counts on somebody who has nothing to say, or again and again on one spot
+function logTap(p){
+ const a=ACTORS.find(a=>!a.hidden&&a.name&&!verbOf(a)&&Math.hypot(a.x-p.x,a.y-26-p.y)<40);if(a)return logDead(a.name,a.x,a.y);
+ const m=logMiss,now=performance.now();if(m&&now-m.t<7000&&Math.hypot(m.x-p.x,m.y-p.y)<48&&Math.hypot(P.x-p.x,P.y-p.y)<130){if(!m.told)logDead('spot',p.x,p.y);m.told=1;m.t=now;}else logMiss={x:p.x,y:p.y,t:now};
+}
+function logUpdate(dt){
+ if(document.hidden||phase==='title')return;
+ if(!logOn){logOn=1;LOG.visits++;LOG.since=LOG.since||new Date().toISOString().slice(0,10);LOG.ends.push({s0:LOG.sec,day:new Date().toISOString().slice(0,10)});LOG.ends=LOG.ends.slice(-6);}
+ LOG.sec+=dt;logT+=dt;if(logT<2)return;const step=logT;logT=0;logBump(LOG.zones,logPlace(),step);
+ if(phase!=='play'||busy){logTrack=[];logActs=0;return;}
+ // lost: two minutes of walking, never far, and nothing found
+ logTrack.push([P.x,P.y]);if(logTrack.length>60)logTrack.shift();if(logActs){logActs=0;logTrack=[];}
+ if(logTrack.length>=60&&T-logLostAt>180){let l=0;for(let i=1;i<logTrack.length;i++)l+=Math.hypot(logTrack[i][0]-logTrack[i-1][0],logTrack[i][1]-logTrack[i-1][1]);
+  const a=logTrack[0];if(l>2200&&Math.hypot(P.x-a[0],P.y-a[1])<l*.4){logLostAt=T;LOG.lost.push([logPlace(),guideNow()?.id||'-']);LOG.lost=LOG.lost.slice(-12);dispatchEvent(new CustomEvent('lost'));}}
+}
+function logText(){
+ logKeep();const m=s=>s<90?Math.round(s)+'s':Math.round(s/60)+'m',z=Object.entries(LOG.zones).sort((a,b)=>b[1]-a[1]),never=['Treehouse',...KIT.sights.filter(s=>s.x<4560&&s.y>0&&s.y<4800).map(s=>s.name)].filter(n=>!LOG.zones[n]);
+ const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>k+(v>1?' x'+v:'')).join('; ');
+ return[`Played: ${LOG.visits} visit${LOG.visits===1?'':'s'}, ${m(LOG.sec)}, since ${LOG.since||'today'}. Release ${RELEASE}.`,
+  `Next up: ${guideNow()?.id||'nothing'}. Friends: ${Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.id+(f.s.friend?' yes':' '+f.s.step)).join(', ')||'none yet'}.`,
+  z.length&&'Time: '+z.slice(0,9).map(([k,v])=>k+' '+m(v)).join(', ')+'.',never.length&&'Never been: '+never.slice(0,14).join(', ')+(never.length>14?' and '+(never.length-14)+' more':'')+'.',
+  LOG.lost.length&&'Wandering: '+LOG.lost.slice(-5).map(l=>l[0]+' ('+l[1]+')').join('; ')+'.',Object.keys(LOG.dead).length&&'No answer from: '+top(LOG.dead,7)+'.',
+  Object.keys(LOG.count).length&&'Did: '+top(LOG.count,10)+'.',LOG.ends.length&&'Stopped at: '+LOG.ends.slice(-4).map(e=>(e.at||'?')+' after '+(e.min||0)+'m').join('; ')+'.'].filter(Boolean).join('\n').slice(0,1500);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)logKeep();});addEventListener('pagehide',logKeep);setInterval(()=>{if(logOn)logKeep();},20000);
+for(const n of['befriend','movein'])addEventListener(n,e=>logIt(n,e.detail));
+
+/* ================= WHERE TO NEXT =================
+   A friendly compass in the corner: what she could do next, and which way it is. Tap it and paw prints show the way for a while.
+   With more than one thing to do, the small button next to it goes to the next one. Settings can switch it off.
+   A friend brings hints by having  where(f) => {x,y,text} (or null when there's nothing to do for them now).
+   Anything else: GUIDES.push({id,where:()=>({x,y,text})||null}). Put what matters most first. Text: up to about 34 letters. */
+const GUIDES=[{id:'treehouse',where:()=>SAVE.flags.sign?null:{x:TREEHOUSE.x,y:TREEHOUSE.y+66,text:'Look inside the treehouse'}},
+ {id:'home',where:()=>{const f=SAVE.with&&FRIENDS[SAVE.with];return f&&f.s.friend&&!f.s.home?{x:TREEHOUSE.x,y:TREEHOUSE.y+66,text:'Show '+f.name+' the treehouse'}:null;}}];
+let guideOff=false,guidePath=null,guideFor=0,guideT=0,guideHere=null;try{guideOff=localStorage.getItem(SAVEKEY+'-guide')==='0';}catch(e){}
+function guideAll(){const out=[];for(const g of GUIDES){const w=g.where();if(w)out.push({id:g.id,...w});}for(const f of Object.values(FRIENDS)){const w=f.where?.(f);if(w)out.push({id:f.id,...w});}return out;}
+function guideNow(){const l=guideAll();return l.find(g=>g.id===SAVE.flags.goal)||l[0]||null;}
+function guideSet(off){guideOff=off;guidePath=null;guideFor=0;try{localStorage.setItem(SAVEKEY+'-guide',off?'0':'1');}catch(e){}}
+function guideTrail(sec,why){const g=guideNow();if(!g)return;guideFor=sec;guidePath=null;logIt('hint '+why,g.id);}
+function guideNext(){const l=guideAll(),i=l.findIndex(g=>g.id===guideNow()?.id);if(l.length<2)return;SAVE.flags.goal=l[(i+1)%l.length].id;sfx('tap');guideTrail(14,'next');}
+$('guideGo').addEventListener('click',()=>{if(phase!=='play'||busy)return;sfx('find',.6);guideTrail(30,'tapped');});$('guideNext').addEventListener('click',()=>{if(phase==='play'&&!busy)guideNext();});
+addEventListener('lost',()=>{if(!guideOff)guideTrail(20,'lost');});
+function guideUpdate(dt){
+ const on=phase==='play'&&!busy&&!guideOff;guideT-=dt;if(guideFor>0&&on)guideFor-=dt;
+ if(guideT<=0){guideT=.25;const l=on?guideAll():[],g=on?l.find(g=>g.id===SAVE.flags.goal)||l[0]:null;guideHere=g;$('guide').classList.toggle('on',!!g);$('guide').classList.toggle('many',l.length>1);
+  if(g){const d=Math.hypot(g.x-P.x,g.y-P.y),t=$('guideText');if(t.textContent!==g.text)t.textContent=g.text;$('guide').classList.toggle('near',d<150);$('guideArrow').style.transform=`rotate(${Math.atan2(g.y-P.y,g.x-P.x)*57.3}deg)`;
+   if(guideFor>0){if(d<90){guideFor=0;guidePath=null;logIt('hint arrived',g.id);}
+    else{const q=guidePath;let near=1e9,at=0;if(q&&q.id===g.id)q.dots.forEach((o,i)=>{const e=Math.hypot(o.x-P.x,o.y-P.y);if(e<near){near=e;at=i;}});
+     if(!q||q.id!==g.id||near>95||at>q.dots.length-6&&d>220){const p=[{x:P.x,y:P.y},...findPath(P,g)],dots=[];let left=30;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.hypot(b.x-a.x,b.y-a.y);while(left<n){dots.push({x:a.x+(b.x-a.x)*left/n,y:a.y+(b.y-a.y)*left/n,r:Math.atan2(b.y-a.y,b.x-a.x)});left+=32;}left-=n;}guidePath={id:g.id,dots,at:0,t:T};}
+     else q.at=Math.max(q.at,at);}}}}
+}
+// paw prints, a couple of dozen ahead of her, and a small bouncing heart over the place itself
+live({x:2400,y:2400,w:9e4,h:9e4,z:'under',draw(g){if(phase!=='play'||!guidePath||guideFor<=0)return;const q=guidePath,k=Math.min(1,guideFor);q.dots.forEach((o,i)=>{const n=i-q.at;if(n<1||n>22||T-q.t<n*.05)return;
+ g.save();g.globalAlpha=k*Math.min(1,(23-n)/8)*(.75+.25*Math.sin(T*5-n*.7));g.translate(o.x,o.y);g.rotate(o.r+1.571);g.scale(1.3,1.3);g.translate(i%2?6:-6,0);g.fillStyle='#fff6e4';g.strokeStyle='#ff7e67';g.lineWidth=2;for(const[x,y,a,b]of[[0,3,5.6,4.6],[-6,-3,2.3,2.9],[-2,-6.4,2.3,3],[2.4,-6.4,2.3,3],[6.4,-3,2.3,2.9]]){g.beginPath();g.ellipse(x,y,a,b,0,0,6.283);g.stroke();g.fill();}g.restore();});}});
+live({x:2400,y:2400,w:9e4,h:9e4,z:'glow',draw(g){const h=guideHere;if(phase!=='play'||!h||guideOff||target||Math.hypot(h.x-P.x,h.y-P.y)>620)return;M.heart(g,h.x,h.y-(h.up||84)-Math.abs(Math.sin(T*2.6))*8,.62);}});
+
 /* ================= THE FRIEND BOOK, and the page for leaving a note =================
    openBook()            opens it where she left it. openBook('gary' | 'note' | 'yours' | 'things' | 'settings') opens that page.
    A friend can have:    blurb, can (text or f=>text), notes(f)=>['what she knows so far', ...] (the newest one is shown in green), back (color behind the photo),
@@ -5095,11 +5217,12 @@ const BOOKPAGE={
  settings(b){
   b.append(bookH('Settings'));
   const s=bookSwitch('Sound',()=>!muted,v=>{muted=!v;try{localStorage.setItem(SAVEKEY+'-mute',muted?'1':'0');}catch(e){}if(v)sfx('find');});
+  const hints=bookSwitch('Show where to go next',()=>!guideOff,v=>guideSet(!v));
   const home=button('Go home',false,bookGoHome);home.append(node('span','','Straight back to the treehouse'));
   const over=button('Start over',false,()=>{const q=node('div','sure');q.append(node('p','','Start over? Everybody in this book forgets you, and you them.'));
    const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();q.scrollIntoView({block:'nearest'});});
   over.append(node('span','','A blank book and an empty treehouse'));
-  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,s);b.append(over,node('p','soft ver','Version 73cf995641'));
+  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,s,hints);b.append(over,node('p','soft ver','Release '+RELEASE+', version d6386a81e6'));
  },
  note:bookNote,yours:bookYours
 };
@@ -5133,7 +5256,7 @@ const noteKeep=()=>bookStore.set('-draft',noteDraft);
 function noteInfo(){
  let near=null,d=700;for(const s of KIT.sights){const q=Math.hypot(P.x-s.x,P.y-s.y);if(q<d){d=q;near=s;}}if(Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<Math.min(d,400))near={name:'The treehouse'+(SAVE.home.in?', inside':'')};
  const w=SAVE.with&&FRIENDS[SAVE.with],st=Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.name+(f.s.friend?'':' (step '+f.s.step+')')).join(', ');
- return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version 73cf995641.`;
+ return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version d6386a81e6.`;
 }
 const noteText=n=>[n.pick,n.t,n.info&&'--\n'+n.info].filter(Boolean).join('\n\n');
 function noteMail(n){
@@ -5155,6 +5278,8 @@ async function noteGo(n,how){
  catch(e){const t=node('textarea','offscreen');t.value=noteText(n);t.readOnly=true;document.body.append(t);t.select();t.setSelectionRange(0,1e5);try{ok=document.execCommand('copy');}catch(_){}t.remove();}
  noteLog(n);return ok?'Copied. Paste it into a message.':'That didn\'t work here. Your note is safe in the book.';
 }
+// the play log, word for word as it would be sent
+function notePeek(){const o=node('div');o.id='logPeek';o.append(node('h2','','The play log'),node('p','soft','This goes with your note, and nowhere else. It helps to see what works in the game and what doesn\'t.'),node('pre','',logText()),button('Close',true,()=>o.remove()));$('stage').append(o);}
 function bookNote(b){
  const h=bookH("What's on your mind?"),picks=node('div','picks'),ta=node('textarea'),said=node('p','said'),info=node('div','info'),acts=node('div','acts');
  for(const t of NOTEPICKS){const c=button(t,false,()=>{noteDraft.pick=noteDraft.pick===t?'':t;noteKeep();show();});c.className='pick';picks.append(c);}
@@ -5165,12 +5290,12 @@ function bookNote(b){
  acts.append(send,share,copy,done);
  function show(){
   for(const c of picks.children){const on=c.textContent===noteDraft.pick;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);}
-  line.replaceChildren(node('b','',noteDraft.info?'This goes along:':'Only your words go.'),noteDraft.info?' '+noteInfo():'');
+  line.replaceChildren(node('b','',noteDraft.info?'This goes along:':'Only your words go.'),noteDraft.info?' '+noteInfo()+' ':'');if(noteDraft.info){const r=node('button','peek','And a short play log. Read it');r.addEventListener('click',e=>{e.stopPropagation();notePeek();});info.append(r);}const old=info.querySelectorAll('.peek');if(old.length>1||!noteDraft.info)old[0]?.remove();
   const no=!noteDraft.t.trim()&&!noteDraft.pick;for(const x of[send,share,copy])x.disabled=no;
   said.textContent=bookSaid;b.classList.toggle('told',!!bookSaid);
  }
  async function go(how){
-  const t=noteDraft.t.trim();if(!t&&!noteDraft.pick)return;const n={id:Date.now(),t,pick:noteDraft.pick,info:noteDraft.info?noteInfo():''};
+  const t=noteDraft.t.trim();if(!t&&!noteDraft.pick)return;const n={id:Date.now(),t,pick:noteDraft.pick,info:noteDraft.info?noteInfo()+'\n'+logText():''};
   const say=await noteGo(n,how);if(!say)return;
   if(how!=='copy'&&!say.startsWith('That')&&!say.startsWith('Copied')&&noteDraft.t.trim()===t){noteDraft.t='';noteDraft.pick='';noteKeep();}   // it's in Your notes now
   if(!bookOpen())return;ta.value=noteDraft.t;ta.blur();bookSaid=say;show();bookRedo('yours');
@@ -5202,6 +5327,32 @@ async function bookAsk(){
 }
 addEventListener('befriend',e=>{bookKey=e.detail;bookAsk();});
 setTimeout(()=>{if(SAVE.book.length)bookAsk();},0);   // she closed the game before it came up
+
+/* ================= A NEW VERSION =================
+   build.py gives every build its own code: it goes in here and in version.txt, next to index.html on the website. If the website's code is
+   a different one, a newer game is out and a small card says so. Without a version.txt (a file on disk, the Claude copy) this stays quiet.
+   Her save is in the browser, so an update never touches it. The # part of the address (where notes go) comes along. */
+const VERSION='d6386a81e6';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
+const newerPage=()=>location.href.split(/[?#]/)[0];
+async function newerCheck(){
+ if(newer||performance.now()-newerAsked<60000||!/^http/.test(location.protocol))return;newerAsked=performance.now();
+ try{const r=await fetch(new URL('version.txt?t='+Date.now(),newerPage()),{cache:'no-store'}),v=r.ok?(await r.text()).trim():'';if(/^[0-9a-f]{10}$/.test(v)&&v!==VERSION){const n=await fetch(new URL('news.json?t='+Date.now(),newerPage()),{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);const items=newsSince(n,RELEASE);newerN=Math.max(RELEASE,...n.map(r=>r.n));$('newerList').replaceChildren(items.length?newsList(items,5):'');newer=v;}}catch(e){}   // offline: try again later
+ newerShow();
+}
+// only when she isn't in the middle of something
+function newerShow(){const calm=phase==='title'||phase==='play'&&!busy||phase==='home'&&!homeBusy&&!homeDeco;$('newer').classList.toggle('on',!!newer&&Date.now()>newerLater&&calm);}
+async function newerGet(){
+ const b=$('newerGo');b.textContent='Fetching...';b.disabled=true;saveGame();
+ // fetch it first, so a bad connection can't leave her on an empty page. cache:'reload' also replaces the browser's old copy
+ const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000);
+ try{const r=await fetch(newerPage(),{cache:'reload',signal:stop.signal});if(!r.ok)throw 0;await r.text();newsSeen(newerN);location.replace(newerPage()+'?v='+newer+location.hash);}
+ catch(e){b.textContent='Try again';b.disabled=false;}
+ clearTimeout(t);
+}
+if(/^\?v=/.test(location.search))try{history.replaceState(null,'',newerPage()+location.hash);}catch(e){}
+$('newerGo').addEventListener('click',newerGet);$('newerNo').addEventListener('click',()=>{newerLater=Date.now()+40*60000;newerShow();sfx('tap');});
+newerCheck();setInterval(newerCheck,3*60000);setInterval(newerShow,700);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)newerCheck();});
 
 /* ================================================================
    GARY THE GOAT: the first friend.
@@ -5239,7 +5390,7 @@ live({x:2400,y:2400,w:9e4,h:9e4,z:'glow',draw(g){
  const hh=b.lines.length*19+15,sx=(a.x-camX)*zoom,sy=(a.y-(a.tall||74*(a.size/.66)))*zoom-camY*zoom;
  let x0=b.w/2+10,x1=W-b.w/2-10;if(FOLD.axis==='x'){if(sx<(FOLD.a+FOLD.b)/2)x1=FOLD.a-b.w/2-6;else x0=FOLD.b+b.w/2+6;}
  let by=Math.max(sy,hh+12+SA.t);if(FOLD.axis==='y'&&by>FOLD.a-4&&by-hh<FOLD.b)by=FOLD.a-10;
- if(by-hh<74+SA.t)x1=Math.min(x1,W-b.w/2-74);
+ if(by-hh<184+SA.t)x1=Math.min(x1,W-b.w/2-74);
  const bx=clamp(sx,x0,Math.max(x0,x1)),mx=(P.x-camX)*zoom,my=(P.y-camY)*zoom,low=a!==P&&my-74*zoom<by&&my>by-hh&&Math.abs(mx-bx)<b.w/2+24*zoom&&P.y<=a.y;
  if(low)by=(a.y-camY)*zoom+16+hh;   // under his feet, so it doesn't cover Miri
  g.translate(camX+bx*k,camY+by*k);g.scale(k,k);g.globalAlpha=Math.min(1,b.t*3);
@@ -5327,8 +5478,19 @@ friend({id:'gary',name:'Gary',blurb:'Goat. Collector of orange things.',x:GARYHO
  can:'Eats brambles. All of them. Bring him to some.',
  // for the friend book: what she knows so far, and last what to do next
  notes(f){const s=f.s,c=garyClues();if(!s.met)return[];return s.step<2?['Eats everything except orange things. Those he guards.',c.length?'The taste he lost: orange. It '+garyList()+'.':'He\'s looking for something orange he tasted once.',f.clue(f)]:s.step<6?['It was marmalade. On toast, through the farmhouse window.','He never asked if he lives here, or just stands here.',f.clue(f)]:['Mrs. Plum wrote it on the jar: "He lives here."','He wasn\'t crying. It was very bright.'];},
+ where:garyWhere,
  clue(f){const s=f.s;return s.step===0?'A goat at Honeydew Farm is guarding a pile of orange things.':s.step===1?(garyClues().length>2?'You have three clues. Think it through with Gary.':'Bring Gary something orange. Each one is a clue.'):s.step===2?'Marmalade! Look in the farmhouse pantry, behind the good plates.':s.step===3?garyNeed(s)[1]:s.step===5?'The marmalade is still warm. Gary is by his pile.':'Friends.';}});
 Object.defineProperty(FRIENDS.gary,'hidden',{get(){return this.s.home&&SAVE.with!=='gary';},set(){}});
+// where the compass points for him, step by step
+function garyWhere(f){const s=f.s,o=s.or||{},at=(x,y,text,up)=>({x,y,text,up}),him=t=>at(f.x,f.y,t);
+ if(s.friend){if(!s.home||SAVE.with!=='gary')return null;const b=GARYBRAMBLES.filter(b=>!SAVE.flags['garybramble-'+b.id]).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];return b?at(b.x,b.y+20,'Brambles for Gary to eat'):null;}
+ if(s.step===0)return at(f.x,f.y,'Meet the goat at Honeydew Farm');
+ if(s.step===1){if(garyClues().length>2)return him('Think it through with Gary');if(garyHeld().length)return him('Offer it to Gary');
+  return garyCan('carrot')?at(2074,2944,'Carrots by the washing line'):garyCan('pie')?at(garyPrincess.x,garyPrincess.y,'Princess has pie'):garyCan('crayon')?at(3114,3146,'Something orange by the hay'):at(1690,3384,'A cheese puff at the farm stand');}
+ if(s.step===2)return at(1892,2660,'Look in the farmhouse pantry');
+ if(s.step===3){if(!s.chatted)return him('Tell Gary about the empty jar');if(!o.pile)return at(GARYPILE.x,GARYPILE.y+8,'An orange, from Gary\'s pile');if(!o.pig)return at(garyPig.x,garyPig.y,'The pig has an orange');if(!o.stand)return at(1690,3384,'An orange at the farm stand');
+  if(s.chick===1)return him('A chick is somewhere warm');if(s.chick!==3)return at(garyMabel.x,garyMabel.y,s.chick===2?'Bring Mabel her chick':'Ask Mabel for sugar');return at(1706,2655,'Cook at the farmhouse stove');}
+ return him(s.step===5?'Bring Gary his marmalade':'Talk to Gary');}
 // what's still missing for the marmalade: [what Gary says, what the book says]
 function garyNeed(s){const o=s.or||{};
  return!o.pile?['There\'s an orange under my pumpkin. I was keeping it. I didn\'t know what for. Take it.','Take the orange from Gary\'s pile.']
@@ -5572,7 +5734,7 @@ for(const b of GARYBRAMBLES){const key='garybramble-'+b.id;keepClear(b.x-50,b.y-
 }
 
 /* ================= START ================= */
-$('start').addEventListener('click',()=>{sfx('find');$('title').classList.remove('on');phase='play';camReady=false;if(!hasSave)say('Maple Street','The treehouse is empty. The door is open.');else say('Welcome back');});
+$('start').addEventListener('click',()=>{sfx('find');$('title').classList.remove('on');phase='play';camReady=false;if(!hasSave)say('Maple Street','The treehouse is empty. The door is open.');else say('Welcome back');newsStart();});
 $('act').addEventListener('click',doAct);$('book').addEventListener('click',()=>{if(phase==='play'&&!busy)openBook();});
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));window.visualViewport?.addEventListener('resize',resize);
 P.x=TREEHOUSE.x+70;P.y=TREEHOUSE.y+110;loadGame();

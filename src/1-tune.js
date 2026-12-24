@@ -39,6 +39,7 @@ const TUNE={
  shotOnBossDrop:.11,     // and the ones above level 5 have thicker skin: a bigger number means shots do less for each level (shotOn in gun.js)
  shotOnGlord:.35,        // Glord feels this much of a shot
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
+ secondChance:{over:.5,safe:1.5},   // no single hit can knock Eli out while he has at least this part of his health (.5 = half): it leaves him with 1, and nothing can hurt him for this many seconds
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
  toughOut:2.2,            // a monster that is winding up can't be shoved or stopped by a hit with less knockback (kb) than this

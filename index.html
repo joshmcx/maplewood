@@ -297,6 +297,7 @@ const TUNE={
  shotOnBossDrop:.11,     // and the ones above level 5 have thicker skin: a bigger number means shots do less for each level (shotOn in gun.js)
  shotOnGlord:.35,        // Glord feels this much of a shot
  hurtTime:.6,             // after getting hit, Eli can't be hit again for this long
+ secondChance:{over:.5,safe:1.5},   // no single hit can knock Eli out while he has at least this part of his health (.5 = half): it leaves him with 1, and nothing can hurt him for this many seconds
  perfectWindow:.2,        // dodge an attack in the first part of a roll for a "Perfect!"
  dayLength:540,           // seconds for a full day and night. A new game gets about 6 minutes of light, then night lasts about 1 minute 40
  toughOut:2.2,            // a monster that is winding up can't be shoved or stopped by a hit with less knockback (kb) than this
@@ -1150,8 +1151,9 @@ function hurtEli(dmg,from){
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;streakHit();sfx('ouch');P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
- float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
+ const saved=dmg>=P.hp&&P.hp>=P.maxHp*TUNE.secondChance.over;if(saved)dmg=P.hp-1;   // a hit that would have knocked him out all at once
+ P.hp-=dmg;streakHit();sfx('ouch');P.iT=saved?TUNE.secondChance.safe:TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ float(P.x,P.y-30,'-'+dmg,'#ff4d6d');if(saved)float(P.x,P.y-62,'Second chance!',GOLD,1.5);
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();
@@ -11463,7 +11465,7 @@ showSoundMode();
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='54f93f38c4',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='3438112ba5',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

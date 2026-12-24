@@ -236,8 +236,9 @@ function hurtEli(dmg,from){
   return;}
  if(P.iT>0||cantTouchEli()||slipAway(from))return;
  dmg=Math.round(dmg*nightK(TUNE.nightPower));
- P.hp-=dmg;streakHit();sfx('ouch');P.iT=TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
- float(P.x,P.y-30,'-'+dmg,'#ff4d6d');
+ const saved=dmg>=P.hp&&P.hp>=P.maxHp*TUNE.secondChance.over;if(saved)dmg=P.hp-1;   // a hit that would have knocked him out all at once
+ P.hp-=dmg;streakHit();sfx('ouch');P.iT=saved?TUNE.secondChance.safe:TUNE.hurtTime;P.hurtF=.6;shake=Math.max(shake,8);P.charging=false;P.charge=0;
+ float(P.x,P.y-30,'-'+dmg,'#ff4d6d');if(saved)float(P.x,P.y-62,'Second chance!',GOLD,1.5);
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
  if(P.hp<=0)die();

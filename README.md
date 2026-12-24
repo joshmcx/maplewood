@@ -35,6 +35,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `clawdia.js` | Clawdia, the boss of Barnacle Bay. Change her numbers at the top |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
+| `sparkles.js` | the trails of gold sparkles around a campfire Eli hasn't lit yet, so he can find it. Numbers at the top |
 | `felled.js` | The big gold words when Eli beats a boss |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |
 | `r6-puzzles.js` | the ten puzzles |

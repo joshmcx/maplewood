@@ -20,6 +20,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `hero.js` | the big drawing of Eli for the title screen and the big moments |
 | `tada.js` | the big moment when Eli finds a weapon or wins a badge, the small pop for a campfire upgrade, and the "Upgrade ready" sign |
 | `update.js` | the "new version" box: checks the website for a newer game and loads it |
+| `backup.js`, `backup-eli.js` | Save a copy and Bring one back: the save as a small file you keep yourself |
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
@@ -36,4 +37,4 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |
 | `r6-puzzles.js` | the ten puzzles |
 
-Progress is saved in the browser you play in, so each device has its own save.
+Progress is saved in the browser you play in, so each device has its own save. To move a save or keep it safe, use Backup on the title or pause screen.

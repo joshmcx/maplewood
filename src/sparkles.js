@@ -1,6 +1,6 @@
 /* ================================================================
-   SPARKLE TRAILS (Josh's idea): a campfire Eli hasn't lit yet sends out long, curling trails of
-   gold sparkles, so he can find it from far away. Follow one to where it gets thicker and brighter.
+   SPARKLE TRAILS (Josh's idea): a campfire Eli hasn't lit yet sends out faint gold sparkles.
+   They drift outward, now loose, now gathered into long curling trails, so he can find it from far away.
    Lighting the fire pulls the sparkles back in. Only looks, no rules. Play with the numbers!
    ================================================================ */
 const SPARKLES={
@@ -10,7 +10,8 @@ const SPARKLES={
  speed:.075,     // how fast they drift outward (1 = the whole way in one second)
  curl:1.1,       // how much a trail bends on its way out
  fight:.3,       // how bright they stay while monsters are after Eli, so he can still read the fight
- gold:'#ffc93b',
+ bright:.75,     // how easy they are to see: 1 = solid, 0 = invisible
+ loose:48,       // how far they wander from their trail. They drift apart and gather again. 0 = always a neat line
 };
 const trailK=[];              // one number per fire: 1 = trails all the way out, 0 = none. It glides when he lights the fire
 let sparkA=1,sparkT=0,sparkPic=null;
@@ -33,17 +34,14 @@ function drawSparkles(L,R,U,D){
  CAMPS.forEach((c,i)=>{
   const want=SAVE.camps[i]?0:1;trailK[i]=trailK[i]===undefined||want?want:Math.max(0,trailK[i]-dt*1.1);
   const k=trailK[i],m=S.far+30;if(k<=0||c.x<L-m||c.x>R+m||c.y<U-m||c.y>D+m)return;
-  const pic=sparklePic(),on=(x,y)=>x>L&&x<R&&y>U&&y<D;ctx.save();ctx.lineCap='round';ctx.strokeStyle=S.gold;
+  const pic=sparklePic(),on=(x,y)=>x>L&&x<R&&y>U&&y<D;ctx.save();
   for(let n=0;n<S.trails;n++){
-   // the soft thread the sparkles ride on
-   let p=trailAt(c,i,n,0,k);
-   for(let s=1;s<=14;s++){const u=s/14,q=trailAt(c,i,n,u,k);
-    if(on(...p)||on(...q)){ctx.globalAlpha=sparkA*.5*(1-u*.7);ctx.lineWidth=5.5-3*u;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();}p=q;}
+   const loose=S.loose*(.55-.45*Math.sin(T*.45+n*2.4+i));   // each trail takes its turn: drifting apart, then gathering into a line
    for(let j=0;j<S.each;j++){
     const h=(Math.sin(j*12.99+n*78.2+i*37.7)*43758.5)%1,w=(j/S.each+T*S.speed+n*.13)%1,u=w**1.15,[x,y]=trailAt(c,i,n,u,k);   // h = a fixed random number for this sparkle
     if(!on(x,y))continue;
-    const a=Math.min(1,w*8,(1-w)*5)*(.65+.35*Math.sin(T*5+h*40)),r=(18-4*u)*(1+.35*h),side=h*(8+16*u);
-    ctx.globalAlpha=Math.max(0,a*sparkA);ctx.drawImage(pic,x+side-r,y+Math.cos(h*30)*side-r,r*2,r*2);
+    const a=Math.min(1,w*8,(1-w)*5)*(.65+.35*Math.sin(T*5+h*40)),r=(13-2*u)*(1+.4*h),side=h*(6+loose*(.35+.65*u));
+    ctx.globalAlpha=Math.max(0,a*sparkA*S.bright);ctx.drawImage(pic,x+side-r,y+Math.cos(h*30)*side-r,r*2,r*2);
    }
   }
   ctx.restore();

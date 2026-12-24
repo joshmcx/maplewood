@@ -17,7 +17,7 @@ const RARE={
  power:1.25, speed:1.12, size:1.28, goo:7,   // times what a normal one of that level has
  day:540,                // seconds of playing until other monsters get the eyes
  dash:{from:300,near:105,wind:.7,lock:.16,far:250,time:.34,rest:.95,every:[3.4,5.2],power:1.15},   // from, near = how far away Eli is when it dashes. lock = it stops turning this long before it goes
- eye:'#ffe14a',
+ eye:'#ffe14a', halo:'#ff4a1c', smoke:['#2b0b47','#a63dff'],   // burning eyes, and the dark smoke with purple light around it
 };
 const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx)+','+Math.round(e.hy);
 const rareName=e=>'Gloom-Eyed '+ETYPES[e.type].name;
@@ -43,7 +43,7 @@ function makeRare(e){
 }
 function rareBeaten(e){
  const day=rareDay(),f=SAVE.flags;if(!f.rareDone||f.rareDone.day!==day)f.rareDone={day,at:[]};
- f.rareDone.at.push(rareAt(e));gooBurst(e.x,e.y);felled(1,rareName(e));saveGame();
+ f.rareDone.at.push(rareAt(e));gooBurst(e.x,e.y);felled(0,rareName(e));saveGame();
 }
 
 /* ---------- the gloom dash ----------
@@ -87,17 +87,40 @@ function drawRareFloor(e){
  rr(ctx,0,-w,L,w*2,w);ctx.fillStyle=`rgba(255,60,80,${.1+p*.12})`;ctx.fill();ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-T*90;ctx.stroke();ctx.setLineDash([]);
  rr(ctx,0,-w,Math.max(w*2,L*p),w*2,w);ctx.fillStyle='rgba(255,60,80,.24)';ctx.fill();ctx.restore();
 }
+// a soft round glow. glowAt() in 9-art.js leaves out glows that are big for the screen, which on a phone was all of these. There are only ever a few, so they're cheap
+function gloomGlow(x,y,r,col,a){
+ if(!GFX.glow[col])glowAt(0,0,0,col,1);const s=GFX.glow[col];if(!s)return;
+ const pa=ctx.globalAlpha;ctx.globalAlpha=pa*a;ctx.globalCompositeOperation='lighter';ctx.drawImage(s,x-r,y-r,r*2,r*2);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=pa;
+}
+// dark smoke with a purple light in it, all around the monster. It shows which one it is, even from behind
+function drawRareAura(e){
+ if(!e.rare||e.gone||e.dead)return;
+ const hot=e.state==='rwind'||e.state==='wind',R=e.r*1.15+6,y0=e.y-e.r*.35-(e.lift||0),beat=.85+.15*Math.sin(T*4+e.wob);
+ gloomGlow(e.x,y0,R*2.5,RARE.smoke[1],(hot?1:.8)*beat);
+ for(let i=0;i<9;i++){ // puffs that climb up its sides and fade
+  const q=(T*.55+i*.111+e.wob)%1,side=i%2?1:-1,x=e.x+side*R*(1.02-.5*q)+Math.sin(T*3+i*2.1)*3,y=e.y+e.r*.75-q*e.r*3.1-(e.lift||0),r=(R*.42)*(1-q*.6);
+  ctx.globalAlpha=.75*Math.min(1,q*5)*(1-q);circle(x,y,r+2.2,RARE.smoke[1]);ctx.globalAlpha=.95*Math.min(1,q*5)*(1-q*.8);circle(x,y,r,RARE.smoke[0]);
+ }
+ ctx.globalAlpha=1;
+}
+// one burning eye: a hot core, a red glow and a flame that licks upward
+function drawFireEye(x,y,r,k,seed){
+ gloomGlow(x,y,r*5*k,RARE.halo,.6);
+ const h=r*(3+Math.sin(T*13+seed)*.6+Math.sin(T*7.3+seed*2)*.5)*k,w=r*1.05*Math.min(1.25,k),lean=Math.sin(T*5+seed)*r*.6;
+ for(const[s,col]of[[1,RARE.halo],[.62,RARE.eye]]){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-w*s,y);ctx.quadraticCurveTo(x-w*s,y-h*.45*s,x+lean*s,y-h*s);ctx.quadraticCurveTo(x+w*s,y-h*.45*s,x+w*s,y);ctx.closePath();ctx.fill();}
+ circle(x,y,r*1.12*Math.min(1.2,k),RARE.halo);circle(x,y,r*.92*Math.min(1.2,k),RARE.eye);circle(x,y,r*.5,'#fff');
+}
 // the drawing code in 9-art.js, monsters.js and bones.js calls this for every eye it draws
 let glows=[];
 function glowEye(e,x,y,r){
  if(!e.rare||e.gone||e.dead)return;
- const hot=e.state==='rwind'||e.state==='wind',k=(hot?1.5:1)*(1+Math.sin(T*5+e.wob)*.08);
- glowAt(x,y,r*5*k,RARE.eye,hot?1:.8,true);circle(x,y,r*.92,RARE.eye);circle(x,y,r*.5,'#fffbe0');
- const m=ctx.getTransform();glows.push({x:(m.a*x+m.c*y+m.e)/DPR,y:(m.b*x+m.d*y+m.f)/DPR,r:r*Math.hypot(m.a,m.b)/DPR*k});
+ r=Math.max(r,3.6);const hot=e.state==='rwind'||e.state==='wind',k=(hot?1.45:1)*(1+Math.sin(T*5+e.wob)*.08),seed=e.wob+x-e.x;
+ drawFireEye(x,y,r,k,seed);
+ const m=ctx.getTransform();glows.push({x:(m.a*x+m.c*y+m.e)/DPR,y:(m.b*x+m.d*y+m.f)/DPR,r:r*Math.hypot(m.a,m.b)/DPR,k,seed});
 }
 // once more on top of the dark, so the eyes are the first thing Eli sees at night
 function drawRareGlow(){
  const d=darkness();
- if(d>.02)for(const g of glows){ctx.globalAlpha=Math.min(1,d*1.3);glowAt(g.x,g.y,g.r*5,RARE.eye,.75,true);circle(g.x,g.y,g.r*.9,RARE.eye);circle(g.x,g.y,g.r*.45,'#fff');}
+ if(d>.02)for(const g of glows){ctx.globalAlpha=Math.min(1,d*1.4);drawFireEye(g.x,g.y,g.r*1.1,g.k,g.seed);}
  ctx.globalAlpha=1;glows=[];
 }

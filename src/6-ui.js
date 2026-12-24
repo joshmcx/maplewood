@@ -343,6 +343,7 @@ function drawNight(){
  for(const b of bullets)hole(b.x,b.y,40,.6);
  if(pile)hole(pile.x,pile.y,80,.7);
  hole(ARENA.x+ARENA.w/2,ARENA.y-112,220,.8);
+ for(const e of enemies)if(e.rare&&!e.dead)hole(e.x,e.y-8,125,.6);   // its own light, so Eli can see what it is
  if(B.active)hole(B.x,B.y,140,.5);
  lctx.globalCompositeOperation='source-over';
  ctx.drawImage(lightCv,0,0,W,H);

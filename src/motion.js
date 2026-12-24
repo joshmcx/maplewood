@@ -153,6 +153,7 @@ function drawScarf(ox,oy){ // two ends, one a bit shorter
 /* ---------- drawing helpers ---------- */
 // draw a monster squashed, tilted or shaking, with its feet staying on the ground
 function drawMoving(e){
+ drawRareAura(e);   // glowing eyes: rare.js
  if(e.sq===undefined){drawEnemy(e);return;}
  const fy=e.y+e.r*.8,jx=stop>0&&e.hitT>.1?(Math.random()-.5)*5:0,s=clamp(e.sq,-.3,.35);
  const r0=e.r,big=e.champ&&e.type!=='jelly'?e.champ.size:e.rare&&e.type!=='jelly'?RARE.size:1;   // the tough ones with names are drawn bigger

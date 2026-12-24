@@ -87,8 +87,8 @@ function bossLeap(e,m,dt){
   }
   return true;
  }
- // staying put, and not getting hit? Rolling or walking off starts the clock again
- if(P.iT>0||P.rollT>0||phase!=='play'||m.d>620||Math.hypot(P.x-(e.safeX||0),P.y-(e.safeY||0))>60){e.safeX=P.x;e.safeY=P.y;e.safeT=0;return false;}
+ // staying put, and not getting hit? Rolling or walking off starts the clock again. The Hall Monitor never jumps in from off the screen
+ if(P.iT>0||P.rollT>0||phase!=='play'||m.d>620||e===INV.on&&(!e.seen||e.hail>0||!inView(e))||Math.hypot(P.x-(e.safeX||0),P.y-(e.safeY||0))>60){e.safeX=P.x;e.safeY=P.y;e.safeT=0;return false;}
  e.safeT+=dt;if(e.safeT<LEAP.patience||e.state!=='chase')return false;
  e.safeT=0;e.hidden=false;e.move='';e.leap=e.state='leapW';e.t=e.t0=LEAP.wind;e.tx=P.x;e.ty=P.y;return true;
 }

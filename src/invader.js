@@ -2,7 +2,8 @@
    THE HALL MONITOR, who hunts Eli
    Every other monster waits in its own spot. This one comes looking for him, anywhere in the world.
    Eli missed the bus, so he is out without a hall pass, and the Hall Monitor takes that personally.
-   The only warning is a whistle from far away. Then he walks in and fights the way Eli does:
+   First he whistles from far away, three times, louder each time. Then he runs in, stops, and says hello.
+   Only after that he fights, the way Eli does:
      HE ROLLS    Hit him while he's ready and he takes one hit, then rolls away from the next ones.
                  He gets tired of rolling, just like Eli. When he drips with sweat, he can't.
      SCRIBBLE    Two swipes with his giant pencil. Afterwards he is worn out: that's the time to hit him.
@@ -32,10 +33,12 @@ const MONITOR={
  ],
  first:45, won:[420,600], again:[220,340], sooner:[110,170],   // seconds of walking around before he first comes, before the next round, before he tries again after beating Eli, and after Eli got away by resting
  levels:[2,1],                              // he is as strong as the monsters around here, but at most this many levels below or above Eli
- mercy:.4,                                  // he waits while Eli has less than this much of his health
+ most:.34,                                  // one normal hit never takes more than this much of Eli's full health (at night a bit more), however strong they both are
+ mercy:.5,                                  // he waits while Eli has less than this much of his health
  dmgPerLevel:.15,                           // how much more his hits hurt for every level
  from:480, far:860,                         // how far away he starts, always off the screen
- early:1.8,                                 // seconds between the first whistle and when he starts walking
+ whistles:3, gap:2,                         // how many times he whistles before he starts running, and the seconds from one to the next
+ hail:1.5,                                  // seconds he stands there saying hello before he fights. Hit him and he starts right away
  run:200, walk:112, near:132,               // speed while he's looking for Eli, speed in a fight, and how close he stays between attacks
  think:[.45,.9],                            // seconds between attacks: shortest, longest
  rolls:2, rollBack:2.7, roll:{time:.34,speed:410}, react:.13, spots:.5,   // how many rolls he has, seconds to get one back, how fast he reacts to a hit, and how often he sees a heavy hit coming
@@ -56,7 +59,7 @@ function getPlunger(wait){
  const second=P.owned.melee.includes('plunger');let back=0;if(second){const lv=weaponLv('plunger');SAVE.flags.plungerPlus=1;SAVE.flags['weapon plunger']=lv;if(!raiseWeapon('plunger')){back=weaponPrice('plunger',WEAPONUP.most-1);P.goo+=back;}}else P.owned.melee.push('plunger');
  plungerNow();P.melee='plunger';const t=tadaWeapon('melee','plunger');tadaSoon({...t,...(second?{top:'Two plungers! Upgraded!',text:back?`Slurps more health back. It was already +${WEAPONUP.most}, so you get ${back} goo too.`:'Hits harder and slurps more health back.'}:{}),wait});
 }
-const INV={bye:null,wait:MONITOR.first,on:null,tweet:0,tw:0,deaths:0};
+const INV={bye:null,wait:MONITOR.first,on:null,tweet:0,tw:0,n:0,deaths:0};
 const theMonitor=()=>enemies.find(e=>e.champ===HALLWAY&&!e.dead);
 const hunted=()=>!!INV.on&&!INV.on.dead;    // other groups stay out of it while he's around: see roomFor in monsters.js
 const between=([a,b])=>a+Math.random()*(b-a);
@@ -76,10 +79,10 @@ function updInvader(dt){
  // another boss woke up, or Eli went into the gym: not his problem
  if(B.active||inArena(P)||enemies.some(o=>o!==e&&o.brain&&!o.dead&&o.state!=='idle'&&o.state!=='home')){monitorLeaves(e);return;}
  const d=Math.hypot(e.x-P.x,e.y-P.y);
- INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(d>300&&!inView(e)&&INV.tweet<=0){INV.tweet=2.3;INV.tw=1.5;sfx('whistle',.55);}
- if((d<390||onScreen(e.x,e.y,-90))&&!e.seen){e.seen=true;INV.tw=0;sfx('whistle');say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.9);}
+ INV.tweet-=dt;if(!e.seen&&inView(e))INV.tw=Math.min(INV.tw,.2);else if(!inView(e)&&INV.tweet<=0)whistle();
+ if(!e.seen&&onScreen(e.x,e.y,-60)&&clearLine(e.x,e.y,P.x,P.y)){e.seen=true;INV.tw=0;e.early=0;e.hail=MONITOR.hail;e.hp0=e.hp;sfx('whistle');say(e.R.name,'"'+(SAVE.flags.monitorWon?e.R.back:e.R.hello)+'"');float(e.x,e.y-62,'TWEEEET!',HALLWAY.col,1.3);e.cd=Math.max(e.cd,.6);}
  // stuck behind something, or left behind: he takes another way
- e.lost=d>400?(e.lost||0)+dt:0;
+ e.lost=d>400&&!(e.early>0)?(e.lost||0)+dt:0;
  if(e.lost>13){e.lost=0;e.tries=(e.tries||0)+1;const s=e.tries<4&&monitorSpot();if(s){e.x=s.x;e.y=s.y;}else monitorLeaves(e);}
 }
 // a spot out of sight that he can really walk here from
@@ -89,14 +92,16 @@ function monitorSpot(){
   if(d>MONITOR.from&&d<MONITOR.far&&!onScreen(x,y,40)&&openCell(a,b)&&!enemies.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<120))can.push({x,y});}
  return can[Math.floor(Math.random()*can.length)];
 }
+// every whistle is louder and bigger than the one before, and Eli looks up
+function whistle(){const n=Math.min(1,INV.n++/(MONITOR.whistles-1));INV.tweet=MONITOR.gap;INV.tw=1.5;INV.big=n;sfx('whistle',.35+.5*n);}
 function monitorComes(){
  const s=monitorSpot();if(!s)return false;
  const lv=eliLevel(),level=Math.max(1,Math.round(clamp(dangerAt(P.x,P.y),lv-MONITOR.levels[0],lv+MONITOR.levels[1]))),e=makeMonster('sham',s.x,s.y),up=level-1,S=ETYPES.sham,R=MONITOR.rounds[roundsWon()];
  HALLWAY.name=R.name;HALLWAY.size=R.size;
- e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg;
- Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.early,juice:MONITOR.juice.boxes,way:1,lift:0});
- enemies.push(e);INV.on=e;sfx('whistle',.4);INV.tweet=2.3;INV.tw=1.5;INV.deaths=SAVE.deaths;
- if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-48,'Did somebody just whistle?','#fff',2.4);}
+ e.level=level;e.hp=e.maxHp=Math.round(S.hp*bossTough(level)*R.hp);e.dmg=Math.min(S.dmg*(1+MONITOR.dmgPerLevel*up)*R.dmg,P.maxHp*MONITOR.most);
+ Object.assign(e,{R,champ:HALLWAY,brain:{...MONITORBRAIN,balance:R.bar},stats:{...S,see:9999},goo:upgradeCost()*R.goo,state:'chase',cd:.6,met:true,bal:0,balT:-9,move:'',last:'',rolls:MONITOR.rolls,puff:0,early:MONITOR.whistles*MONITOR.gap,juice:MONITOR.juice.boxes,way:1,lift:0});
+ enemies.push(e);INV.on=e;INV.n=0;whistle();INV.deaths=SAVE.deaths;
+ if(!SAVE.flags.monitorHeard){SAVE.flags.monitorHeard=1;float(P.x,P.y-96,'Did somebody just whistle?','#fff',2.4);}
  return true;
 }
 function monitorLeaves(e){e.dead=true;e.goo=0;INV.on=null;INV.tw=0;INV.wait=between(MONITOR.sooner);poof(e.x,e.y-10,HALLWAY.col,12);}
@@ -164,7 +169,9 @@ function monitorRoll(e,m,back){
  e.state='roll';e.t=e.t0=MONITOR.roll.time;e.away=true;e.rolls--;e.flee=0;e.vx=e.vy=0;dust(e.x,e.y+11,6);
 }
 function updMonitor(e,m,dt){
- const M=MONITOR;e.alert=6;if(e.early>0){e.early-=dt;return;}if(e.swT>0)e.swT-=dt;
+ const M=MONITOR;e.alert=6;if(e.early>0){e.early-=dt;return;}
+ if(e.hail>0){e.hail-=dt;faceEli(e,m,9);if(e.hp<e.hp0)e.hail=0;return;}   // hello first
+ if(e.swT>0)e.swT-=dt;
  if(e.rolls<M.rolls){e.puff+=dt;if(e.puff>=M.rollBack){e.puff=0;e.rolls++;}}
  if(T-e.balT>M.calm&&e.state!=='kneel')e.bal=Math.max(0,e.bal-M.calmDown*dt);
  if(e.state==='chase'){
@@ -173,7 +180,7 @@ function updMonitor(e,m,dt){
   if(e.flee>0){e.flee-=dt;if(e.flee<=0&&e.rolls>0){monitorRoll(e,m);return;}}
   if(P.charging&&P.charge>.2&&m.d<130){if(!e.guess){e.guess=Math.random()<M.spots?1:2;if(e.guess===1&&e.rolls>0){monitorRoll(e,m);return;}}}else if(!P.charging)e.guess=0;
   if(e.juice>0&&e.hp<e.maxHp*M.juice.under&&see){if(m.d<165&&e.rolls>0){monitorRoll(e,m,true);return;}if(m.d>120){monitorStart(e,m,'drink');return;}}
-  if(e.cd<=0&&see&&inView(e)){
+  if(e.cd<=0&&e.seen&&see&&inView(e)){
    const far=e.R.plunger&&m.d>150&&m.d<M.yank.from&&e.last!=='yank'&&Math.random()<.6,k=far?'yank':m.d<M.swipe.from?'swipe':P.healT>0&&m.d<M.poke.from?'poke':m.d<M.poke.from&&(e.last!=='poke'||m.d<200&&Math.random()<.4)?'poke':m.d<M.slips.from?'slips':'';
    if(k){e.more=e.R.pokes-1;monitorStart(e,m,k);return;}
   }
@@ -345,9 +352,10 @@ function drawSlip(b){
 // the whistle from far away, written at the edge of the screen on the side he comes from
 function drawWhistle(){
  const e=INV.on;if(!e||INV.tw<=0||phase!=='play')return;
- const k=INV.tw/1.5,x0=(P.x-camX)*zoom,y0=(P.y-camY)*zoom,a=Math.atan2((e.y-P.y),(e.x-P.x)),c=Math.cos(a),s=Math.sin(a),mx=W<600?74:110,my=H<500?60:110;
+ const k=INV.tw/1.5,big=INV.big||0,word=big<.4?'tweet?':big<.9?'tweeeet!':'TWEEEEEET!',x0=(P.x-camX)*zoom,y0=(P.y-camY)*zoom,a=Math.atan2((e.y-P.y),(e.x-P.x)),c=Math.cos(a),s=Math.sin(a),mx=(W<600?74:110)*(1+big*.5),my=(H<500?60:110)*(1+big*.5);
  const q=Math.min(c>0?(W-mx-x0)/c:c<0?(mx-x0)/c:1e9,s>0?(H-my-y0)/s:s<0?(my-y0)/s:1e9);
  const x=x0+c*q;let y=y0+s*q;if(x-mx<hudBox.x+hudBox.w)y=Math.max(y,hudBox.y+hudBox.h+60);   // not under the health panel
- ctx.save();ctx.translate(x+Math.sin(T*55)*2*k,y);ctx.rotate(Math.sin(T*6)*.04-.06);ctx.globalAlpha=clamp(Math.min(k*3,(1-k)*8),0,1);
- ctx.font=`${W<600?22:30}px 'Luckiest Guy',Impact,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=OUT;ctx.strokeText('tweeeet!',0,0);ctx.fillStyle=HALLWAY.col;ctx.fillText('tweeeet!',0,0);ctx.restore();
+ ctx.save();ctx.translate(x+Math.sin(T*55)*2*k,y);ctx.rotate(Math.sin(T*6)*.04-.06);ctx.scale(.75+big*.75,.75+big*.75);ctx.globalAlpha=clamp(Math.min(k*3,(1-k)*8),0,1);
+ ctx.font=`${W<600?22:30}px 'Luckiest Guy',Impact,sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=OUT;ctx.strokeText(word,0,0);ctx.fillStyle=HALLWAY.col;ctx.fillText(word,0,0);ctx.restore();
+ if(!e.seen){ctx.save();ctx.translate(x0,y0);ctx.scale(zoom,zoom);bang(0,-56-Math.abs(Math.sin(T*9))*5,38);ctx.restore();}   // Eli heard it
 }

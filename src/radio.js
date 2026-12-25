@@ -76,7 +76,7 @@ function updRadio(dt){
   if(radioBusy()||noteAt){radioOff();return;}                               // cut off. He gets to hear all of it another time
   if((radioNow.t-=dt)>0)return;
   if(++radioNow.i<radioNow.talk.lines.length){radioLine();return;}
-  SAVE.flags['radio '+radioNow.talk.id]=1;radioGap=RADIO.pause;radioOff();return;
+  {const t=radioNow.talk;SAVE.flags['radio '+t.id]=1;radioGap=RADIO.pause;radioOff();if(t.done)t.done();}return;   // a quest starts once they're done talking: quests.js
  }
  if(radioWait<=0)return;
  if(radioBusy()){radioWait=RADIO.start;return;}                              // they wait until the fight is over

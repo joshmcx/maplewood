@@ -56,6 +56,7 @@ function logThings(){
  for(const k of[...P.owned.melee,...P.owned.ranged])if(k!=='none'&&k!=='broom')s.add('found '+(MELEE[k]||RANGED[k]).name);
  for(const k in WEAPONUP.cost)if(weaponLv(k))s.add((MELEE[k]||RANGED[k]).name+' +'+weaponLv(k));
  CAMPS.forEach((c,i)=>{if(SAVE.camps[i]&&!c.tree)s.add('lit '+c.name);});for(const k of P.badges.own)s.add('badge '+BADGES[k].name);
+ for(const q of QUESTS){if(SAVE.flags['quest '+q.id])s.add('quest '+q.name);if(questOver(q.id))s.add('quest done '+q.name);}
  return s;
 }
 function lookAtBosses(){

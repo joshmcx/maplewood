@@ -223,7 +223,7 @@ function hit(e,dmg,kb,crack,fromBullet){
 function beat(e,dx,dy,kb){
  if(fallsApart(e))return;   // Rattlebones needs one more hit: bones.js
  e.dead=true;knockOut(e,dx,dy,kb);
- juicePay(e);if(e.rare)rareBeaten(e);
+ juicePay(e);if(e.rare)rareBeaten(e);if(e.boing)questGot('antenna','spring');
  const times=streakBeat(e);   // the goo streak: streak.js
  if(e.goo)addGoo(Math.round(e.goo*nightK(1.25)*mercy()*times),e.x,e.y);
  if(e.type==='jelly'&&!e.brain)split(e);
@@ -275,7 +275,7 @@ function makeMonster(type,x,y,minion){
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
   wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
 }
-function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();startRoam();}
+function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();startRoam();questMonsters();}
 function updMonsters(dt){
  const nt=night(),real=dt;countAttackers();
  for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
@@ -428,7 +428,8 @@ const HINTS=['Drag on the left side to move','Tap Swing to hit. Hold it, then le
 const KEYHINTS=['W A S D or the arrow keys to move','J to swing. Hold it, then let go, for a heavy hit','Space to roll. Swings and rolls both use stamina','H to heal with a juice box'];
 const hint=()=>(isTouch?HINTS:KEYHINTS)[hintI];
 let hintI=-1,hintT=0;
-function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
+function nearCamp(){if(questReady('antenna')&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<100)return -1;   // the antenna goes up first: quests.js
+ return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
  const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();radioSoon();
@@ -445,7 +446,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
  updClock(dt);updJar();updRunners(dt);
- updEli(dt);updRoam(dt);updMonsters(dt);updTraps(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updGossip(dt);
+ updEli(dt);updRoam(dt);updMonsters(dt);updTraps(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updQuests(dt);updGossip(dt);
  if(act.rest&&!B.active&&atLadder())enterHome();
  else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}

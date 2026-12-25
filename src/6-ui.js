@@ -53,7 +53,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const OVS=['ovMap','ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
 function show(id){document.activeElement?.blur?.();document.body.classList.toggle('playing',!id&&phase==='play');OVS.forEach(o=>$(o).classList.toggle('on',o===id));}
 function pause(on){
- if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();show('ovPause');}
+ if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();renderQuests();show('ovPause');}
  else if(!on&&phase==='pause'){phase='play';show(null);}
 }
 const HOWTO=`<em style="--c:#b6ff3b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></em><span>Drag on the left side to move (or W A S D)</span>
@@ -129,6 +129,7 @@ function setUI(id,prop,val){const k=id+prop;if(ui[k]===val)return;ui[k]=val;cons
  if(prop==='text')el.textContent=val;else if(prop==='cd')el.style.setProperty('--cd',val);else if(prop==='hide')el.style.display=val?'none':'';else if(prop==='box')Object.assign(el.style,val);else el.classList.toggle('off',val);}
 const KEYCAPS=document.querySelectorAll('#keys [data-k]');
 function updButtons(){
+ drawQuestSign();
  setUI('nAmmo','text',String(P.ammo));setUI('chg','cd',Math.min(1,P.charge/TUNE.chargeTime).toFixed(2));
  const sw=$('bSwing').querySelector('span'),sh=$('bShoot').querySelector('span');
  const mw=homeIn?homeVerb()||'Pick up':weaponName(P.melee,1),rw=weaponName(P.ranged,1);if(sw.textContent!==mw)sw.textContent=mw;

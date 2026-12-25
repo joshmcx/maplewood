@@ -24,6 +24,8 @@
 <!-- an invisible button that sits on top of the health bar, so tapping the bar drinks a juice box -->
 <button id="juice" aria-label="Drink a juice box"></button><button id="juiceRow" aria-label="Drink a juice box"></button>
 <button id="pauseBtn" aria-label="Pause and map"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
+<!-- the quest sign under the clock (quests.js). Pressing it opens the quests on the pause screen -->
+<button id="quest" aria-label="Quests"></button>
 <div id="radio" aria-live="polite"><b></b><span></span></div>
 <div id="note" aria-live="polite"><b></b><p></p></div>
 <div id="safe"></div>
@@ -59,6 +61,7 @@
  <canvas id="map" width="1120" height="1073" role="button" tabindex="0" aria-label="Open the big map"></canvas>
  <p class="tip">Triangles are campfires, gold dots are places you found. <b class="bigTip">Tap the map to make it big.</b><span id="mapGoo"></span></p>
  </div></div>
+ <div id="quests"></div>
  <details><summary id="foundN">Places found</summary><p id="foundList"></p></details>
  <div class="ctl" id="howTo2"></div>
 </div></div>

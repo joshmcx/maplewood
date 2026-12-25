@@ -14,6 +14,7 @@ const HATBOX={
  mushroom:{tall:6,name:'Mushroom Cap',    col:'#19b5c4',line:'A little damp. Very fancy.'},
  crossing:{name:'Crossing Cap',    col:'#d8f03a',line:'Stan is off duty. You are in charge of the street now.'},
  captain: {tall:3,name:"Captain's Hat",col:'#1f4f7a',line:'Permission to come aboard? Granted.'},
+ antenna: {tall:17,name:'Antenna Hat',col:'#7fd8ff',line:'Reception: excellent. Style: also excellent.'},
  crown:   {tall:6,name:'Royal Crown',col:'#ffcf3b',line:'Glord always wanted one. Now you have one.'},
 };
 P.hats={own:[],on:null};
@@ -77,6 +78,10 @@ function drawHat(id,x,y,f,sway){
   dome(12,11.5,-4);inked('#d8f03a',2.2);ctx.strokeStyle='#ff7a2b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-11,y-6);ctx.quadraticCurveTo(x,y-3,x+11,y-6);ctx.stroke();
   if(!away){ctx.beginPath();ctx.ellipse(x+f.x*10,y-3,side?6.5:10,3,0,0,6.283);inked('#2b2a36',2);const bx=x+f.x*6;ctx.beginPath();for(let i=0;i<8;i++){const a=i*.785+.39;ctx.lineTo(bx+Math.cos(a)*3.6,y-10+Math.sin(a)*3.6);}ctx.closePath();inked('#e8323c',1.5);ctx.fillStyle='#fff';ctx.fillRect(bx-2,y-10.7,4,1.5);}
   shine(-5,-12,3,1.5,-.4);
+ }else if(id==='antenna'){ // tinfoil, with a spring on top
+  drawCoil(x+sw*.4,y-14,3.4,9);circle(x+sw*.9,y-26,4.6,OUT);circle(x+sw*.9,y-26,3.2,'#ff4d6d');circle(x+sw*.9-1,y-27,1,'#fff');
+  dome(12.4,13.5,-3);inked('#cfd8e6',2.2);ctx.strokeStyle='#97a2b8';ctx.lineWidth=1.2;for(const[a,b,c,d]of[[-8,-6,-4,-12],[-1,-5,2,-13],[5,-6,8,-10]]){ctx.beginPath();ctx.moveTo(x+a,y+b);ctx.lineTo(x+c,y+d);ctx.stroke();}
+  ctx.strokeStyle='#7fd8ff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x-11.4,y-5.2);ctx.quadraticCurveTo(x,y-1.8,x+11.4,y-5.2);ctx.stroke();shine(-5,-11,3.4,1.6,-.4);
  }else if(id==='crown'){
   ctx.beginPath();ctx.moveTo(x-11,y-4);[[-13,-15],[-6.5,-10],[0,-18],[6.5,-10],[13,-15],[11,-4]].forEach(q=>ctx.lineTo(x+q[0],y+q[1]));ctx.quadraticCurveTo(x,y-1,x-11,y-4);ctx.closePath();inked('#ffcf3b',2.3);
   ctx.strokeStyle='#d9942a';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-10,y-5.6);ctx.quadraticCurveTo(x,y-2.8,x+10,y-5.6);ctx.stroke();

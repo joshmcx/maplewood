@@ -28,6 +28,8 @@ const SOUNDS={
  fall:   [['triangle',440,415,.22,.32],['triangle',370,349,.22,.32,.22],['triangle',311,233,.6,.32,.44]],
  crawl:  [['triangle',330,220,.3,.3],['sine',90,70,.12,.6,.35],['sine',90,70,.12,.5,.55]],
  radio:  [['hiss',2600,1500,.13,.16],['hiss',1200,2400,.07,.12,.15],['square',1250,1250,.05,.035,.2]],   // the walkie-talkie
+ boing:  [['triangle',170,520,.12,.22],['triangle',480,240,.1,.12,.12]],                 // the shambler on a spring
+ squeak: [['square',900,1500,.06,.06],['square',1300,1000,.07,.06,.08]],                 // the raccoon
  tap:    [['triangle',660,880,.05,.3]],
 };
 const LOUD={effects:1.5,clips:.8,music:.35,paused:.35};   // paused = how much of the music is left on the pause screen

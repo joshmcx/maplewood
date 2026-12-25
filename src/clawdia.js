@@ -24,15 +24,15 @@ const CLAW={
  bare:1.7, lost:3,                                      // seconds she sits there when her shell breaks, and how long when there is no other shell
  tough:3, heavySmash:3,                                 // an empty shell takes this many hits. A heavy one counts for this many
 };
-const SHELLSPOTS=[[2150,6120],[2600,6070],[2420,6200]];
+const SHELLSPOTS=[[2150,6120],[2600,6070],[2420,6200],[2270,5985]];   // the last one is only for her comeback (queen.js)
 const SHELLKINDS=['bucket','boat','bell'];
 
-const theClaw=()=>enemies.find(e=>e.champ&&e.champ.id==='claw'&&!e.dead);
+const theClaw=()=>enemies.find(e=>e.champ&&/^claw2?$/.test(e.champ.id)&&!e.dead);
 const CLAWBRAIN={upd:updClaw,hit:clawHit,hurt:clawHurt,floor:drawClawFloor,pose:poseClaw,draw:drawClawdia,balance:CLAW.balance,
  reset(e){Object.assign(e,{half:false,bal:0,met:false,dizzy:false,move:'',balls:[],shell:'bucket'});freshShells(e);}};
 function makeClaw(e){Object.assign(e,{brain:CLAWBRAIN,bal:0,balT:-9,last:'',lift:0,balls:[],shell:'bucket',tide:0});e.stats.see=CLAW.see;freshShells(e);}
 // one of every kind, except the one she is wearing
-function freshShells(e){e.shells=SHELLKINDS.map((k,i)=>({k,x:SHELLSPOTS[i][0],y:SHELLSPOTS[i][1],hp:CLAW.tough,wob:0})).filter(s=>s.k!==e.shell);}
+function freshShells(e){e.shells=(e.queen?[...SHELLKINDS,'lamp']:SHELLKINDS).map((k,i)=>({k,x:SHELLSPOTS[i][0],y:SHELLSPOTS[i][1],hp:CLAW.tough,wob:0})).filter(s=>s.k!==e.shell);}
 
 /* ---------- getting hit ---------- */
 function clawHit(e,dmg,from){
@@ -74,7 +74,7 @@ function hitShells(e){
 /* ---------- what she does ---------- */
 function clawRest(e,secs){e.state='rec';e.move='';e.t=secs;const c=e.half?CLAW.wakeThink:CLAW.think;e.cd=secs+c[0]+Math.random()*(c[1]-c[0]);}
 function clawStart(e,m,k){e.last=e.move=k;e.state='wind';e.t=e.t0=CLAW[k].wind;e.dir={x:m.ux,y:m.uy};e.again=0;}
-const nextShell=e=>e.shells.filter(s=>!(s.wet>0)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
+const nextShell=e=>e.shells.filter(s=>!(s.wet>0)).sort((a,b)=>(b.k==='lamp')-(a.k==='lamp')||Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
 function updClaw(e,m,dt){
  e.alert=6;hitShells(e);if(e.tide>0)e.tide-=dt;for(const s of e.shells){s.wob=Math.max(0,s.wob-dt);if(s.wet>0)s.wet-=dt;}
  updSand(e,dt);
@@ -168,7 +168,8 @@ function poseClaw(e){
 function drawShell(g,k,x,y,hurt,C){
  C=C||(c=>c);g.save();g.translate(x,y);g.lineJoin=g.lineCap='round';
  const path=(pts,c,w)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();gInk(g,C(c),w||2.8);};
- if(k==='bucket'){
+ if(k==='lamp')lampShell(g,C);
+ else if(k==='bucket'){
   g.strokeStyle=OUT;g.lineWidth=5;g.beginPath();g.ellipse(0,-6,38,15,0,.15,3);g.stroke();g.strokeStyle='#fff';g.lineWidth=2.4;g.stroke();
   path([[-34,0],[-24,-50],[24,-50],[34,0]],'#ffcf3b');rr(g,-37,-8,74,11,5);gInk(g,C('#ff9a3d'),2.6);g.beginPath();g.ellipse(0,-50,24,6,0,0,6.283);gInk(g,C('#ffe27a'),2.4);
   g.fillStyle='#e84a4a';g.beginPath();for(let i=0;i<10;i++){const a=-1.571+i*.6283,q=i%2?5:12;g.lineTo(Math.cos(a)*q,-27+Math.sin(a)*q);}g.closePath();g.fill();

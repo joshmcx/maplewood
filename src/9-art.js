@@ -315,7 +315,7 @@ function drawShambler(e,C,lx,ly){
  const down=atk>0?Math.min(1,atk/.15)*(1-up):0,swipe=clamp((atk-.24)/.16,0,1);    // arms slamming down, and the streak they leave
  const bob=-Math.abs(Math.sin(wk))*3*mv+Math.sin(T*2.4+wob)*.8*(1-mv)+(rest?2:0),st=1+up*.09-down*.12,quake=up>.85?Math.sin(T*60)*.8:0;
  const sway=e.sway=Math.sin(wk)*.13*mv+Math.sin(T*1.6+wob)*.03-lx*.12*up+lx*.2*down+(rest?lx*.08:0);
- const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=(e.golf?['#ff7ab8','#d94f92','#ffe08a']:e.wide?['#8f7fe0','#6a59bd','#f4efff']:SHIRTS[seed%3]).map(C);
+ const skin=C(wind?'#d9725f':'#86a877'),skinD=C(wind?'#b4533f':'#6a8c5c'),skinL=C(wind?'#ee9a86':'#a6c595'),shirt=(e.double?['#3b3560','#282348','#ffcf3b']:e.golf?['#ff7ab8','#d94f92','#ffe08a']:e.wide?['#8f7fe0','#6a59bd','#f4efff']:SHIRTS[seed%3]).map(C);
  ctx.save();ctx.translate(e.x+quake,e.y);
  // feet in torn trousers
  for(const o of[-1,1]){const ph=wk+(o>0?Math.PI:0),x=o*7+lx*Math.sin(ph)*5*mv,y=15+ly*Math.sin(ph)*3*mv-Math.max(0,Math.cos(ph))*4*mv;
@@ -373,7 +373,7 @@ function drawShambler(e,C,lx,ly){
   if(open>3.6)oval(ex,my+open*.45,3.4,1.7,'#e0708a');
   ctx.fillStyle='#fffbe0';ctx.fillRect(ex-3.4,my-open+.6,2.6,Math.min(3,open));if(open>1.8)ctx.fillRect(ex+1.4,my+open-2.8,2.2,2.2);
  }
- if(e.golf)drawVisor(ex*.6,ey-6,lx,C);
+ if(e.golf)drawVisor(ex*.6,ey-6,lx,C,e.double);
  for(const a of arms)if(!a.back)arm(a);
  if(e.golf){const a=arms[1];drawPutter(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,null));}   // Big Bogey's putter
  if(e.sign){const a=arms[1];drawStopSign(ctx,a.hx,a.hy,signAngle(e,lx,ly,up,down,sw?swA:null),1);}   // Stan's stop sign

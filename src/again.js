@@ -4,6 +4,10 @@
    Nothing on the map says so. But a tall column of pale purple smoke stands over him, and the wind
    carries it across town. Follow the smoke.
 
+   Everybody has his own column, but the long trail comes from one at a time: the first one in
+   CHAMPS who is waiting. When Eli wins, the next trail shows up. The others are in hungry.js,
+   turbo.js, doublebogey.js, queen.js and thirdecho.js.
+
    WIDE-AWAKE STAN is the first one. He can't get back to sleep. He still does everything
    Slowpoke Stan did (stan.js), he brought the stop sign, and he has one new trick:
      THE BOOMERANG  He hops back and throws the stop sign down the red lane. It comes back to him, too!
@@ -12,25 +16,27 @@
    Red on the ground is exactly where it hits. Change the numbers and see what happens!
    ================================================================ */
 const WIDE={
- level:50, hp:45000, dmg:145, goo:13000,    // fixed numbers. He does not get stronger when Eli does
+ hp:45000, dmg:145, goo:13000,    // fixed numbers. He does not get stronger when Eli does
  see:240,                                   // how close Eli has to be before he wakes up. Eli can walk past on the other side of the street
  toss:{wind:.8,again:.55,lock:.2,far:430,out:.62,hang:.4,back:.62,size:30,power:1.1,wait:[6,8.5],   // again = the warning before the second throw. far = how far it flies. wait = seconds until he may do it again
   hop:210,air:.5,from:150,                  // if Eli is closer than from, Stan first hops this far back
   bonk:2.6,bar:40},                         // how long he's dizzy when he misses the catch, and how much that fills the white bar
  guns:2.2,                                  // shots do so little to a level 50 boss that this evens it out
 };
+// every boss who comes back starts like this: the old boss with his own numbers and a new brain. His level is in CHAMPS (badges.js)
+function comeBack(e,brain,N){Object.assign(e,{brain,level:e.champ.level,hp:N.hp,maxHp:N.hp,dmg:N.dmg,goo:N.goo});brain.reset(e);e.stats.see=N.see;}
+const evenGuns=(N,dmg,from)=>from&&!from.cat&&!from.golf&&!from.echo?dmg*N.guns:dmg;
 const theWide=()=>enemies.find(e=>e.brain===WIDEBRAIN&&!e.dead);
 const WIDEBRAIN={upd:updWide,hit:wideHit,hurt:wideHurt,floor:drawWideFloor,pose:poseWide,balance:STAN.balance,
  reset(e){Object.assign(e,{half:false,sign:true,bal:0,met:false,dizzy:false,lying:0,move:'',toss:null,tossT:3,twice:false});}};
 function makeWide(e){
- makeStan(e);Object.assign(e,{brain:WIDEBRAIN,wide:true,level:WIDE.level,hp:WIDE.hp,maxHp:WIDE.hp,dmg:WIDE.dmg,goo:WIDE.goo});
- WIDEBRAIN.reset(e);e.stats.see=WIDE.see;
+ makeStan(e);e.wide=true;comeBack(e,WIDEBRAIN,WIDE);
 }
 
 /* ---------- getting hit ---------- */
 function wideHit(e,dmg,fromBullet){
  if(e.toss&&!e.toss.miss&&!fromBullet&&e.state==='toss'){e.toss.miss=true;float(e.x,e.y-e.r-70,'Huh?!','#fff',1);}   // now he's looking at Eli and not at the sign
- return stanHit(e,fromBullet&&!fromBullet.cat?dmg*WIDE.guns:dmg,fromBullet);
+ return stanHit(e,evenGuns(WIDE,dmg,fromBullet),fromBullet);
 }
 function wideHurt(e){
  if(e.half||e.hp>e.maxHp/2)return;
@@ -119,7 +125,7 @@ const SMOKE={
  size:[26,92],              // how big a puff is at the start and at the end
  bright:.62, fight:.1,      // how thick it looks, and how thick while Eli is fighting
 };
-let smokePic=null,smokeA=1,smokeT=0;const smokeK={};   // smokeK: 1 = the smoke is there, 0 = gone. It clears slowly when the boss is beaten
+let smokePic=null,smokeA=1,smokeT=0;const smokeK={},windK={};   // smokeK: 1 = the smoke is there, 0 = gone. It clears slowly when the boss is beaten
 function puffPic(){
  if(smokePic)return smokePic;
  // a cartoon cloud: round bumps with a clear edge, dark underneath and light on top
@@ -135,13 +141,15 @@ function smokeAt(c,k){
 }
 function drawSmoke(L,R,U,D){
  const S=SMOKE,dt=clamp(T-smokeT,0,.1);smokeT=T;smokeA=toward(smokeA,B.active&&!B.dead||enemies.some(afterEli)?S.fight/S.bright:1,2,dt);
+ const next=CHAMPS.find(c=>c.after&&enemies.some(e=>e.champ===c&&!e.dead));   // whose trail reaches the treehouse
  for(const c of CHAMPS){
   if(!c.after)continue;
   const here=enemies.some(e=>e.champ===c&&!e.dead);smokeK[c.id]=here?1:Math.max(0,(smokeK[c.id]||0)-dt*.3);const all=smokeK[c.id];if(all<=0)continue;
+  const far=windK[c.id]=clamp((windK[c.id]??(c===next?1:0))+(c===next&&here?dt*.3:-dt*.3),0,1);
   const pic=puffPic();ctx.save();
   const puff=(k,r,a,n)=>{const[x,y]=smokeAt(c,k),h=Math.sin(n*12.99)*r*.7,X=x+h,Y=y+Math.cos(n*7.3)*r*.6;a*=clamp((Math.hypot(X-P.x,Y-P.y+14)-r*.55)/90,.12,1);   // it thins out around Eli
    if(a<=.01||X<L-r||X>R+r||Y<U-r||Y>D+r)return;ctx.globalAlpha=a;ctx.drawImage(pic,X-r,Y-r,r*2,r*2);};
-  for(let i=0;i<S.trail;i++){const w=(i/S.trail+T*.009)%1;puff(1+w,S.size[1]*(.62+.38*w)*(.75+.35*Math.abs(Math.sin(i*4.7))),S.bright*all*smokeA*Math.min(1,w*14)*(1-w)**.45*.7,i+40);}
+  if(far>0)for(let i=0;i<S.trail;i++){const w=(i/S.trail+T*.009)%1;puff(1+w,S.size[1]*(.62+.38*w)*(.75+.35*Math.abs(Math.sin(i*4.7))),S.bright*all*far*smokeA*Math.min(1,w*14)*(1-w)**.45*.7,i+40);}
   for(let i=0;i<S.column;i++){const w=(i/S.column+T*.035)%1;puff(w,S.size[0]+(S.size[1]*.62-S.size[0])*w,S.bright*all*smokeA*Math.min(1,w*10)*(w>.9?(1-w)*10:1),i);}
   ctx.restore();
  }

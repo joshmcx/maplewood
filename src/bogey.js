@@ -29,7 +29,7 @@ const BOGEY={
 };
 const COURSE={x:5400,y:3545,w:760,h:390},VOLCANO={x:5920,y:3726};   // where he likes to land, and where he heats his golf balls
 
-const theBogey=()=>enemies.find(e=>e.champ&&e.champ.id==='bogey'&&!e.dead);
+const theBogey=()=>enemies.find(e=>e.champ&&/^bogey2?$/.test(e.champ.id)&&!e.dead);
 const BOGEYBRAIN={upd:updBogey,hit:bogeyHit,hurt:bogeyHurt,floor:drawBogeyFloor,pose:poseBogey,balance:BOGEY.balance,
  reset(e){Object.assign(e,{half:false,bal:0,met:false,dizzy:false,move:'',hot:false,balls:[],chips:[]});}};
 function makeBogey(e){Object.assign(e,{brain:BOGEYBRAIN,golf:true,bal:0,balT:-9,chipT:0,last:'',lift:0,balls:[],chips:[]});e.stats.see=BOGEY.see;}
@@ -212,11 +212,11 @@ function poseBogey(e){
  else if(e.inAir)e.tilt+=((e.tx>e.x0?.25:-.25)-e.tilt)*.2;
 }
 // his sun visor with a pompom, and the putter. (hx,hy) is his hand, a is where the putter points
-function drawVisor(x,y,lx,C){
+function drawVisor(x,y,lx,C,gold){
  ctx.save();ctx.translate(x,y);ctx.rotate(lx*.08);
- ctx.beginPath();ctx.moveTo(-13,0);ctx.quadraticCurveTo(-13,-12,0,-12.5);ctx.quadraticCurveTo(13,-12,13,0);ctx.closePath();inked(C('#ff7ab8'),2.4);
+ ctx.beginPath();ctx.moveTo(-13,0);ctx.quadraticCurveTo(-13,-12,0,-12.5);ctx.quadraticCurveTo(13,-12,13,0);ctx.closePath();inked(C(gold?'#ffcf3b':'#ff7ab8'),2.4);
  ctx.strokeStyle=C('#fff');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,-3);ctx.quadraticCurveTo(0,-1,12,-3);ctx.stroke();
- ctx.beginPath();ctx.ellipse(lx*9,1,14,4.2,0,0,6.283);inked(C('#e0559a'),2.2);ctx.beginPath();ctx.arc(0,-14,4.4,0,6.283);inked(C('#fff6dc'),2);
+ ctx.beginPath();ctx.ellipse(lx*9,1,14,4.2,0,0,6.283);inked(C(gold?'#d99a1f':'#e0559a'),2.2);ctx.beginPath();ctx.arc(0,-14,4.4,0,6.283);inked(C('#fff6dc'),2);
  ctx.restore();
 }
 function drawPutter(g,x,y,a){

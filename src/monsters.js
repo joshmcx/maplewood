@@ -153,6 +153,7 @@ function split(e){
    ================================================================ */
 // a lawnmower that grew teeth. It turns, so you can always see which end is the dangerous one
 function drawMow(e,C,lx,ly){
+ if(e.hats)return;   // turbo.js draws all three
  if(e.hidden){drawRustyHat(e.x,e.y-34+Math.sin(T*9)*1.5,C,Math.sin(T*5)*.1);return;}
  const fake=e.state==='wind'&&e.fake,wind=e.state==='wind'&&!fake,go=e.state==='charge',a=Math.atan2(e.dir.y,e.dir.x),c=Math.cos(a),s=Math.sin(a),K=.78;
  const q=wind?Math.sin(T*70)*1.6:go?Math.sin(T*50)*1.1:Math.sin(T*22)*.5;
@@ -173,8 +174,10 @@ function drawMow(e,C,lx,ly){
  if(s>0)handle();                       // the far end gets drawn first
  if(s<=0)teeth();
  const ws=[[-13,-17],[-13,17],[13,-17],[13,17]].sort((m,n)=>(s*m[0]+c*m[1])-(s*n[0]+c*n[1]));wheel(...ws[0]);wheel(...ws[1]);
- const red=C(e.stun>0?'#d98a7a':e.brain?'#b8623a':'#e84a4a'),deck=[[-18,-14],[-13,-18],[14,-18],[20,-12],[20,12],[14,18],[-13,18],[-18,14]];
- shape(deck.map(p=>[...p,2]),C(e.brain?'#7d3f28':'#a82f3a'),2.6);shape(deck.map(p=>[p[0]*.97,p[1]*.97,10]),red,2.2);
+ const red=C(e.stun>0?'#d98a7a':e.turbo?'#4a5170':e.brain?'#b8623a':'#e84a4a'),deck=[[-18,-14],[-13,-18],[14,-18],[20,-12],[20,12],[14,18],[-13,18],[-18,14]];
+ shape(deck.map(p=>[...p,2]),C(e.turbo?'#262a40':e.brain?'#7d3f28':'#a82f3a'),2.6);shape(deck.map(p=>[p[0]*.97,p[1]*.97,10]),red,2.2);
+ if(e.turbo){for(const w of[-11,11])shape([[17,w-3.5,10.5],[-2,w-6,10.5],[-12,w,10.5],[-2,w+6,10.5],[17,w+3.5,10.5]],C('#ff8a3d'),1.6);   // flames painted on, and real ones out of his pipes
+  for(const w of[-9,9]){const[x,y]=at(-20,w,9),h=8+Math.random()*7+(wind||go?12:0);for(const[q,col]of[[1,'#ff6a2b'],[.55,'#ffe27a']])circle(x-c*h*.5*q,y-s*h*.4*q,h*.42*q,col);}}
  wheel(...ws[2]);wheel(...ws[3]);
  {const[x,y]=at(-5,0,14);ctx.beginPath();ctx.ellipse(x,y,9.5,8,0,0,6.283);inked(C('#5c6370'),2);ctx.beginPath();ctx.ellipse(x,y-5,6,3.6,0,0,6.283);inked(C('#22222c'),1.6);  // the engine
   for(let i=0;i<3;i++){const g=(T*(wind||go?2.4:.8)+i/3)%1;circle(x-c*g*12+Math.sin(i*9+T)*2,y-8-g*20,2+g*4,`rgba(90,80,110,${(1-g)*.45})`);}}
@@ -195,8 +198,9 @@ function drawJelly(e,C,lx,ly){
  const walk=Math.abs(Math.sin(e.wk||0))*(e.mv||0),sq=e.flat?.72:e.brain?wb*.045+walk*.1:wind?.28:hop?-.16:wb*.045+walk*.12-(e.state==='rec'?-.1:0);
  ctx.save();ctx.translate(e.x,e.y+r*.75-up);ctx.scale(1+sq*.8,1-sq);
  const dome=()=>{ctx.beginPath();ctx.moveTo(-r*1.08,-r*.25);ctx.bezierCurveTo(-r*1.1,-r*2.1,r*1.1,-r*2.1,r*1.08,-r*.25);ctx.bezierCurveTo(r*1.05,r*.16,r*.5,r*.02,r*.36,r*.1);ctx.bezierCurveTo(r*.1,r*.22,-r*.2,r*.02,-r*.4,r*.1);ctx.bezierCurveTo(-r*.7,r*.18,-r*1.05,r*.12,-r*1.08,-r*.25);ctx.closePath();};
- dome();ctx.fillStyle=C(wind?'rgba(255,140,170,.86)':'rgba(70,205,210,.82)');ctx.fill();
- if(big&&!(e.flash>0)){
+ dome();ctx.fillStyle=C(wind?'rgba(255,140,170,.86)':e.hungry?e.held?'rgba(150,80,215,.5)':'rgba(150,80,215,.86)':'rgba(70,205,210,.82)');ctx.fill();
+ if(e.held)drawInBelly(r);
+ if(big&&!(e.flash>0)&&!e.held){
   const n=e.brain?Math.max(1,Math.round(e.hp/e.maxHp*9)):3;for(let i=0;i<n;i++){const a=T*.7+i*6.283/n+e.wob,x=Math.cos(a)*r*.52,y=-r*.62+Math.sin(a)*r*.22;circle(x,y,5.6,'rgba(18,120,140,.75)');circle(x-1.8,y-1,1.2,'#eaffff');circle(x+1.8,y-1,1.2,'#eaffff');}
   ctx.save();ctx.translate(r*.42,-r*1.12+wb*1.5);ctx.rotate(.5+wb*.1);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-2.5,-6,5,9);ctx.fillRect(-2.5,1,9,4.5);ctx.fillStyle='#e84a4a';ctx.fillRect(-2.5,-5,5,2);ctx.restore();}
  dome();ctx.lineWidth=big?2.6:2;ctx.strokeStyle=OUT;ctx.stroke();

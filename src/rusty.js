@@ -22,7 +22,7 @@ const RUSTY={
 };
 CAMPS.push({x:2790,y:4440,name:'Dining Car Camp'});keepClear(2730,4385,120,120);
 
-const theRusty=()=>enemies.find(e=>e.champ&&e.champ.id==='rusty'&&!e.dead);
+const theRusty=()=>enemies.find(e=>e.champ&&/^rusty2?$/.test(e.champ.id)&&!e.dead);
 const RUSTYBRAIN={upd:updRusty,hit:rustyHit,hurt:rustyHurt,floor:drawRustyFloor,pose:poseRusty,balance:RUSTY.balance,
  reset(e){Object.assign(e,{half:false,bal:0,met:false,dizzy:false,move:'',hidden:false,fires:[]});growWheat();}};
 function makeRusty(e){Object.assign(e,{brain:RUSTYBRAIN,bal:0,balT:-9,donutT:0,last:'',lift:0,fires:[],hidden:false});e.stats.see=RUSTY.see;growWheat();}

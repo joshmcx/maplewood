@@ -25,7 +25,7 @@ const MAMA={
 };
 CAMPS.push({x:1900,y:-20,name:'Lookout Camp'});keepClear(1840,-80,120,120);keepClear(2110,-500,560,215);
 
-const theMama=()=>enemies.find(e=>e.champ&&e.champ.id==='mama'&&!e.dead);
+const theMama=()=>enemies.find(e=>e.champ&&/^mama2?$/.test(e.champ.id)&&!e.dead);
 const babies=()=>enemies.filter(o=>o.baby&&!o.dead);
 const MAMABRAIN={
  upd:updMama,hit:mamaHit,hurt:mamaHurt,floor:drawMamaFloor,pose:poseMama,top:drawMamaTop,balance:MAMA.balance,
@@ -192,8 +192,9 @@ function drawMamaTop(e){
 }
 // her bow, her pearls and that enormous mouth. Drawn on top of a Wobbler, with (0,0) at the middle of her feet
 function mamaFace(e,C,r,ex,ey,es){
- const open=e.state==='slurp'?1:e.move==='slurp'&&e.state==='wind'?1-e.t/e.t0:0;
- if(open>0){ctx.beginPath();ctx.ellipse(ex,ey+es*2.1+open*r*.16,es*(1+open*2),es*(.6+open*2.2),0,0,6.283);inked('#3a1038',2.4);oval(ex,ey+es*2.4+open*r*.3,es*open*1.3,es*open*.8,'#ff6f9c');}
+ const open=e.gape>0?e.gape:e.state==='slurp'?1:e.move==='slurp'&&e.state==='wind'?1-e.t/e.t0:0;
+ if(open>0){ctx.beginPath();ctx.ellipse(ex,ey+es*2.1+open*r*.16,es*(1+open*2),es*(.6+open*2.2),0,0,6.283);inked('#3a1038',2.4);oval(ex,ey+es*2.4+open*r*.3,es*open*1.3,es*open*.8,'#ff6f9c');
+  if(e.hungry)for(const s of[-1,1])for(let i=-2;i<=2;i++){const w=es*(1+open*2),h=es*(.6+open*2.2),x=ex+i*w*.32,y=ey+es*2.1+open*r*.16+s*h*Math.sqrt(1-(i*.32)**2);ctx.beginPath();ctx.moveTo(x-w*.13,y);ctx.lineTo(x,y-s*h*.42);ctx.lineTo(x+w*.13,y);ctx.closePath();inked('#fffbe0',1.4);}}
  else{ctx.beginPath();ctx.ellipse(ex,ey+es*1.8,es*1.15,es*(e.state==='wind'?.9:.5),0,0,6.283);inked('#ff4d7d',1.6);oval(ex,ey+es*1.8,es*.6,es*.2,'#5a1030');}
  for(const o of[-1,1])for(const q of[0,1]){ctx.strokeStyle=OUT;ctx.lineWidth=1.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ex+o*es*(1.9+q*.4),ey-es*(.8-q*.4));ctx.lineTo(ex+o*es*(2.7+q*.3),ey-es*(1.35-q*.6));ctx.stroke();}
  for(let i=0;i<9;i++){const a=.35+i/8*2.44;ctx.beginPath();ctx.arc(Math.cos(a)*r*.86,-r*.52+Math.sin(a)*r*.36,r*.075,0,6.283);inked(C('#fffbe0'),1.3);}

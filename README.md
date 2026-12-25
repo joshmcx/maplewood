@@ -45,7 +45,12 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `clawdia.js` | Clawdia, the boss of Barnacle Bay. Change her numbers at the top |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
-| `again.js` | bosses who come back once after Glord is gone, at level 50, with a new trick (Wide-Awake Stan is the first), and the tall purple smoke that leads to them. Numbers at the top |
+| `again.js` | bosses who come back once after Glord is gone, at level 50 and up, with a new trick (Wide-Awake Stan is in here, the others have their own files), and the tall purple smoke that leads to them. Numbers at the top |
+| `hungry.js` | Hungry Mama, the comeback of Mama Wobble: she swallows Eli whole. Numbers in `HUNGRY` |
+| `turbo.js` | Turbo Rusty, the comeback of Old Rusty: three straw hats, and only one is him. Numbers in `TURBO` |
+| `doublebogey.js` | Double Bogey, the comeback of Big Bogey: a giant golf ball. Numbers in `DOUBLE` |
+| `queen.js` | Queen Clawdia, the comeback of Clawdia: a light that goes around, and shells that stop it. Numbers in `QUEEN` |
+| `thirdecho.js` | Echo Echo Echo, the comeback of Echo Echo: a mirror of Eli. Numbers in `THIRD` |
 | `sparkles.js` | the trails of gold sparkles around a campfire Eli hasn't lit yet, so he can find it. Numbers at the top |
 | `felled.js` | The big gold words when Eli beats a boss |
 | `r1` to `r5` | the regions: Old Town, Whisper Woods, Honeydew Farms, Downtown, the Gloomlands |

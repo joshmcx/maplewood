@@ -21,7 +21,7 @@ const ECHO={
 };
 CAMPS.push({x:7400,y:-1080,name:'Sparkle Camp'});keepClear(7340,-1135,120,120);
 
-const theEcho=()=>enemies.find(e=>e.champ&&e.champ.id==='echo'&&!e.dead);
+const theEcho=()=>enemies.find(e=>e.champ&&/^echo2?$/.test(e.champ.id)&&!e.dead);
 const ECHOBRAIN={upd:updEcho,hit:echoHit,hurt:echoHurt,floor:drawEchoFloor,pose:poseEcho,draw:drawEchoEcho,balance:ECHO.balance,
  reset(e){Object.assign(e,{half:false,bal:0,met:false,dizzy:false,move:'',away:false,hidden:false,booms:[]});}};
 function makeEcho(e){Object.assign(e,{brain:ECHOBRAIN,bal:0,balT:-9,blinkT:2,last:'',lift:0,booms:[],away:false,hidden:false});e.stats.see=ECHO.see;}
@@ -132,10 +132,11 @@ function drawEchoFloor(e){
 // a see-through Eli, winding up to do what the real one just did
 function drawGhostEli(b){
  const p=1-Math.max(0,b.t)/b.t0,a=Math.atan2(b.face.y,b.face.x),w=a-1.5-p*.9+(p>.88?(p-.88)/.12*3.4:0),x=b.gx,y=b.gy,f=.5+.4*p;
- ctx.save();ctx.globalAlpha=f;ctx.lineCap='round';
+ const body=b.dark?'#8a5fd6':'#7fd8ff',head=b.dark?'#c79bff':'#b9f0ff';
+ ctx.save();ctx.globalAlpha=b.dark?.92:f;ctx.lineCap='round';
  ctx.strokeStyle='#e9fbff';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x+Math.cos(w)*9,y-3+Math.sin(w)*8);ctx.lineTo(x+Math.cos(w)*36,y-3+Math.sin(w)*32);ctx.stroke();
- rr(ctx,x-8,y-6,16,19,6);ctx.fillStyle='#7fd8ff';ctx.fill();circle(x,y-15,10.5,'#b9f0ff');
- for(const o of[-1,0,1]){ctx.beginPath();ctx.moveTo(x+o*7-5,y-21);ctx.lineTo(x+o*9,y-31+Math.abs(o)*4);ctx.lineTo(x+o*7+5,y-21);ctx.closePath();ctx.fillStyle='#b9f0ff';ctx.fill();}
+ rr(ctx,x-8,y-6,16,19,6);ctx.fillStyle=body;ctx.fill();circle(x,y-15,10.5,head);
+ for(const o of[-1,0,1]){ctx.beginPath();ctx.moveTo(x+o*7-5,y-21);ctx.lineTo(x+o*9,y-31+Math.abs(o)*4);ctx.lineTo(x+o*7+5,y-21);ctx.closePath();ctx.fillStyle=head;ctx.fill();}
  for(const o of[-1,1])circle(x+o*3.6+b.face.x*3,y-14+b.face.y*2,1.9,'#1b3b6b');
  ctx.restore();
 }
@@ -147,7 +148,7 @@ function poseEcho(e){
 function drawEchoEcho(e,C,lx,ly){
  if(e.away)return;
  const wind=e.state==='wind',down=e.state==='kneel',bob=down?6:Math.sin(T*2.6)*3-5,k=wind?1-e.t/e.t0:0,pink=e.half,x=e.x,y=e.y+bob;
- const main=C(wind?'#ff7a94':pink?'#ff8fd0':'#6fc8ff'),dark=C(wind?'#c9425f':pink?'#c9559f':'#3f7dff'),pale=C(wind?'#ffd0d8':pink?'#ffd9f0':'#d8f4ff');
+ const main=C(wind?'#ff7a94':e.third?pink?'#a04fd0':'#6a4fc0':pink?'#ff8fd0':'#6fc8ff'),dark=C(wind?'#c9425f':e.third?pink?'#4a1470':'#2c1c66':pink?'#c9559f':'#3f7dff'),pale=C(wind?'#ffd0d8':e.third?'#e6d2ff':pink?'#ffd9f0':'#d8f4ff');
  const gem=(pts,c,w)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(x+q[0],y+q[1]):ctx.moveTo(x+q[0],y+q[1]));ctx.closePath();inked(c,w||2.4);};
  const flat=(pts,c)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(x+q[0],y+q[1]):ctx.moveTo(x+q[0],y+q[1]));ctx.closePath();ctx.fillStyle=c;ctx.fill();};
  // hair: long crystals behind her head

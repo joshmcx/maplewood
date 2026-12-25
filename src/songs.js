@@ -112,3 +112,5 @@ const SONGS={
   'G5 - - F5 D5 - B4 D5',
   'C5 - - - G4 - G4 G4']},
 };
+// the ones who come back: their old song, faster, until they get their own
+for(const[id,old,k]of[['mama2','mama',1.14],['rusty2','rusty',1.14],['bogey2','bogey',1.14],['claw2','claw',1.14],['echo2','echo',1.14]])SONGS[id]={...SONGS[old],speed:Math.round(SONGS[old].speed*k)};

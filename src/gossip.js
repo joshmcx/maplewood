@@ -4,10 +4,8 @@
    Two of a group talk: the first one says something, and a friend answers. They stop when they see him.
      chat(who, when, 'what the first one says', 'what the other one says')
    who = the kinds that can start it ('' = anybody). It's only talk, it changes nothing in a fight.
-   Don't want it? Set on to false.
    ================================================================ */
 const GOSSIP={
- on:true,
  near:[100,430],       // how far away they are when Eli can hear them (from, to)
  every:[7,13],         // seconds between two chats (from, to)
  answer:2.1,           // the friend answers after this many seconds
@@ -73,13 +71,13 @@ let gossipT=4,gossipBack=null,heard=[];
 const calmMonster=e=>!e.dead&&!e.champ&&!e.minion&&!e.baby&&!e.brain&&e.state==='idle'&&!(e.notice>.05)&&!(e.stareT>0);
 const muttered=(e,txt)=>texts.push({x:e.x,y:e.y-e.r-34,txt,col:'#dcc8ff',t:GOSSIP.stay,long:true,size:13});
 function updGossip(dt){
- if(!GOSSIP.on||phase!=='play'||homeIn)return;
+ if(phase!=='play'||homeIn)return;
  if(gossipBack&&(gossipBack.t-=dt)<=0){const{e,b}=gossipBack;gossipBack=null;if(calmMonster(e))muttered(e,b);}
  if((gossipT-=dt)>0)return;gossipT=1;                               // nobody there? Look again in a second
  if(B.active||enemies.some(afterEli))return;
  const[a,z]=GOSSIP.near,can=enemies.filter(e=>{const d=Math.hypot(e.x-P.x,e.y-P.y);return d>a&&d<z&&calmMonster(e)&&onScreen(e.x,e.y-40,-40);});
  const pairs=[];for(const e of can)for(const f of can)if(e!==f&&sameGroup(e,f)&&Math.hypot(e.x-f.x,e.y-f.y)<190)pairs.push([e,f]);if(!pairs.length)return;
- const[e,f]=pairs[Math.floor(Math.random()*pairs.length)],walking=WANDER.on&&roamers.some(g=>g.wait<=0&&g.list.includes(e));
+ const[e,f]=pairs[Math.floor(Math.random()*pairs.length)],walking=roamers.some(g=>g.wait<=0&&g.list.includes(e));
  const list=(walking&&Math.random()<.6?WALKCHATS:CHATS.filter(c=>(!c.who||c.who.includes(e.type)&&c.who.includes(f.type))&&c.when())).filter(c=>!heard.includes(c));if(!list.length){heard=heard.slice(4);return;}
  // news and special chats are rarer in the list, so they get three tickets each
  const lots=list.flatMap(c=>c.special?[c,c,c]:[c]),c=lots[Math.floor(Math.random()*lots.length)];

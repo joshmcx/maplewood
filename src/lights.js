@@ -3,17 +3,15 @@
    It gets as dark as night in there. Eli sees what is close to him (farther with the headlamp),
    and every warning still glows on the floor. When Glord bonks into a wall the lamps come back on for a moment.
    It only changes what you see: it doesn't count as night, so nobody hits harder.
-   Don't want it? Set on to false.
    ================================================================ */
 const LIGHTSOUT={
- on:true,
  dark:.8,        // how dark it gets (1 = pitch black)
  out:.7,         // seconds until it's dark
  back:3.5,       // when he bonks into a wall, the lamps are on for this long
  flicker:.5,     // and they flicker this long before they go out again
 };
 let gymLamps=0,gymShade=0,gymT=0,gymTold=false;      // gymLamps = seconds the lamps stay on, gymShade = how dark it is right now
-const gymIsOut=()=>LIGHTSOUT.on&&B.active&&!B.dead&&B.phase2;
+const gymIsOut=()=>B.active&&!B.dead&&B.phase2;
 function gymLights(secs){if(gymIsOut()){gymLamps=secs;sfx('clang',.5);}}
 // drawNight() in 6-ui.js asks this for every picture
 function gymDark(){

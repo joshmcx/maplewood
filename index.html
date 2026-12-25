@@ -9760,10 +9760,8 @@ pack(8390,5330,'armor horn crit');             // on the broken bridge
    Every time the monsters come back (a rest, a fall, a new visit) each one starts somewhere else on its round,
    so a road Eli knows can still surprise him. How many there are and how tough they are stays the same.
    They look where they're going, so the best moment to sneak up on them is while they walk away.
-   Don't want it? Set on to false and everybody stays put again.
    ================================================================ */
 const WANDER={
- on:true,
  share:.4,               // how many of the groups wander (.4 = 40%). Which ones changes every time
  fromLevel:2,            // the groups on the very first streets stay where they are
  near:180, far:480,      // how far from its own place a stop can be
@@ -9798,7 +9796,7 @@ function roamRound(x0,y0,ok){
 }
 // runs every time the monsters come back
 function startRoam(){
- roamers=[];if(!WANDER.on)return;
+ roamers=[];
  const groups=new Map();for(const e of enemies)if(e.group!==undefined&&!e.champ&&!e.minion){if(!groups.has(e.group))groups.set(e.group,[]);groups.get(e.group).push(e);}
  const mid=l=>({x:l.reduce((n,e)=>n+e.hx,0)/l.length,y:l.reduce((n,e)=>n+e.hy,0)/l.length}),mids=[...groups.values()].map(mid);
  const quiet=[...PUZZLES,...KIT.cats.filter(c=>!SAVE.cats[c.kind])].filter(o=>o.x!==undefined),bosses=champsLeft();
@@ -9854,17 +9852,15 @@ function updRoam(dt){
    It gets as dark as night in there. Eli sees what is close to him (farther with the headlamp),
    and every warning still glows on the floor. When Glord bonks into a wall the lamps come back on for a moment.
    It only changes what you see: it doesn't count as night, so nobody hits harder.
-   Don't want it? Set on to false.
    ================================================================ */
 const LIGHTSOUT={
- on:true,
  dark:.8,        // how dark it gets (1 = pitch black)
  out:.7,         // seconds until it's dark
  back:3.5,       // when he bonks into a wall, the lamps are on for this long
  flicker:.5,     // and they flicker this long before they go out again
 };
 let gymLamps=0,gymShade=0,gymT=0,gymTold=false;      // gymLamps = seconds the lamps stay on, gymShade = how dark it is right now
-const gymIsOut=()=>LIGHTSOUT.on&&B.active&&!B.dead&&B.phase2;
+const gymIsOut=()=>B.active&&!B.dead&&B.phase2;
 function gymLights(secs){if(gymIsOut()){gymLamps=secs;sfx('clang',.5);}}
 // drawNight() in 6-ui.js asks this for every picture
 function gymDark(){
@@ -9887,10 +9883,8 @@ function gymGlow(hole){
    WHO GOT ELI: when he falls, the screen says who did it. For a boss it says how much health was left,
    and if that was the closest he ever got. So close! One more try?
    It doesn't say what to do better. Finding that out is the game.
-   Don't want it? Set on to false.
    ================================================================ */
 const FALLCARD={
- on:true,
  time:3,         // seconds until he's back at the campfire...
  skip:.7,        // ...or sooner: after this many seconds a tap or a key does it
 };
@@ -9909,13 +9903,13 @@ function fellTo(from){
  fellWho.record=best!==undefined&&left<best;if(best===undefined||left<best)SAVE.flags[key]=left;
 }
 function fallCard(){
- const w=FALLCARD.on?fellWho:null;fellWho=null;let t='';
+ const w=fellWho;fellWho=null;let t='';
  if(w&&w.boss)t=`<b>${w.boss}</b> had ${w.left}% health left.${w.record?' That\'s your closest try yet!':''}`;
  else if(w&&w.name)t=`<b>${w.name}</b>${w.level?`, level ${w.level},`:''} got you. You are level ${eliLevel()}.`;
  $('deadWho').innerHTML=t;$('deadWho').style.display=t?'':'none';
- $('deadSkip').textContent=FALLCARD.on?isTouch?'Tap to get back up':'Press any key to get back up':'';
+ $('deadSkip').textContent=isTouch?'Tap to get back up':'Press any key to get back up';
 }
-function skipFall(){if(FALLCARD.on&&phase==='dead'&&deadT>0&&FALLCARD.time-deadT>FALLCARD.skip)deadT=0;}
+function skipFall(){if(phase==='dead'&&deadT>0&&FALLCARD.time-deadT>FALLCARD.skip)deadT=0;}
 addEventListener('pointerdown',skipFall);addEventListener('keydown',e=>{if(!e.repeat)skipFall();});
 
 /* ================================================================
@@ -9925,10 +9919,9 @@ addEventListener('pointerdown',skipFall);addEventListener('keydown',e=>{if(!e.re
    He can't talk back: Jun borrowed a part of his. Nobody says where to go or how to win.
    Every talk is heard once. The first one in the list that fits is next, so put the important ones on top.
      talk('name', () => when it fits, 'M: what Maya says', 'J: what Jun says', 'D: what Dev says')
-   Want your own? Copy a line and change the words. Don't want any? Set on to false.
+   Want your own? Copy a line and change the words.
    ================================================================ */
 const RADIO={
- on:true,
  pause:45,             // at least this many seconds between two talks
  start:1.6,            // the crackle comes this long after he gets up
  line:1.5, letter:.052,// how long a line stays: this many seconds, and a bit more for every letter
@@ -9984,7 +9977,7 @@ talk('stars',()=>true,'J: I named a star after each of us.','M: Which one is Eli
 /* ---------- how it works ---------- */
 let radioWait=0,radioGap=0,radioNow=null;     // seconds until it crackles, seconds until the next talk may come, and the talk that's going on
 const nextTalk=()=>TALKS.find(t=>!did('radio '+t.id)&&t.when());
-function radioSoon(){if(RADIO.on&&radioGap<=0&&!radioNow)radioWait=RADIO.start;}
+function radioSoon(){if(radioGap<=0&&!radioNow)radioWait=RADIO.start;}
 function radioLine(){
  const[who,text]=radioNow.talk.lines[radioNow.i],[name,col]=TALKERS[who],b=$('radio');radioNow.t=RADIO.line+text.length*RADIO.letter;
  b.querySelector('b').textContent=name;b.querySelector('b').style.background=col;b.querySelector('span').textContent=text;b.classList.add('on');sfx('radio',radioNow.i?.5:1);
@@ -10014,10 +10007,8 @@ function hushRadio(){if(radioNow&&(phase==='dead'||phase==='crawl'||phase==='tit
    Two of a group talk: the first one says something, and a friend answers. They stop when they see him.
      chat(who, when, 'what the first one says', 'what the other one says')
    who = the kinds that can start it ('' = anybody). It's only talk, it changes nothing in a fight.
-   Don't want it? Set on to false.
    ================================================================ */
 const GOSSIP={
- on:true,
  near:[100,430],       // how far away they are when Eli can hear them (from, to)
  every:[7,13],         // seconds between two chats (from, to)
  answer:2.1,           // the friend answers after this many seconds
@@ -10083,13 +10074,13 @@ let gossipT=4,gossipBack=null,heard=[];
 const calmMonster=e=>!e.dead&&!e.champ&&!e.minion&&!e.baby&&!e.brain&&e.state==='idle'&&!(e.notice>.05)&&!(e.stareT>0);
 const muttered=(e,txt)=>texts.push({x:e.x,y:e.y-e.r-34,txt,col:'#dcc8ff',t:GOSSIP.stay,long:true,size:13});
 function updGossip(dt){
- if(!GOSSIP.on||phase!=='play'||homeIn)return;
+ if(phase!=='play'||homeIn)return;
  if(gossipBack&&(gossipBack.t-=dt)<=0){const{e,b}=gossipBack;gossipBack=null;if(calmMonster(e))muttered(e,b);}
  if((gossipT-=dt)>0)return;gossipT=1;                               // nobody there? Look again in a second
  if(B.active||enemies.some(afterEli))return;
  const[a,z]=GOSSIP.near,can=enemies.filter(e=>{const d=Math.hypot(e.x-P.x,e.y-P.y);return d>a&&d<z&&calmMonster(e)&&onScreen(e.x,e.y-40,-40);});
  const pairs=[];for(const e of can)for(const f of can)if(e!==f&&sameGroup(e,f)&&Math.hypot(e.x-f.x,e.y-f.y)<190)pairs.push([e,f]);if(!pairs.length)return;
- const[e,f]=pairs[Math.floor(Math.random()*pairs.length)],walking=WANDER.on&&roamers.some(g=>g.wait<=0&&g.list.includes(e));
+ const[e,f]=pairs[Math.floor(Math.random()*pairs.length)],walking=roamers.some(g=>g.wait<=0&&g.list.includes(e));
  const list=(walking&&Math.random()<.6?WALKCHATS:CHATS.filter(c=>(!c.who||c.who.includes(e.type)&&c.who.includes(f.type))&&c.when())).filter(c=>!heard.includes(c));if(!list.length){heard=heard.slice(4);return;}
  // news and special chats are rarer in the list, so they get three tickets each
  const lots=list.flatMap(c=>c.special?[c,c,c]:[c]),c=lots[Math.floor(Math.random()*lots.length)];
@@ -10102,9 +10093,8 @@ function updGossip(dt){
      - Flowers grow where the boss fell, and butterflies move in.
      - A crow brings a crayon drawing from Maya, Jun and Dev, and hangs it up near the closest campfire.
    Nothing points to them. They're just there when he comes by, also in older saved games.
-   Don't want it? Set on to false.
    ================================================================ */
-const THANKS={on:true,flowers:18,far:74,cols:['#ff9ad1','#ffcf3b','#fff','#7fd8ff','#ff8a5c']};
+const THANKS={flowers:18,far:74,cols:['#ff9ad1','#ffcf3b','#fff','#7fd8ff','#ff8a5c']};
 // id = the boss, x,y = where the drawing hangs, by = who drew it, words = on the paper, text = what Eli reads
 const POSTERS=[
  {id:'stan', x:2190,y:1645, by:'Dev', words:'BONK!',    text:'"This is you and this is Slowpoke Stan. I made you taller. You\'re welcome. Dev"'},
@@ -10120,7 +10110,7 @@ const bx=(g,x,y,w,h,c,r,lw)=>{rr(g,x,y,w,h,r??3);gInk(g,c,lw||2);};
 const dot=(g,x,y,r,c,lw)=>{g.beginPath();g.arc(x,y,r,0,6.283);gInk(g,c,lw||2);};
 const poly=(g,p,c,lw)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();gInk(g,c,lw||2);};
 const bar=(g,p,c,w)=>{g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.strokeStyle=OUT;g.lineWidth=w+3;g.stroke();g.strokeStyle=c;g.lineWidth=w;g.stroke();};
-const thanked=id=>THANKS.on&&!!SAVE.flags[id+'Beaten'];
+const thanked=id=>!!SAVE.flags[id+'Beaten'];
 
 /* ---------- the drawings: all in crayon ---------- */
 const crayon=(g,pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w||2;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
@@ -11026,8 +11016,8 @@ function drawHUD(){
  {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.6&&t<.8?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
   rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
- if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
-  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
+ if(B.active&&!B.dead){const{w,x:x2,y}=glordBar();
+  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText(w<300?'GLORD':'GLORD, King of the Gloom',x2+w/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
  drawFelled();
  if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
@@ -11037,6 +11027,14 @@ function drawHUD(){
   const tw=Math.min(W-40,ctx.measureText(t).width+36),y=SA.t+20+(small?130:92)*sc;
   rr(ctx,(W-tw)/2,y,tw,38,19);ctx.fillStyle='rgba(255,207,59,.95)';ctx.fill();ctx.fillStyle='#1d0f33';ctx.textAlign='center';ctx.fillText(t,W/2,y+25,tw-20);ctx.globalAlpha=1;}
  if(isTouch)drawJoy();
+}
+// where Glord's health bar goes: at the bottom on a computer. With thumbs on the screen it goes to the top, between Eli's bars and the clock,
+// and on an upright phone, where there's no room for it up there, right above the buttons
+function glordBar(){
+ const w=Math.min(520,W-40);if(!isTouch&&W>=860)return{w,x:(W-w)/2,y:H-SA.b-40};
+ const right=b=>b&&b.y<SA.t+60?b.x+b.w:0,from=Math.max(right(hudBox),right(juiceBox))+20,to=W-SA.r-190,gap=to-from;      // 190 = the pause button and the clock
+ if(gap>=200){const n=Math.min(w,gap);return{w:n,x:clamp((W-n)/2,from,to-n),y:SA.t+36};}
+ return W>H?{w:Math.min(w,W-SA.l-SA.r-430),x:SA.l+190,y:H-SA.b-26}:{w,x:(W-w)/2,y:H-SA.b-(isTouch?210:250)};           // sideways without room at the top: between the stick and the buttons
 }
 // the map on the pause screen
 // a drop of goo, r big, with its point at the top
@@ -11095,9 +11093,8 @@ requestAnimationFrame(loop);
 /* ================================================================
    THE BIG MAP: tap the map on the pause screen and it fills the whole screen. Drag it around.
    It shows exactly what the small one shows, only big enough to read.
-   Don't want it? Set on to false.
    ================================================================ */
-const BIGMAP={on:true,wide:2240,shown:1500};   // wide = how sharp it is, in dots. shown = how wide the whole map is on the screen
+const BIGMAP={wide:2240,shown:1500};   // wide = how sharp it is, in dots. shown = how wide the whole map is on the screen
 let bigMap=null;                       // {cv,x,y}: the canvas and where its corner is. Only there while it's open, because it needs a lot of memory
 const mapOpen=()=>!!bigMap;
 function placeBigMap(){
@@ -11105,7 +11102,7 @@ function placeBigMap(){
  m.x=fit(m.x,w,W);m.y=fit(m.y,h,H);m.cv.style.transform=`translate(${m.x}px,${m.y}px) scale(${w/m.cv.width})`;
 }
 function openBigMap(){
- if(!BIGMAP.on||phase!=='pause'||bigMap)return;
+ if(phase!=='pause'||bigMap)return;
  const small=$('map'),c=document.createElement('canvas');c.width=BIGMAP.wide;c.height=Math.round(BIGMAP.wide*small.height/small.width);
  drawMap(c);const k=BIGMAP.shown/WORLD.w,at=homeIn?TREEHOUSE:P;
  bigMap={cv:c,x:W/2-(at.x-WORLD.x)*k,y:H/2-(at.y-WORLD.y)*k,id:null};$('ovMap').prepend(c);show('ovMap');placeBigMap();   // Eli in the middle
@@ -11114,7 +11111,6 @@ function closeBigMap(){
  if(!bigMap)return;bigMap.cv.width=bigMap.cv.height=0;bigMap.cv.remove();bigMap=null;if(phase==='pause')show('ovPause');
 }
 $('map').addEventListener('click',openBigMap);
-if(!BIGMAP.on){document.querySelector('.bigTip').remove();$('map').style.cursor='default';$('map').removeAttribute('tabindex');}
 $('map').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openBigMap();}});
 $('mapClose').addEventListener('click',closeBigMap);
 $('ovMap').addEventListener('pointerdown',e=>{if(!bigMap||e.target.closest('button'))return;const p=at(e);Object.assign(bigMap,{id:e.pointerId,px:p.x,py:p.y});});
@@ -11125,11 +11121,9 @@ addEventListener('resize',()=>{if(bigMap)placeBigMap();});
 /* ================================================================
    SHORTCUTS IN THE CAMPFIRE MENU: the menu got long, and Travel is all the way at the bottom.
    A row of buttons at the top scrolls straight to each part.
-   Don't want it? Set showJumps to false.
    ================================================================ */
-const showJumps=true,JUMPS=[['wupsH','Weapons'],['gunH','Gun'],['badgesH','Badges'],['carryH','Carry'],['hatH','Hats'],['travelH','Travel']];
+const JUMPS=[['wupsH','Weapons'],['gunH','Gun'],['badgesH','Badges'],['carryH','Carry'],['hatH','Hats'],['travelH','Travel']];
 function renderJumps(){
- if(!showJumps)return;
  $('jumps').innerHTML=JUMPS.map(([id,name])=>`<button data-jump="${id}">${name}</button>`).join('');
  // a part that isn't there yet gets no button. renderRest() decides that a moment later, so look when it's done
  queueMicrotask(()=>{for(const b of $('jumps').children)b.style.display=$(b.dataset.jump).style.display==='none'?'none':'';});
@@ -11956,6 +11950,7 @@ const RELEASES=[
  {n:3,items:['Climb up into your treehouse and build','Friends are out there, stuck in vines','Sound! And every boss has its own song','Gold sparkles float to unlit campfires','Beat Glord? Somebody wants a rematch','Save a copy of your game with Backup']},
  {n:4,items:['The game tells you what\'s new, like this']},
  {n:5,items:['Kssht! Somebody is on your walkie-talkie','Shh. Monsters talk when nobody is looking','Some monsters go for walks now','The town remembers what you did','Glord has a surprise for round two','Tap the map to make it big']},
+ {n:6,items:['Glord\'s health bar is out of the way']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows
@@ -11991,7 +11986,7 @@ $('start').addEventListener('click',()=>{
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='92721c762d',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='70b288f54b',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',newerRead=0,checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

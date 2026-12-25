@@ -2,10 +2,8 @@
    WHO GOT ELI: when he falls, the screen says who did it. For a boss it says how much health was left,
    and if that was the closest he ever got. So close! One more try?
    It doesn't say what to do better. Finding that out is the game.
-   Don't want it? Set on to false.
    ================================================================ */
 const FALLCARD={
- on:true,
  time:3,         // seconds until he's back at the campfire...
  skip:.7,        // ...or sooner: after this many seconds a tap or a key does it
 };
@@ -24,11 +22,11 @@ function fellTo(from){
  fellWho.record=best!==undefined&&left<best;if(best===undefined||left<best)SAVE.flags[key]=left;
 }
 function fallCard(){
- const w=FALLCARD.on?fellWho:null;fellWho=null;let t='';
+ const w=fellWho;fellWho=null;let t='';
  if(w&&w.boss)t=`<b>${w.boss}</b> had ${w.left}% health left.${w.record?' That\'s your closest try yet!':''}`;
  else if(w&&w.name)t=`<b>${w.name}</b>${w.level?`, level ${w.level},`:''} got you. You are level ${eliLevel()}.`;
  $('deadWho').innerHTML=t;$('deadWho').style.display=t?'':'none';
- $('deadSkip').textContent=FALLCARD.on?isTouch?'Tap to get back up':'Press any key to get back up':'';
+ $('deadSkip').textContent=isTouch?'Tap to get back up':'Press any key to get back up';
 }
-function skipFall(){if(FALLCARD.on&&phase==='dead'&&deadT>0&&FALLCARD.time-deadT>FALLCARD.skip)deadT=0;}
+function skipFall(){if(phase==='dead'&&deadT>0&&FALLCARD.time-deadT>FALLCARD.skip)deadT=0;}
 addEventListener('pointerdown',skipFall);addEventListener('keydown',e=>{if(!e.repeat)skipFall();});

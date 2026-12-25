@@ -395,8 +395,8 @@ function drawHUD(){
  {const nt=night(),t=SAVE.clock,txt=nt?'Night':t>.6&&t<.8?'Sunset':t>.92?'Sunrise':'Day';ctx.font='800 13px Nunito,sans-serif';const tw=ctx.measureText(txt).width+40,x2=W-SA.r-70-tw,y=SA.t+16;
   rr(ctx,x2,y,tw,30,15);ctx.fillStyle='rgba(18,8,32,.7)';ctx.fill();if(nt){circle(x2+16,y+15,7,'#ffe7a0');circle(x2+19,y+12,6,'rgba(18,8,32,1)');}else circle(x2+16,y+15,7,sunGlow()>.2?'#ff8a3d':GOLD);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(txt,x2+30,y+20);}
- if(B.active&&!B.dead){const w=Math.min(520,W-40),x2=(W-w)/2,y=H-SA.b-(isTouch?210:W<860?250:40);
-  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText('GLORD, King of the Gloom',W/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
+ if(B.active&&!B.dead){const{w,x:x2,y}=glordBar();
+  rr(ctx,x2-8,y-24,w+16,44,12);ctx.fillStyle='rgba(18,8,32,.82)';ctx.fill();ctx.fillStyle='#fff';ctx.font="18px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.fillText(w<300?'GLORD':'GLORD, King of the Gloom',x2+w/2,y-5);levelTag(dangerAt(B.x,B.y),x2+w-20,y-6,14);
   rr(ctx,x2,y+2,w,10,5);ctx.fillStyle='#3a1050';ctx.fill();rr(ctx,x2,y+2,Math.max(0,w*B.hp/B.maxHp),10,5);ctx.fillStyle=B.phase2?'#ff3b6b':LIME;ctx.fill();stanceBar(x2+w/2,y+14,w,B);}
  drawFelled();
  if(banner.t>0&&!fellNow()){ctx.globalAlpha=Math.min(1,banner.t);ctx.textAlign='center';ctx.font=`${Math.min(38,W/16)}px 'Luckiest Guy',Impact,sans-serif`;ctx.lineWidth=7;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText(banner.txt,W/2,bannerY(),W-30);ctx.fillStyle=GOLD;ctx.fillText(banner.txt,W/2,bannerY(),W-30);
@@ -406,6 +406,14 @@ function drawHUD(){
   const tw=Math.min(W-40,ctx.measureText(t).width+36),y=SA.t+20+(small?130:92)*sc;
   rr(ctx,(W-tw)/2,y,tw,38,19);ctx.fillStyle='rgba(255,207,59,.95)';ctx.fill();ctx.fillStyle='#1d0f33';ctx.textAlign='center';ctx.fillText(t,W/2,y+25,tw-20);ctx.globalAlpha=1;}
  if(isTouch)drawJoy();
+}
+// where Glord's health bar goes: at the bottom on a computer. With thumbs on the screen it goes to the top, between Eli's bars and the clock,
+// and on an upright phone, where there's no room for it up there, right above the buttons
+function glordBar(){
+ const w=Math.min(520,W-40);if(!isTouch&&W>=860)return{w,x:(W-w)/2,y:H-SA.b-40};
+ const right=b=>b&&b.y<SA.t+60?b.x+b.w:0,from=Math.max(right(hudBox),right(juiceBox))+20,to=W-SA.r-190,gap=to-from;      // 190 = the pause button and the clock
+ if(gap>=200){const n=Math.min(w,gap);return{w:n,x:clamp((W-n)/2,from,to-n),y:SA.t+36};}
+ return W>H?{w:Math.min(w,W-SA.l-SA.r-430),x:SA.l+190,y:H-SA.b-26}:{w,x:(W-w)/2,y:H-SA.b-(isTouch?210:250)};           // sideways without room at the top: between the stick and the buttons
 }
 // the map on the pause screen
 // a drop of goo, r big, with its point at the top

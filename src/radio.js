@@ -5,10 +5,9 @@
    He can't talk back: Jun borrowed a part of his. Nobody says where to go or how to win.
    Every talk is heard once. The first one in the list that fits is next, so put the important ones on top.
      talk('name', () => when it fits, 'M: what Maya says', 'J: what Jun says', 'D: what Dev says')
-   Want your own? Copy a line and change the words. Don't want any? Set on to false.
+   Want your own? Copy a line and change the words.
    ================================================================ */
 const RADIO={
- on:true,
  pause:45,             // at least this many seconds between two talks
  start:1.6,            // the crackle comes this long after he gets up
  line:1.5, letter:.052,// how long a line stays: this many seconds, and a bit more for every letter
@@ -64,7 +63,7 @@ talk('stars',()=>true,'J: I named a star after each of us.','M: Which one is Eli
 /* ---------- how it works ---------- */
 let radioWait=0,radioGap=0,radioNow=null;     // seconds until it crackles, seconds until the next talk may come, and the talk that's going on
 const nextTalk=()=>TALKS.find(t=>!did('radio '+t.id)&&t.when());
-function radioSoon(){if(RADIO.on&&radioGap<=0&&!radioNow)radioWait=RADIO.start;}
+function radioSoon(){if(radioGap<=0&&!radioNow)radioWait=RADIO.start;}
 function radioLine(){
  const[who,text]=radioNow.talk.lines[radioNow.i],[name,col]=TALKERS[who],b=$('radio');radioNow.t=RADIO.line+text.length*RADIO.letter;
  b.querySelector('b').textContent=name;b.querySelector('b').style.background=col;b.querySelector('span').textContent=text;b.classList.add('on');sfx('radio',radioNow.i?.5:1);

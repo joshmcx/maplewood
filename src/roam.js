@@ -4,10 +4,8 @@
    Every time the monsters come back (a rest, a fall, a new visit) each one starts somewhere else on its round,
    so a road Eli knows can still surprise him. How many there are and how tough they are stays the same.
    They look where they're going, so the best moment to sneak up on them is while they walk away.
-   Don't want it? Set on to false and everybody stays put again.
    ================================================================ */
 const WANDER={
- on:true,
  share:.4,               // how many of the groups wander (.4 = 40%). Which ones changes every time
  fromLevel:2,            // the groups on the very first streets stay where they are
  near:180, far:480,      // how far from its own place a stop can be
@@ -42,7 +40,7 @@ function roamRound(x0,y0,ok){
 }
 // runs every time the monsters come back
 function startRoam(){
- roamers=[];if(!WANDER.on)return;
+ roamers=[];
  const groups=new Map();for(const e of enemies)if(e.group!==undefined&&!e.champ&&!e.minion){if(!groups.has(e.group))groups.set(e.group,[]);groups.get(e.group).push(e);}
  const mid=l=>({x:l.reduce((n,e)=>n+e.hx,0)/l.length,y:l.reduce((n,e)=>n+e.hy,0)/l.length}),mids=[...groups.values()].map(mid);
  const quiet=[...PUZZLES,...KIT.cats.filter(c=>!SAVE.cats[c.kind])].filter(o=>o.x!==undefined),bosses=champsLeft();

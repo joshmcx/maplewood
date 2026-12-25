@@ -3,9 +3,8 @@
      - Flowers grow where the boss fell, and butterflies move in.
      - A crow brings a crayon drawing from Maya, Jun and Dev, and hangs it up near the closest campfire.
    Nothing points to them. They're just there when he comes by, also in older saved games.
-   Don't want it? Set on to false.
    ================================================================ */
-const THANKS={on:true,flowers:18,far:74,cols:['#ff9ad1','#ffcf3b','#fff','#7fd8ff','#ff8a5c']};
+const THANKS={flowers:18,far:74,cols:['#ff9ad1','#ffcf3b','#fff','#7fd8ff','#ff8a5c']};
 // id = the boss, x,y = where the drawing hangs, by = who drew it, words = on the paper, text = what Eli reads
 const POSTERS=[
  {id:'stan', x:2190,y:1645, by:'Dev', words:'BONK!',    text:'"This is you and this is Slowpoke Stan. I made you taller. You\'re welcome. Dev"'},
@@ -21,7 +20,7 @@ const bx=(g,x,y,w,h,c,r,lw)=>{rr(g,x,y,w,h,r??3);gInk(g,c,lw||2);};
 const dot=(g,x,y,r,c,lw)=>{g.beginPath();g.arc(x,y,r,0,6.283);gInk(g,c,lw||2);};
 const poly=(g,p,c,lw)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();gInk(g,c,lw||2);};
 const bar=(g,p,c,w)=>{g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.strokeStyle=OUT;g.lineWidth=w+3;g.stroke();g.strokeStyle=c;g.lineWidth=w;g.stroke();};
-const thanked=id=>THANKS.on&&!!SAVE.flags[id+'Beaten'];
+const thanked=id=>!!SAVE.flags[id+'Beaten'];
 
 /* ---------- the drawings: all in crayon ---------- */
 const crayon=(g,pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w||2;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};

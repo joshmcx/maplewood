@@ -133,4 +133,8 @@ const ETYPES={
  mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:6,see:320,wind:.5},
  horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:30,see:400,wind:1.1},
  bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:40,see:310,wind:.5},   // falls apart, then gets back up: bones.js
+ // the tricksters: tricksters.js
+ mail: {name:'Mailbiter', r:15,hp:58,spd:84, dmg:24,goo:44,see:300,wind:.62},
+ boo:  {name:'Peekaboo',  r:14,hp:54,spd:126,dmg:25,goo:40,see:320,wind:.6},
+ fizz: {name:'Fizzpop',   r:12,hp:20,spd:138,dmg:27,goo:24,see:330,wind:.8},
 };

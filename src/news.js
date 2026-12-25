@@ -14,6 +14,7 @@ const RELEASES=[
  {n:6,items:['Glord\'s health bar is out of the way']},
  {n:7,items:['Watch your step out there','Monsters never watch theirs']},
  {n:8,items:['Your first quest! Listen for Jun','A list under the clock keeps track','Somebody out there goes "boing"']},
+ {n:9,items:['Three new kinds of monster moved in','Is that mailbox looking at you?','Don\'t turn your back on the laundry','Somebody shook the soda cans']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows

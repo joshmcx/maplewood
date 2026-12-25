@@ -7,7 +7,7 @@
    Little monsters have no stance: they fall over anyway. Slowpoke Stan has his own numbers in stan.js.
    ================================================================ */
 const STANCE={
- max:{sham:30,armor:40,mow:42,jelly:38},    // how much each kind can take. Not in the list = no stance
+ max:{sham:30,armor:40,mow:42,jelly:38,mail:36},    // how much each kind can take. Not in the list = no stance
  named:1.8,                                 // the ones with names can take this much more
  glord:110,                                 // and so can the King of the Gloom
  quick:.15, heavy:.9,                       // a hit wears it down by its stamina cost times this

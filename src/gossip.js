@@ -39,6 +39,11 @@ chat('mow',null,'Vrrr. Grass. Yum.','Save some for me.');
 chat('horn',null,'HELLO!!!','I am right here, Kevin.');
 chat('bones',null,'I lost my elbow.','You are holding it.');
 chat('bones',null,'Knock knock.','Those are my knees.');
+chat('mail',null,'Act natural.','I AM a mailbox.');
+chat('mail',null,'Any mail for me?','Only bills.');
+chat('boo',null,'Stop looking at me.','You stop first.');
+chat('boo',null,'Who picked these flowers?','It is a floral print. Classy.');
+chat('fizz',null,'Don\'t shake me.','I am ALREADY shaken.');
 /* ---------- the time of day ---------- */
 chat('',()=>night(),'It is past my bedtime.','You sleep in a bush.');
 chat('',()=>night(),'I am scared of the dark.','WE are the dark.');

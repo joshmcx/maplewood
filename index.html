@@ -425,6 +425,10 @@ const ETYPES={
  mini: {name:'Little Wobbler',r:10,hp:18,spd:105,dmg:9,goo:6,see:320,wind:.5},
  horn: {name:'Hollerhorn',r:14,hp:36,spd:62, dmg:0, goo:30,see:400,wind:1.1},
  bones:{name:'Rattlebones',r:15,hp:60,spd:82, dmg:24,goo:40,see:310,wind:.5},   // falls apart, then gets back up: bones.js
+ // the tricksters: tricksters.js
+ mail: {name:'Mailbiter', r:15,hp:58,spd:84, dmg:24,goo:44,see:300,wind:.62},
+ boo:  {name:'Peekaboo',  r:14,hp:54,spd:126,dmg:25,goo:40,see:320,wind:.6},
+ fizz: {name:'Fizzpop',   r:12,hp:20,spd:138,dmg:27,goo:24,see:330,wind:.8},
 };
 
 
@@ -1145,11 +1149,13 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
+ if(e.type==='fizz'){launchFizz(e,...hitWay(e,fromBullet),fromBullet);if(!fromBullet)reload(P.swing?P.swing.cost:0);noise(e.x,e.y,200);return;}   // tricksters.js
  const sneak=trapped?0:ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
  const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
  if(!sneak&&!poke&&!trapped&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
+ if(e.type==='mail'&&!sneak)dmg=lidGuard(e,dmg,crack||1);
  if(e.armor>0){
   e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;sfx('clang',.7);float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
@@ -1166,6 +1172,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  friendsHear(e);
+ if(e.type==='boo'&&e.hp>0)popBehind(e);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
 // a monster is beaten: it goes flying and drops its goo
@@ -1242,6 +1249,7 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(playsMailbox(e))updMailbox(e,{d,ux,uy,home});   // it's only a mailbox: tricksters.js
   else if(unaware(e))updLook(e,{d,ux,uy,step,home},dt);   // it hasn't seen Eli: sight.js
   else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}
@@ -1486,7 +1494,7 @@ function knockOut(e,dx,dy,kb){
  stop=Math.max(stop,.07);
 }
 function popFall(f){
- const e=f.e;sfx('pop',loudAt(e.x,e.y));poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
+ const e=f.e;sfx('pop',loudAt(e.x,e.y));poof(e.x,e.y,e.type==='crit'?'#9d4dff':e.type==='spit'?'#e07ad0':e.type==='mow'?'#e84a4a':e.type==='jelly'||e.type==='mini'?'#46cdd2':e.type==='horn'?'#f2b53a':e.type==='bones'?'#f4ecd8':e.type==='mail'?'#4f86d9':e.type==='boo'?'#eef2ff':e.type==='fizz'?'#ff7a2b':'#86a877',e.type==='crit'?12:18);shake=Math.max(shake,3);
  for(let i=0;i<Math.min(6,e.goo+1);i++){const a=Math.random()*6.283;parts.push({x:e.x,y:e.y,vx:Math.cos(a)*170,vy:Math.sin(a)*130-50,t:1.2,home:.22+i*.04,col:LIME,r:4});}
 }
 // drops of goo hop out, then fly to Eli
@@ -2030,7 +2038,7 @@ function mayAttack(e){
  attackersNow++;return true;
 }
 // when one monster spots Eli, its friends look up too
-function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';o.notice=1;o.lostT=0;chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
+function wakePack(e,far){if(!e.champ&&!roomFor(e))return;for(const o of enemies)if(o!==e&&!o.dead&&o.state==='idle'&&!playsMailbox(o)&&sameGroup(o,e)&&Math.hypot(o.x-e.x,o.y-e.y)<far){o.state='chase';o.notice=1;o.lostT=0;chasersNow++;o.alert=5;o.cd=Math.max(o.cd,.4+Math.random());}}
 const windUp=(e,secs)=>secs*(e.hype>0?.78:1);               // yelled-at monsters attack sooner
 // is the way from a to b free of walls?
 function clearLine(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/30);for(let i=1;i<n;i++)if(blocked(ax+(bx-ax)*i/n,ay+(by-ay)*i/n))return false;return true;}
@@ -2132,7 +2140,7 @@ function hopper(e,m,far,air,splash){
 }
 // a Mowbeast ran into another monster
 function bowlOver(o,by){
- const a=Math.atan2(o.y-by.y,o.x-by.x);o.vx+=Math.cos(a)*420;o.vy+=Math.sin(a)*420;o.flash=.12;o.hp-=by.dmg;o.sqv=(o.sqv||0)+14;
+ const a=Math.atan2(o.y-by.y,o.x-by.x);if(o.type==='fizz'){launchFizz(o,o.x-by.x,o.y-by.y,by);return;}o.vx+=Math.cos(a)*420;o.vy+=Math.sin(a)*420;o.flash=.12;o.hp-=by.dmg;o.sqv=(o.sqv||0)+14;
  float(o.x,o.y-o.r-22,'Oof!','#fff');
  if(o.hp<=0)beat(o,Math.cos(a),Math.sin(a),2);else if(o.type!=='mow'){o.state='rec';o.t=.8;}
 }
@@ -2368,7 +2376,7 @@ function noise(x,y,far){
 // what it sees, softly on the ground. It stops at walls, because the monster can't see through them either
 const RAYS=12;
 function drawCone(e){
- if(!SIGHT.showCone||phase!=='play'||!unaware(e)||e.look===undefined||e.dead)return;
+ if(e.type==='mail'||!SIGHT.showCone||phase!=='play'||!unaware(e)||e.look===undefined||e.dead)return;
  const d=Math.hypot(P.x-e.x,P.y-e.y),near=clamp((SIGHT.coneFrom-d)/90,0,1);if(near<=0)return;
  const R=sightFar(e);
  if(!(e.rayT>T&&e.rayT<T+1)||!e.rays){ // feeling for walls takes time, so only a few times a second
@@ -2493,6 +2501,216 @@ function drawBones(e,C,lx,ly){
  if(ly<-.3){club();head();}else{head();club();}
  ctx.restore();
  if(wind)bang(e.x,e.y-50);
+}
+
+/* ================================================================
+   THREE TRICKSTERS
+   Each one asks Eli a question the other monsters don't:
+     Mailbiter   WHEN do you hit it? It stands there like any other mailbox until Eli walks up to it.
+                 Its lid is metal. But its mouth is open while it aims its tongue, and when it
+                 misses, the tongue gets stuck on the street. That's the moment!
+     Peekaboo    WHERE do you look? This bed sheet only moves when Eli looks the other way. Look at it
+                 and it freezes and hides its face. Hit it and it pops up behind him.
+     Fizzpop     WHICH WAY do you hit it? A soda can that somebody shook. It runs up and bursts.
+                 One hit sends it flying, and then it bursts in the middle of its friends.
+   Their health and speed are in ETYPES (1-tune.js). Where they live is in packs.js.
+   ================================================================ */
+const TRICKS={
+ mail:{wake:84,peek:270,from:215,reach:240,wide:17,lock:.17,lick:.16,stuck:1.9,lid:.25,open:1.6},   // wake = how close Eli gets before it bites. lid = how much of a hit gets through the closed lid. open = how much harder a hit on the stuck tongue counts
+ boo:{see:.4,shyFrom:430,near:48,size:64,blink:92,again:1.5,fade:.5},                    // see = how straight Eli has to look at it (1 = exactly). blink = how far behind him it pops up, and again = seconds until it can do that again
+ fizz:{near:54,size:80,speed:470,fly:.6,help:.75,helpFrom:340,share:.45,rare:.25},       // share = how much of a monster's full health the burst takes. help = the can bends its way toward a monster this close to its path
+};
+ATTACKING.lick=1;
+SCARED.mail='That mailbox BIT me!';SCARED.boo='It moves when I look away!';SCARED.fizz='Who shook that soda?!';
+
+/* ---------- Mailbiter ---------- */
+const playsMailbox=e=>e.type==='mail'&&unaware(e);
+// standing very still. The flag twitches and an eye peeks out when Eli is close: that's how you can tell
+function updMailbox(e,m){
+ e.notice=0;e.look=undefined;
+ if(m.home>30&&m.d>760){e.x=e.hx;e.y=e.hy;e.hp=e.maxHp;e.stance=0;}   // back to its own corner when nobody can see it
+ if(e.state==='search')e.state='idle';
+ if(phase==='play'&&m.d<TRICKS.mail.wake&&!inArena(P)&&clearLine(e.x,e.y,P.x,P.y)&&notices(e,m.d)){
+  wakeUp(e);e.cd=.35;e.dir={x:m.ux,y:m.uy};e.sqv=(e.sqv||0)-12;dust(e.x,e.y+12,8,90);float(e.x,e.y-52,'SURPRISE!','#ffcf3b',1);
+ }
+}
+const mouthOpen=e=>e.state==='wind'||e.state==='lick'||e.state==='stuck'||kneeling(e);
+function lidGuard(e,dmg,crackN){
+ if(e.state==='stuck')return dmg*TRICKS.mail.open;
+ if(mouthOpen(e)||e.stun>0||crackN>=5)return dmg;
+ sfx('clang',.6);if(!(e.clankT>T)){e.clankT=T+.5;float(e.x,e.y-56,'clank','#c9cdd6');}
+ return dmg*TRICKS.mail.lid;
+}
+BRAINS.mail=(e,m,dt)=>{
+ const K=TRICKS.mail;
+ if(e.state==='chase'){
+  if(m.d>K.from-40||!clearLine(e.x,e.y,P.x,P.y))m.step(m.ux,m.uy);
+  else if(m.d<70)m.step(-m.ux,-m.uy,.7);
+  if(e.cd<=0&&m.d<K.from&&clearLine(e.x,e.y,P.x,P.y)&&mayAttack(e)){e.state='wind';e.t=e.t0=windUp(e,m.S.wind);e.dir={x:m.ux,y:m.uy};e.sqv=(e.sqv||0)+7;}
+ }else if(e.state==='wind'){
+  if(e.t>K.lock)faceEli(e,m,5*dt);
+  if(e.t<=0){e.state='lick';e.t=K.lick;e.hitP=false;e.sqv=(e.sqv||0)-10;sfx('spit',loudAt(e.x,e.y));}
+ }else if(e.state==='lick'){
+  const out=tongueOut(e),dx=P.x-e.x,dy=P.y-e.y,along=dx*e.dir.x+dy*e.dir.y,side=Math.abs(dx*e.dir.y-dy*e.dir.x);
+  if(!e.hitP&&along>-4&&along<out+P.r*.5&&side<K.wide+P.r*.6){const hp=P.hp;hurtEli(e.dmg,e);
+   if(P.hp<hp){e.hitP=true;push(-m.ux,-m.uy,42);float(P.x,P.y-52,'SLURP!','#ff9ab0',1);}}   // got him, and it pulls him closer
+  if(e.t<=0){
+   if(e.hitP){e.state='rec';e.t=.8;e.cd=1.2;}
+   else{e.state='stuck';e.t=K.stuck;dust(e.x+e.dir.x*out,e.y+e.dir.y*out,6,80);float(e.x,e.y-56,'Thtuck!','#ff9ab0',1.2);}
+  }
+ }else if(e.state==='stuck'&&e.t<=0){e.state='rec';e.t=.35;e.cd=.9+Math.random()*.6;}
+};
+const tongueOut=e=>e.state==='lick'?TRICKS.mail.reach*clamp(1-e.t/TRICKS.mail.lick,0,1):e.state==='stuck'?TRICKS.mail.reach*clamp(e.t/.18,0,1):0;
+
+/* ---------- Peekaboo ---------- */
+// is Eli looking at it? Swinging at it doesn't count, he has to stop and stare
+const looksAtIt=(e,m)=>!P.swing&&P.swingCd<=0&&m.d<TRICKS.boo.shyFrom&&-(P.face.x*m.ux+P.face.y*m.uy)>TRICKS.boo.see;
+BRAINS.boo=(e,m,dt)=>{
+ const K=TRICKS.boo,seen=looksAtIt(e,m);
+ if(e.state==='chase'){
+  e.shy=seen;if(seen)return;
+  if(m.d>K.near||!clearLine(e.x,e.y,P.x,P.y))m.step(m.ux,m.uy);
+  else if(e.cd<=0&&mayAttack(e)){e.state='wind';e.t=e.t0=windUp(e,m.S.wind);e.sqv=(e.sqv||0)-8;}
+ }else if(e.state==='wind'){
+  if(seen&&e.t<e.t0-.1){e.shy=true;e.state='rec';e.t=.9;e.cd=.8;e.sqv=(e.sqv||0)+12;float(e.x,e.y-48,'Eep!','#fff',1);return;}   // caught!
+  if(e.t<=0){
+   e.state='rec';e.t=.8;e.cd=1.1;e.atkT=.35;e.sqv=(e.sqv||0)-12;float(e.x,e.y-50,'BOO!','#fff',1);
+   parts.push({x:e.x,y:e.y+6,vx:0,vy:0,t:.35,col:'#fff',r:K.size*.45,ring:true});if(m.d<K.size+P.r*.5)hurtEli(e.dmg,e);
+  }
+ }
+};
+// it got hit: poof, and it's behind him
+function popBehind(e){
+ const K=TRICKS.boo;if(T-(e.blinkT??-9)<K.again&&T>=e.blinkT)return;
+ const a=Math.atan2(-P.face.y,-P.face.x);
+ for(const o of[0,.5,-.5,1,-1]){const x=P.x+Math.cos(a+o)*K.blink,y=P.y+Math.sin(a+o)*K.blink;
+  if(!openCell(Math.floor(x/CELL),Math.floor(y/CELL))||blocked(x,y)||!clearLine(P.x,P.y,x,y))continue;
+  poof(e.x,e.y-8,'#eef2ff',9);e.x=x;e.y=y;e.vx=e.vy=0;e.blinkT=T;e.state='rec';e.t=K.fade;e.cd=0;e.shy=false;return;}
+}
+
+/* ---------- Fizzpop ---------- */
+BRAINS.fizz=(e,m,dt)=>{
+ const K=TRICKS.fizz;
+ if(e.state==='chase'){
+  if(m.d>K.near||!clearLine(e.x,e.y,P.x,P.y))m.step(m.ux,m.uy);
+  else if(e.cd<=0&&mayAttack(e)){e.state='wind';e.t=e.t0=windUp(e,m.S.wind);sfx('soda',.5*loudAt(e.x,e.y));}
+  else m.step(-m.uy,m.ux,.6);
+ }else if(e.state==='wind'){if(e.t<=0)popFizz(e,m.ux,m.uy);}
+ else if(e.state==='fly'){
+  e.x+=e.fx*K.speed*dt;e.y+=e.fy*K.speed*dt;collide(e);
+  if(Math.random()<dt*50)parts.push({x:e.x,y:e.y-6,vx:-e.fx*90+(Math.random()-.5)*80,vy:-e.fy*90+(Math.random()-.5)*80,t:.35,col:'#fff3c9',r:3});
+  if(e.t<=0||e.hitWall||enemies.some(o=>o!==e&&!o.dead&&o.state!=='fly'&&Math.hypot(o.x-e.x,o.y-e.y)<o.r+e.r+5))popFizz(e,e.fx,e.fy,true);
+ }
+};
+// which way a hit pushes: along the shot, away from a trap, or away from Eli
+const hitWay=(e,b)=>b&&b.vx!==undefined?[b.vx,b.vy]:b&&b.trap?[e.x-b.x,e.y-b.y]:[e.x-P.x,e.y-P.y];
+// any hit does it, however hard. dx,dy = which way it got hit
+function launchFizz(e,dx,dy,fromBullet){
+ if(e.state==='fly')return;const K=TRICKS.fizz;let l=Math.hypot(dx,dy)||1,x=dx/l,y=dy/l,best=K.help;
+ for(const o of enemies){if(o===e||o.dead||o.type==='fizz')continue;const a=o.x-e.x,b=o.y-e.y,d=Math.hypot(a,b)||1,c=(a*dx+b*dy)/d/l;if(d<K.helpFrom&&c>best){best=c;x=a/d;y=b/d;}}
+ Object.assign(e,{state:'fly',t:K.fly,fx:x,fy:y,away:true,stun:0,vx:0,vy:0,hitWall:false,flash:.12});
+ hitFx(e,x,y,12,1,fromBullet);sfx('soda',loudAt(e.x,e.y));
+}
+// byEli = he knocked it there, so it can't hurt him and he gets its goo
+function popFizz(e,dx,dy,byEli){
+ const K=TRICKS.fizz;if(e.dead)return;e.dead=true;e.away=false;
+ poof(e.x,e.y-6,'#fff3c9',20);poof(e.x,e.y-6,'#ff8a3d',12);dust(e.x,e.y+8,12,170);shake=Math.max(shake,7);sfx('splat',loudAt(e.x,e.y));sfx('thump',loudAt(e.x,e.y));
+ parts.push({x:e.x,y:e.y,vx:0,vy:0,t:.35,col:'#ffcf3b',r:K.size*.5,ring:true});
+ for(const o of enemies.slice()){
+  if(o===e||o.dead||o.champ||o.brain||o.baby)continue;const a=o.x-e.x,b=o.y-e.y,d=Math.hypot(a,b)||1;if(d>K.size+o.r)continue;
+  if(o.type==='fizz'){launchFizz(o,a,b,e);continue;}                       // chain reaction!
+  if(inBones(o)){hitPile(o,a,b,e);continue;}
+  if(o.armor>0){o.armor=0;poof(o.x,o.y-o.r,'#9aa3b5',12);float(o.x,o.y-o.r-40,'Armor cracked!','#fff');}
+  const n=o.maxHp*(o.rare?K.rare:K.share);o.hp-=n;o.flash=.12;o.vx+=a/d*260;o.vy+=b/d*260;o.sqv=(o.sqv||0)+12;texts.push({x:o.x,y:o.y-o.r-12,txt:Math.round(n),col:'#ffa62b',t:.9,size:22});
+  if(o.hp<=0)beat(o,a/d,b/d,2);else{o.stun=Math.max(o.stun||0,.7);if(unaware(o))wakeUp(o);}
+ }
+ if(byEli){e.dead=false;beat(e,dx,dy,1);return;}
+ e.goo=0;knockOut(e,dx,dy,1);if(Math.hypot(P.x-e.x,P.y-e.y)<K.size+P.r*.4)hurtEli(e.dmg,e);
+}
+
+/* ================================================================
+   HOW THEY LOOK
+   ================================================================ */
+// a mailbox on a post. When it wakes up, the door is its mouth and the post is its only leg
+function drawMail(e,C,lx,ly){
+ const hid=!e.gone&&playsMailbox(e),K=TRICKS.mail,wind=e.state==='wind',out=tongueOut(e),open=e.gone?.4:wind?.55+.45*clamp(1-e.t/(e.t0||1),0,1):out>0||kneeling(e)?1:0,a=Math.atan2(e.dir.y,e.dir.x),d=Math.hypot(P.x-e.x,P.y-e.y);
+ if(open&&!kneeling(e)){lx=e.dir.x;ly=e.dir.y;}
+ if(hid){lx=Math.sin(e.hx*7+e.hy)>0?1:-1;ly=.3;}                          // a mailbox points at the street, not at Eli
+ const s=lx<0?-1:1,near=hid&&d<K.peek,tick=near&&Math.sin(T*1.7+e.wob)>.8,hop=hid?0:Math.abs(Math.sin((e.wk||0)*1.3))*9*(e.mv||0),lean=hid?0:Math.sin(T*3+e.wob)*.04+(e.state==='stuck'?Math.sin(T*26)*.05:0)-(wind?s*.16:0);
+ if(wind){ // the lane its tongue will shoot down
+  const p=clamp(1-e.t/(e.t0||1),0,1);ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.fillStyle='rgba(255,60,80,.14)';ctx.fillRect(10,-K.wide,K.reach-10,K.wide*2);ctx.fillStyle='rgba(255,60,80,.25)';ctx.fillRect(10,-K.wide,(K.reach-10)*p,K.wide*2);
+  ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.strokeRect(10,-K.wide,K.reach-10,K.wide*2);ctx.setLineDash([]);ctx.restore();}
+ const mx=e.x+s*15,my=e.y-22-hop;
+ const tongue=()=>{if(out<=0)return;const tx=e.x+e.dir.x*out,ty=e.y+e.dir.y*out,w=e.state==='stuck'?Math.sin(T*30)*2.5:0,q=[(mx+tx)/2-e.dir.y*w,(my+ty)/2+(e.state==='stuck'?10:0)+e.dir.x*w];ctx.lineCap='round';
+  for(const[lw,c]of[[17,OUT],[12,C('#ff6b8b')],[2.4,C('#d9466a')]]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(mx,my+4);ctx.quadraticCurveTo(...q,tx,ty);ctx.stroke();}
+  ctx.beginPath();ctx.ellipse(tx,ty,14,10,a,0,6.283);inked(C('#ff6b8b'),2.4);oval(tx-3,ty-3,4,2.4,'rgba(255,255,255,.6)');};
+ if(ly<-.2)tongue();
+ ctx.save();ctx.translate(e.x,e.y+14-hop);ctx.rotate(lean);
+ // the post, with a lump of dirt where it pulled itself out of the lawn
+ ctx.beginPath();ctx.rect(-4,-26,8,27);inked(C('#8a5a34'),2.4);ctx.strokeStyle=C('#6b4324');ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-1,-23);ctx.lineTo(-1,-3);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(0,1,hid?10:8,hid?4:5,0,0,6.283);inked(C(hid?'#5a8a3c':'#6b4a2c'),2);
+ ctx.translate(0,-36);ctx.scale(s,1);
+ const box=()=>{ctx.beginPath();ctx.moveTo(-17,10);ctx.lineTo(-17,-3);ctx.quadraticCurveTo(-17,-14,-6,-14);ctx.lineTo(8,-14);ctx.quadraticCurveTo(17,-14,17,-3);ctx.lineTo(17,10);ctx.closePath();};
+ // the red flag
+ {const up=hid?(tick?-1.2+Math.sin(T*30)*.25:-.05):open?-1.57:-1.2+Math.sin(T*7+e.wob)*.2;ctx.save();ctx.translate(-13,-2);ctx.rotate(up);ctx.beginPath();ctx.rect(0,-1.5,15,3);inked(C('#d9d2c0'),1.6);ctx.beginPath();ctx.rect(10,-7,8,7);inked(C('#ff4a4a'),1.8);ctx.restore();}
+ box();inked(C(wind?'#c96a8a':'#4f86d9'),2.6);
+ ctx.fillStyle='rgba(255,255,255,.28)';rr(ctx,-11,-11,17,4,2);ctx.fill();ctx.fillStyle='rgba(20,30,90,.25)';ctx.fillRect(-15.5,5,31,3.8);
+ // the door is the mouth
+ if(open){
+  ctx.beginPath();ctx.ellipse(16,-1,4+open*4,11,0,0,6.283);inked(C('#3a1430'),2.2);
+  ctx.save();ctx.translate(17,10);ctx.rotate(open*1.25);rr(ctx,-3,-2,17*open+4,5,2);inked(C('#3c6ab3'),2.2);for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(1+i*5,-2);ctx.lineTo(3.5+i*5,-7);ctx.lineTo(6+i*5,-2);ctx.closePath();inked(C('#fffbe0'),1.2);}ctx.restore();
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(12+i*4,-11+i);ctx.lineTo(14+i*4,-4+i);ctx.lineTo(16+i*4,-10+i);ctx.closePath();inked(C('#fffbe0'),1.2);}
+ }else{ctx.beginPath();ctx.ellipse(16,-2,3.4,11.5,0,0,6.283);inked(C('#3c6ab3'),2.2);circle(17,-6,1.6,C('#d9d2c0'));
+  if(!hid){ctx.strokeStyle=OUT;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<5;i++)ctx.lineTo(2+i*3.6,i%2?6:2);ctx.stroke();}
+  else if(tick){oval(10,-3,5,2.2,'#1b1030');circle(11,-3,1.6,'#ffe14a');}}   // somebody is looking out
+ // its eyes pop up when the game is over
+ if(!hid)for(const o of[0,1]){const x=1+o*9,y=-18-(o?1:0);ctx.beginPath();ctx.moveTo(x,-13);ctx.lineTo(x,y);ctx.strokeStyle=OUT;ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.arc(x,y,5,0,6.283);inked('#fffbe0',1.8);
+  if(e.state==='stuck'){ctx.strokeStyle='#111';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x-2.4,y-2.4);ctx.lineTo(x+2.4,y+2.4);ctx.moveTo(x+2.4,y-2.4);ctx.lineTo(x-2.4,y+2.4);ctx.stroke();}
+  else{circle(x+Math.abs(lx)*2,y+ly*2,2.2,wind?'#ff2b2b':'#111');glowEye(e,x,y,4.6);}}
+ ctx.restore();
+ if(ly>=-.2)tongue();
+ if(wind)bang(e.x,e.y-66);
+}
+// a bed sheet from somebody's clothesline. The clothespins are still on it
+function drawBoo(e,C,lx,ly){
+ const K=TRICKS.boo,wind=e.state==='wind',shy=e.shy&&!wind&&!e.gone,p=wind?clamp(1-e.t/(e.t0||1),0,1):0,boo=(e.atkT||0)>0,since=T-(e.blinkT??-9),fade=since>=0&&since<K.fade?since/K.fade:1,fl=Math.sin(T*3+e.wob)*(shy?1:3.5),y=e.y-9+fl,big=1+p*.18+(boo?.28:0)-(shy?.08:0);
+ if(wind){ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=2.5;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(e.x,e.y+4,K.size,0,6.283);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,60,80,.22)';ctx.beginPath();ctx.arc(e.x,e.y+4,K.size*p,0,6.283);ctx.fill();}
+ const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(.15+.85*fade);
+ ctx.save();ctx.translate(e.x+(shy?Math.sin(T*34)*.7:0),y);ctx.scale(big,big);
+ const sway=i=>Math.sin(T*(shy?2:6)+i*1.4+e.wob)*2.6-lx*(e.mv||0)*5;
+ const sheet=()=>{ctx.beginPath();ctx.moveTo(-15,14+sway(0));ctx.bezierCurveTo(-17,-6,-15,-26,0,-26);ctx.bezierCurveTo(15,-26,17,-6,15,14+sway(4));for(let i=3;i>=0;i--){const x=-15+i*7.5;ctx.quadraticCurveTo(x+3.75,(i%2?21:9)+sway(i),x,14+sway(i));}ctx.closePath();};
+ sheet();inked(C(wind||boo?'#ffd9df':'#f3f5ff'),2.6);
+ ctx.save();sheet();ctx.clip();   // little flowers all over it
+ for(const[u,v]of[[-9,-14],[8,-18],[-11,3],[10,0],[0,9],[-2,-22],[6,12]]){for(let i=0;i<5;i++){const a=i*1.257+u;circle(u+Math.cos(a)*2.5,v+Math.sin(a)*2.5,1.5,C(u*v>0?'#ffb0cf':'#a9c8ff'));}circle(u,v,1.3,C('#ffd84a'));}
+ ctx.fillStyle='rgba(70,70,140,.14)';ctx.fillRect(lx>0?-17:7,-28,10,50);ctx.restore();
+ for(const o of[-1,1]){ctx.save();ctx.translate(o*10,-21);ctx.rotate(o*.5);rr(ctx,-2,-7,4,10,1);inked(C('#d9a25a'),1.6);ctx.restore();}
+ if(ly>-.75||shy){const x=lx*4,ey=-11+ly*2;
+  if(shy){ // hiding behind two corners of the sheet
+   for(const o of[-1,1]){ctx.beginPath();ctx.ellipse(x+o*5.4,ey,6.2,7,o*.4,0,6.283);inked(C('#e4e8fb'),2);}
+   circle(x+1.2,ey+.6,1.5,'#1b1030');for(const o of[-1,1])oval(x+o*9.5,ey+7.5,3,1.7,'rgba(255,120,150,.55)');}
+  else{for(const o of[-1,1]){oval(x+o*5,ey,3.4,wind||boo?5.4:4.4,'#1b1030');circle(x+o*5+lx,ey+ly,1.3,wind||boo?'#ff3b4d':'#fff');glowEye(e,x+o*5,ey,3.4);}
+   ctx.beginPath();ctx.ellipse(x,ey+9,wind||boo?5+p*2:2.4,boo?8:wind?3+p*4:1.6,0,0,6.283);ctx.fillStyle='#1b1030';ctx.fill();if(wind||boo)oval(x,ey+12,2.6,2,'#ff6b8b');}
+ }
+ ctx.restore();ctx.globalAlpha=ga;
+ if(wind)bang(e.x,e.y-52);
+}
+// a soda can with little legs, and it's been shaken
+function drawFizz(e,C,lx,ly){
+ const K=TRICKS.fizz,wind=e.state==='wind',fly=e.state==='fly',p=wind?clamp(1-e.t/(e.t0||1),0,1):fly?1:0,wk=(e.wk||0)*1.8,mv=e.mv||0,sh=(wind?Math.sin(T*75)*(1+p*2.4):Math.sin(T*22+e.wob)*.7),bob=-Math.abs(Math.sin(wk))*4*mv;
+ if(wind){ctx.strokeStyle='rgba(255,60,80,.85)';ctx.lineWidth=2.5;ctx.setLineDash([9,7]);ctx.beginPath();ctx.arc(e.x,e.y,K.size,0,6.283);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,60,80,.24)';ctx.beginPath();ctx.arc(e.x,e.y,K.size*p,0,6.283);ctx.fill();}
+ ctx.save();ctx.translate(e.x+sh,e.y+bob);
+ if(e.gone){ctx.scale(1.2,.55);}else if(fly){ctx.translate(0,-6);ctx.rotate(T*22);ctx.translate(0,6);}
+ else for(const o of[-1,1]){ctx.lineCap='round';const x=o*4+lx*Math.sin(wk+(o>0?3.14:0))*5*mv,y=13-Math.max(0,Math.cos(wk+(o>0?3.14:0)))*4*mv;ctx.strokeStyle=OUT;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(o*4,5);ctx.lineTo(x,y);ctx.stroke();ctx.beginPath();ctx.ellipse(x+lx*1.5,y,4,2.6,0,0,6.283);inked(C('#fff'),1.6);}
+ const w=9.5+p*2.6,can=()=>{ctx.beginPath();ctx.moveTo(-w+1.5,-23);ctx.quadraticCurveTo(-w-p*2.5,-8,-w+1.5,7);ctx.quadraticCurveTo(0,11,w-1.5,7);ctx.quadraticCurveTo(w+p*2.5,-8,w-1.5,-23);ctx.closePath();};
+ can();inked(C(p>.6&&Math.sin(T*40)>0?'#fff':'#ff7a2b'),2.4);
+ ctx.save();can();ctx.clip();ctx.fillStyle=C('#ffe36b');ctx.beginPath();ctx.moveTo(-14,-2);ctx.quadraticCurveTo(-5,-9,0,-3);ctx.quadraticCurveTo(6,3,14,-5);ctx.lineTo(14,2);ctx.quadraticCurveTo(6,9,0,3);ctx.quadraticCurveTo(-6,-3,-14,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(-w+2.5,-22,3,30);ctx.restore();
+ ctx.beginPath();ctx.ellipse(0,-23,w-1.5,3.4,0,0,6.283);inked(C('#d5dbe6'),2);ctx.beginPath();ctx.ellipse(1,-23.4,2.8,1.2,0,0,6.283);ctx.fillStyle='#3a1430';ctx.fill();
+ if(!e.gone&&ly>-.8){const x=lx*3;for(const o of[-1,1]){ctx.beginPath();ctx.arc(x+o*4,-14+ly,3.5+p*.8,0,6.283);inked('#fffbe0',1.5);circle(x+o*4+lx,-14+ly*2,1.4,p?'#ff2b2b':'#111');}
+  ctx.beginPath();ctx.ellipse(x,-7.2+ly,2.6+p*1.6,p?1.6+p*2.2:1.1,0,0,6.283);ctx.fillStyle='#3a1430';ctx.fill();}
+ ctx.restore();
+ // foam squirting out of the top
+ if(!e.gone&&!fly)for(let i=0;i<(wind?6:2);i++){const q=(T*(wind?2.6:1.1)+i/6+e.wob)%1,a=(i*2.4+e.wob)%3-1.5;ctx.globalAlpha=1-q;circle(e.x+sh+a*q*(wind?15:5),e.y-24+bob-q*(wind?24:9)+q*q*10,(wind?3.6:2)*(1-q*.4),'#fff3c9');ctx.globalAlpha=1;}
+ if(wind)bang(e.x,e.y-48);
 }
 
 /* ================================================================
@@ -2928,7 +3146,7 @@ function drawChampName(e){
    Little monsters have no stance: they fall over anyway. Slowpoke Stan has his own numbers in stan.js.
    ================================================================ */
 const STANCE={
- max:{sham:30,armor:40,mow:42,jelly:38},    // how much each kind can take. Not in the list = no stance
+ max:{sham:30,armor:40,mow:42,jelly:38,mail:36},    // how much each kind can take. Not in the list = no stance
  named:1.8,                                 // the ones with names can take this much more
  glord:110,                                 // and so can the King of the Gloom
  quick:.15, heavy:.9,                       // a hit wears it down by its stamina cost times this
@@ -9646,6 +9864,7 @@ critters('firefly',2500,5200,300,12);critters('butterfly',500,5250,200,6);
    PACKS: groups of monsters that hang around together.
    pack(x, y, 'who is in it'). They stand in a little circle around x,y.
    sham crit spit armor = the old gang    mow jelly horn = the tricky ones (monsters.js)    bones = gets back up (bones.js)
+   mail boo fizz = the tricksters (tricksters.js)
    How tough they are comes from how far they are from the treehouse (see dangerAt in 3-world.js),
    so the same pack is much scarier out in the Gloomlands.
    Want a harder street? Add a name to a pack. Want a quiet one? Delete the line.
@@ -9671,100 +9890,105 @@ function settlePacks(){
 // ---------- Old Town. Small groups first, and each tricky monster shows up alone or nearly alone
 pack(1180,1215,'sham crit');
 pack(760,1945,'sham sham');
-pack(1495,1215,'sham sham crit');
+pack(1495,1215,'sham sham fizz');
 pack(2050,495,'bones crit');                   // the first Rattlebones, on a street full of Halloween yards
 pack(2060,850,'mow');                          // the first Mowbeast, mowing the lawns by itself
 pack(2610,1470,'jelly');                       // the first Wobbler
 pack(2150,1945,'sham mow sham');
-pack(2795,990,'sham sham sham crit');
+pack(1410,2560,'mail');                         // the first Mailbiter. What a normal mailbox!
+pack(1500,150,'boo');                           // the first Peekaboo
+pack(2400,1110,'mail');
+pack(2700,1480,'mail');
+pack(900,-350,'mail');
+pack(2795,990,'sham sham sham fizz');
 pack(3400,495,'crit crit crit sham');
 pack(3830,1200,'jelly crit crit');             // holding Elm Bridge
 pack(3760,1800,'jelly sham sham');
 pack(4250,560,'horn sham sham');               // the first Hollerhorn
-pack(4270,1880,'crit crit crit spit');
+pack(4270,1880,'boo crit crit');
 pack(4710,1200,'armor sham sham horn');        // just inside the school gate
-pack(5050,500,'crit crit crit horn');
+pack(5050,500,'fizz fizz sham sham');
 pack(5350,1200,'bones bones sham spit');       // out of the science room
 pack(5000,2050,'mow mow');                     // they think the football field needs a trim
 pack(6095,400,'mow sham sham');
 pack(6095,1360,'armor horn sham sham');        // Glord's doorstep
 pack(6095,2100,'jelly jelly');
-pack(6500,2250,'sham sham crit crit');
+pack(6500,2250,'boo boo sham');
 // ---------- Whisper Woods. Trees everywhere, so Mowbeasts bonk a lot
 pack(1495,-300,'sham sham crit');
 pack(1495,-760,'jelly crit crit');
-pack(1150,-1190,'crit crit crit crit');
+pack(1150,-1190,'boo boo crit');
 pack(400,-1720,'bones bones jelly');
 pack(1800,-1230,'sham sham horn');
-pack(2170,-850,'jelly sham');
+pack(2170,-850,'boo jelly');
 pack(2650,-400,'mow crit crit');
-pack(2950,-900,'crit crit spit');
+pack(2950,-900,'boo crit spit');
 pack(3300,-420,'bones armor sham');
 pack(3450,-1820,'spit spit crit');
 pack(4370,-500,'jelly jelly crit');
-pack(4450,-1520,'horn armor crit crit');
+pack(4450,-1520,'horn armor fizz fizz');
 // ---------- Honeydew Farms
 pack(1495,2300,'sham sham crit');
 pack(1495,2800,'mow sham sham');
-pack(700,2640,'crit crit crit');
+pack(700,2640,'mail sham');
 pack(600,3450,'bones sham horn');
 pack(1050,4490,'bones bones sham horn');       // the haunted house at the fair called. It wants its staff back
-pack(2330,4200,'crit crit crit crit spit');    // rustling in the corn
+pack(2330,4200,'crit crit crit boo spit');    // rustling in the corn
 pack(3050,3920,'mow mow');                     // harvesting the wheat, badly
 pack(3380,3450,'sham sham armor horn');        // holding County Bridge
 pack(3350,2590,'mow sham');
 pack(3850,3170,'jelly jelly');
-pack(4290,3110,'sham sham crit');
-pack(4500,3450,'mow horn sham');
+pack(4290,3110,'sham sham fizz fizz');
+pack(4500,3450,'mow fizz sham');
 pack(4190,4490,'crit crit horn sham');
 // ---------- Downtown
-pack(5050,3450,'sham sham crit crit');
-pack(5030,3010,'crit crit crit crit');
+pack(5050,3450,'sham sham fizz fizz');
+pack(5030,3010,'mail crit crit');
 pack(5700,3450,'armor sham horn');
 pack(6095,2880,'mow sham sham');
-pack(6095,4280,'crit crit crit');
+pack(6095,4280,'boo crit crit');
 pack(6500,3060,'jelly crit crit');
 pack(7200,3450,'armor armor horn');
-pack(7170,3960,'sham sham sham spit spit');    // sightseeing in the square
+pack(7170,3960,'sham sham sham fizz fizz');    // sightseeing in the square
 pack(7490,2590,'mow mow');
-pack(7900,3060,'crit crit crit horn');
+pack(7900,3060,'mail mail horn');
 pack(7900,4400,'bones bones crit');            // museum pieces
 pack(7000,4650,'bones sham armor');
 pack(8390,2700,'mow armor sham');
-pack(8390,3550,'sham sham horn');
+pack(8390,3550,'sham sham boo horn');
 pack(8390,4570,'mow mow horn');
-pack(9010,3360,'horn jelly');
+pack(9010,3360,'mail jelly');
 pack(9300,4510,'jelly jelly crit');
 // ---------- the Gloomlands. The worst of everything
 pack(6095,40,'jelly jelly spit');
 pack(6095,-300,'armor horn crit crit');
-pack(5300,-930,'jelly crit crit spit');
-pack(5000,-1480,'crit crit crit horn');
+pack(5300,-930,'jelly boo crit spit');
+pack(5000,-1480,'boo boo boo');
 pack(6600,-770,'armor spit horn');
-pack(7150,-200,'crit crit crit spit');
+pack(7150,-200,'fizz fizz armor sham');
 pack(7350,-760,'mow mow armor');
 pack(7300,-1520,'bones bones bones horn');     // visiting their big cousin, the Sleeper
-pack(8400,-1130,'armor jelly horn');
+pack(8400,-1130,'armor jelly mail');
 pack(8650,-750,'mow spit spit');
-pack(9250,-1340,'armor armor horn');
+pack(9250,-1340,'armor armor fizz fizz');
 pack(7750,240,'armor armor spit');
 pack(7740,1360,'jelly jelly crit');
 pack(8390,300,'mow mow sham');
 pack(8390,1290,'armor bones bones horn');
-pack(8700,1510,'mow horn crit crit');
+pack(8700,1510,'mow boo crit crit');
 pack(9350,620,'armor jelly');
 // ---------- Barnacle Bay. Calm on the sand, tougher at the harbor and past it
 pack(480,5420,'sham sham crit');
-pack(1210,6080,'crit crit crit');
+pack(1210,6080,'fizz sham sham');
 pack(2060,6110,'bones bones crit');
 pack(2640,5190,'sham sham horn');              // behind the boardwalk shops
-pack(3260,5930,'spit spit crit');
+pack(3260,5930,'mail crit');
 pack(4200,5720,'armor sham horn');
-pack(5420,5470,'crit crit crit crit');
+pack(5420,5470,'boo boo crit');
 pack(6330,5290,'mow mow');
 pack(6470,6500,'jelly spit');                  // the back of lighthouse island
 pack(7950,5000,'sham armor spit');
-pack(8390,5330,'armor horn crit');             // on the broken bridge
+pack(8390,5330,'armor fizz crit');             // on the broken bridge
 
 /* ================================================================
    WANDERING GROUPS: some groups of monsters don't stay in one place.
@@ -9814,7 +10038,7 @@ function startRoam(){
  const quiet=[...PUZZLES,...KIT.cats.filter(c=>!SAVE.cats[c.kind])].filter(o=>o.x!==undefined),bosses=champsLeft();
  for(const list of groups.values()){
   const m=mid(list),c0=list[0];
-  if(list.length<2||list.some(e=>e.level<WANDER.fromLevel)||inArena(m)||Math.random()>=WANDER.share||KIT.rooms.some(r=>inRoom(c0,r)))continue;
+  if(list.length<2||list.some(e=>e.type==='mail')||list.some(e=>e.level<WANDER.fromLevel)||inArena(m)||Math.random()>=WANDER.share||KIT.rooms.some(r=>inRoom(c0,r)))continue;
   const others=mids.filter(o=>roamDist(o,m.x,m.y)>1);
   const ok=(x,y)=>!inArena({x,y})&&dangerAt(x,y)>=WANDER.fromLevel&&!CAMPS.some(c=>roamDist(c,x,y)<WANDER.camp)&&!bosses.some(c=>roamDist(c,x,y)<WANDER.boss)&&!others.some(o=>roamDist(o,x,y)<WANDER.other)&&!quiet.some(o=>roamDist(o,x,y)<WANDER.quiet)&&!KIT.rooms.some(r=>inBox(x,y,r,30));
   const way=roamRound(c0.hx,c0.hy,ok);if(way.length<2)continue;
@@ -10054,6 +10278,11 @@ chat('mow',null,'Vrrr. Grass. Yum.','Save some for me.');
 chat('horn',null,'HELLO!!!','I am right here, Kevin.');
 chat('bones',null,'I lost my elbow.','You are holding it.');
 chat('bones',null,'Knock knock.','Those are my knees.');
+chat('mail',null,'Act natural.','I AM a mailbox.');
+chat('mail',null,'Any mail for me?','Only bills.');
+chat('boo',null,'Stop looking at me.','You stop first.');
+chat('boo',null,'Who picked these flowers?','It is a floral print. Classy.');
+chat('fizz',null,'Don\'t shake me.','I am ALREADY shaken.');
 /* ---------- the time of day ---------- */
 chat('',()=>night(),'It is past my bedtime.','You sleep in a bush.');
 chat('',()=>night(),'I am scared of the dark.','WE are the dark.');
@@ -11050,10 +11279,13 @@ function drawEnemy(e){
  else if(e.type==='jelly'||e.type==='mini')drawJelly(e,C,lx,ly);
  else if(e.type==='horn')drawHorn(e,C,lx,ly);
  else if(e.type==='bones'){drawBones(e,C,lx,ly);if(inBones(e))return;}   // no bars or level over a pile
+ else if(e.type==='mail'){const was=playsMailbox(e);drawMail(e,C,lx,ly);if(was&&!e.gone)return;}   // nothing to see here, just a mailbox
+ else if(e.type==='boo')drawBoo(e,C,lx,ly);
+ else if(e.type==='fizz')drawFizz(e,C,lx,ly);
  if(e.type==='armor'&&e.armor>0)drawHelmet(e,C);
  if(lid&&ly>=-.45)drawLid(e,C,lx,ly);
  if(fl&&!e.gone){const k=e.flash/.12;ctx.globalAlpha=Math.min(1,k);star(e.x-lx*e.r*.6,e.y-ly*e.r*.6-4,(1.6-k)*e.r*.9+6,'#fff',e.wob);ctx.globalAlpha=1;}
- const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:e.type==='bones'?26:24;
+ const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:e.type==='bones'?26:e.type==='mail'?44:e.type==='boo'?28:24;
  if(e.hype>0&&!e.gone)drawHype(e,top);
  if(e.stun>0)dizzyStars(e.x,e.y-e.r-top+6,e.r*.8+4);
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));
@@ -12330,6 +12562,7 @@ const RELEASES=[
  {n:6,items:['Glord\'s health bar is out of the way']},
  {n:7,items:['Watch your step out there','Monsters never watch theirs']},
  {n:8,items:['Your first quest! Listen for Jun','A list under the clock keeps track','Somebody out there goes "boing"']},
+ {n:9,items:['Three new kinds of monster moved in','Is that mailbox looking at you?','Don\'t turn your back on the laundry','Somebody shook the soda cans']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows
@@ -12365,7 +12598,7 @@ $('start').addEventListener('click',()=>{
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='7cf7e4d490',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='ce6b53ce9a',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',newerRead=0,checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

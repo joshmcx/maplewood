@@ -196,11 +196,13 @@ function hit(e,dmg,kb,crack,fromBullet){
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
+ if(e.type==='fizz'){launchFizz(e,...hitWay(e,fromBullet),fromBullet);if(!fromBullet)reload(P.swing?P.swing.cost:0);noise(e.x,e.y,200);return;}   // tricksters.js
  const sneak=trapped?0:ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
  const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
  if(!sneak&&!poke&&!trapped&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
+ if(e.type==='mail'&&!sneak)dmg=lidGuard(e,dmg,crack||1);
  if(e.armor>0){
   e.armor-=crack||1;dmg*=poke?GUNPARTS.straw.armor:.2;sfx('clang',.7);float(e.x,e.y-e.r-30,'clank','#c9cdd6');
   if(e.armor<=0){e.armor=0;poof(e.x,e.y-e.r,'#9aa3b5',12);float(e.x,e.y-e.r-40,'Armor cracked!','#fff');}
@@ -217,6 +219,7 @@ function hit(e,dmg,kb,crack,fromBullet){
  if((e.state==='wind'||e.state==='sweep')&&e.type!=='mow'&&!stopped&&(kb>=TUNE.toughOut&&!e.champ&&!stanceMax(e)||e.type==='horn')){e.state='rec';e.t=.5;e.cd=Math.max(e.cd,2);}   // big knockback interrupts an attack, but one with a stance keeps going until that breaks. Any hit shuts up a Hollerhorn
  if(!fromBullet)reload(P.swing?P.swing.cost:0);
  friendsHear(e);
+ if(e.type==='boo'&&e.hp>0)popBehind(e);
  if(e.hp<=0)beat(e,dx/d,dy/d,kb);
 }
 // a monster is beaten: it goes flying and drops its goo
@@ -293,6 +296,7 @@ function updMonsters(dt){
   const lurch=(e.type==='sham'||e.type==='armor'?1+.55*Math.sin((e.wk||0)*2):1)*(e.flinch>0?.2:1);   // shamblers walk in lurches
   const step=(sx,sy,k)=>{k=(k||1)*lurch;if(sx===ux&&sy===uy&&!(k<0)){const w=wayTo(e,d,ux,uy);sx=w.x;sy=w.y;}e.x+=sx*spd*k*dt;e.y+=sy*spd*k*dt;};
   if(e.brain&&e.state==='home')bossHome(e,home);
+  else if(playsMailbox(e))updMailbox(e,{d,ux,uy,home});   // it's only a mailbox: tricksters.js
   else if(unaware(e))updLook(e,{d,ux,uy,step,home},dt);   // it hasn't seen Eli: sight.js
   else if(e.state==='idle'||e.state==='home'){
    if(sees&&(home<700||e.minion)&&notices(e,d)){if(e.state==='idle'||e.state==='home')chasersNow++;e.state='chase';wakePack(e,230);if(!e.brain&&!seenTypes[e.type]){seenTypes[e.type]=1;float(P.x,P.y-46,SCARED[e.type],'#fff');}}

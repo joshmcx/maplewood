@@ -120,7 +120,7 @@ function noise(x,y,far){
 // what it sees, softly on the ground. It stops at walls, because the monster can't see through them either
 const RAYS=12;
 function drawCone(e){
- if(!SIGHT.showCone||phase!=='play'||!unaware(e)||e.look===undefined||e.dead)return;
+ if(e.type==='mail'||!SIGHT.showCone||phase!=='play'||!unaware(e)||e.look===undefined||e.dead)return;
  const d=Math.hypot(P.x-e.x,P.y-e.y),near=clamp((SIGHT.coneFrom-d)/90,0,1);if(near<=0)return;
  const R=sightFar(e);
  if(!(e.rayT>T&&e.rayT<T+1)||!e.rays){ // feeling for walls takes time, so only a few times a second

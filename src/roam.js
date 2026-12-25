@@ -46,7 +46,7 @@ function startRoam(){
  const quiet=[...PUZZLES,...KIT.cats.filter(c=>!SAVE.cats[c.kind])].filter(o=>o.x!==undefined),bosses=champsLeft();
  for(const list of groups.values()){
   const m=mid(list),c0=list[0];
-  if(list.length<2||list.some(e=>e.level<WANDER.fromLevel)||inArena(m)||Math.random()>=WANDER.share||KIT.rooms.some(r=>inRoom(c0,r)))continue;
+  if(list.length<2||list.some(e=>e.type==='mail')||list.some(e=>e.level<WANDER.fromLevel)||inArena(m)||Math.random()>=WANDER.share||KIT.rooms.some(r=>inRoom(c0,r)))continue;
   const others=mids.filter(o=>roamDist(o,m.x,m.y)>1);
   const ok=(x,y)=>!inArena({x,y})&&dangerAt(x,y)>=WANDER.fromLevel&&!CAMPS.some(c=>roamDist(c,x,y)<WANDER.camp)&&!bosses.some(c=>roamDist(c,x,y)<WANDER.boss)&&!others.some(o=>roamDist(o,x,y)<WANDER.other)&&!quiet.some(o=>roamDist(o,x,y)<WANDER.quiet)&&!KIT.rooms.some(r=>inBox(x,y,r,30));
   const way=roamRound(c0.hx,c0.hy,ok);if(way.length<2)continue;

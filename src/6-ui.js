@@ -234,10 +234,13 @@ function drawEnemy(e){
  else if(e.type==='jelly'||e.type==='mini')drawJelly(e,C,lx,ly);
  else if(e.type==='horn')drawHorn(e,C,lx,ly);
  else if(e.type==='bones'){drawBones(e,C,lx,ly);if(inBones(e))return;}   // no bars or level over a pile
+ else if(e.type==='mail'){const was=playsMailbox(e);drawMail(e,C,lx,ly);if(was&&!e.gone)return;}   // nothing to see here, just a mailbox
+ else if(e.type==='boo')drawBoo(e,C,lx,ly);
+ else if(e.type==='fizz')drawFizz(e,C,lx,ly);
  if(e.type==='armor'&&e.armor>0)drawHelmet(e,C);
  if(lid&&ly>=-.45)drawLid(e,C,lx,ly);
  if(fl&&!e.gone){const k=e.flash/.12;ctx.globalAlpha=Math.min(1,k);star(e.x-lx*e.r*.6,e.y-ly*e.r*.6-4,(1.6-k)*e.r*.9+6,'#fff',e.wob);ctx.globalAlpha=1;}
- const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:e.type==='bones'?26:24;
+ const top=e.type==='crit'?18:e.type==='spit'?20:e.type==='mini'?14:e.type==='mow'?28:e.type==='bones'?26:e.type==='mail'?44:e.type==='boo'?28:24;
  if(e.hype>0&&!e.gone)drawHype(e,top);
  if(e.stun>0)dizzyStars(e.x,e.y-e.r-top+6,e.r*.8+4);
  if(e.hp<e.maxHp&&!e.champ)hpPip(e.x,e.y-e.r-top,Math.max(0,e.hp/e.maxHp));

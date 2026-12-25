@@ -18,7 +18,7 @@ function getTile(tx,ty){
  return t;
 }
 function drawGround(){
- const vw=W/zoom,vh=H/zoom;let made=0;
+ const vw=W/zoom,vh=H/zoom,WORLD=landOf({y:camY+vh/2});let made=0;
  for(let ty=Math.floor(camY/TILE);ty<=Math.floor((camY+vh)/TILE);ty++)for(let tx=Math.floor(camX/TILE);tx<=Math.floor((camX+vw)/TILE);tx++){
   if((tx+1)*TILE<=WORLD.x||(ty+1)*TILE<=WORLD.y||tx*TILE>=WORLD.x+WORLD.w||ty*TILE>=WORLD.y+WORLD.h)continue;
   if(!tiles.has(tx+','+ty)&&made>=3&&camReady)continue;   // paint at most a few new tiles per frame so nothing stutters

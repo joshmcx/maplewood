@@ -141,9 +141,9 @@ function smokeAt(c,k){
 }
 function drawSmoke(L,R,U,D){
  const S=SMOKE,dt=clamp(T-smokeT,0,.1);smokeT=T;smokeA=toward(smokeA,B.active&&!B.dead||enemies.some(afterEli)?S.fight/S.bright:1,2,dt);
- const next=CHAMPS.find(c=>c.after&&enemies.some(e=>e.champ===c&&!e.dead));   // whose trail reaches the treehouse
+ const next=CHAMPS.find(c=>c.after&&!c.quiet&&enemies.some(e=>e.champ===c&&!e.dead));   // whose trail reaches the treehouse
  for(const c of CHAMPS){
-  if(!c.after)continue;
+  if(!c.after||c.quiet)continue;   // quiet = no smoke: he lives in the Fallen City
   const here=enemies.some(e=>e.champ===c&&!e.dead);smokeK[c.id]=here?1:Math.max(0,(smokeK[c.id]||0)-dt*.3);const all=smokeK[c.id];if(all<=0)continue;
   const far=windK[c.id]=clamp((windK[c.id]??(c===next?1:0))+(c===next&&here?dt*.3:-dt*.3),0,1);
   const pic=puffPic();ctx.save();

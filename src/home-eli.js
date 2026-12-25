@@ -56,7 +56,7 @@ Object.assign(ROOMS,{
    {key:'bell',x:720,y:58,w:60,h:100,paint(g){gShadow(g,2,1,12,4);bar(g,[-14,0,-14,-60,10,-60],'#8a5a32',5);},live(){const s=Math.sin(T*22)*.5*Math.max(0,1-(T-(HOME.ring||-9))/1.6);ctx.save();ctx.translate(7,-57);ctx.rotate(s);ctx.beginPath();ctx.moveTo(-3,2);ctx.quadraticCurveTo(-8,6,-10,18);ctx.lineTo(10,18);ctx.quadraticCurveTo(8,6,3,2);ctx.closePath();inked(GOLD,2.2);circle(0,20,3,OUT);ctx.restore();}}]},
  den:{name:'Trophy Den',line:'Every big win gets a place on the wall.',done:'Bosses may look. Bosses may not touch',cost:600,to:'main',x:16,y:-372,w:328,h:244,link:[157,-146,46,194],wall:'#6a4f9a',trim:'#ffcf3b',floor:'#9a6a48',lights:[[90,-340,120,'#c9a0ff'],[270,-340,120,'#c9a0ff']],
   deco(g){const got=BOSSWALL.map(b=>!!SAVE.flags[b[0]]);
-   BOSSWALL.forEach(([,name,col],i)=>{const x=24+i*46.6;poly(g,[x-15,-26,x+15,-26,x+15,2,x,16,x-15,2],got[i]?'#8a5a32':'#54407c',2.4);if(got[i]){egg(g,x,-9,10,9,col,2);eyesAt(g,x,-10,2.2,3.6);ln(g,[x-4,-4,x,-2,x+4,-4],OUT,1.6);for(const o of[-1,1])ln(g,[x+o*9,-20,x+o*5,-15],OUT,2);}else gText(g,'?',x,-2,18,'#a58fd0','900 ');});
+   BOSSWALL.forEach(([,name,col],i)=>{const x=22+i*40.6;poly(g,[x-15,-26,x+15,-26,x+15,2,x,16,x-15,2],got[i]?'#8a5a32':'#54407c',2.4);if(got[i]){egg(g,x,-9,10,9,col,2);eyesAt(g,x,-10,2.2,3.6);ln(g,[x-4,-4,x,-2,x+4,-4],OUT,1.6);for(const o of[-1,1])ln(g,[x+o*9,-20,x+o*5,-15],OUT,2);}else gText(g,'?',x,-2,18,'#a58fd0','900 ');});
    egg(g,164,150,104,52,'#4a3478',2.4);egg(g,164,150,88,42,'#7a54c0',1.4);star2(g,164,150,26,'#ffcf3b');}},
  stars:{name:'Star Deck',line:'No roof. Best seat in the sky.',done:'You can see everything from here',cost:1200,to:'kitchen',x:490,y:-372,w:280,h:236,link:[607,-154,46,212],floor:'#8f7a9a',lights:[[630,-250,150,'#9fc4ff']],
   solid:[[606,-322,48,18]],
@@ -69,7 +69,7 @@ Object.assign(ROOMS,{
 const h0=250;
 function star2(g,x,y,r,c){g.fillStyle=c;g.beginPath();for(let i=0;i<10;i++){const a=i*.6283-1.571,q=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();g.fill();}
 // the plaques in the den: [what SAVE.flags remembers, name, color]
-var BOSSWALL=[['stanBeaten','Slowpoke Stan','#d8f03a'],['mamaBeaten','Mama Wobble','#ff8ad0'],['rustyBeaten','Old Rusty','#d9763a'],['bogeyBeaten','Big Bogey','#8fd05a'],['clawdiaBeaten','Clawdia','#ff6b4a'],['echoBeaten','Echo Echo','#b8a0ff'],['glordBeaten','Glord','#8a4fd8']];
+var BOSSWALL=[['stanBeaten','Slowpoke Stan','#d8f03a'],['mamaBeaten','Mama Wobble','#ff8ad0'],['rustyBeaten','Old Rusty','#d9763a'],['bogeyBeaten','Big Bogey','#8fd05a'],['clawBeaten','Clawdia','#ff6b4a'],['echoBeaten','Echo Echo','#b8a0ff'],['glordBeaten','Glord','#8a4fd8'],['krankBeaten','Krankor','#c0683a']];
 // friends sleep in the loft once it's there. Before that, on the floor
 HOME.beds=i=>hasRoom('loft')?[HX-380+(i%4)*60+(i>3?20:0),i>3?120+(i>7?50:0):76]:[HX+60+(i%5)*46,120+(i/5|0)*36];
 

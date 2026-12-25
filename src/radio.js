@@ -16,7 +16,7 @@ const TALKERS={M:['Maya','#ffb347'],J:['Jun','#7fd8ff'],D:['Dev','#b6ff3b']},TAL
 const talk=(id,when,...lines)=>TALKS.push({id,when,lines:lines.map(l=>[l[0],l.slice(3)])});
 const did=k=>!!SAVE.flags[k],beat1=id=>did(id+'Beaten'),inPart=n=>did('been '+n),hereIs=n=>AREANOW()===n;
 // which big part of town Eli is in right now
-const AREANOW=()=>P.y>4800?'Barnacle Bay':P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town';
+const AREANOW=()=>inCity(P)?CITY.name:P.y>4800?'Barnacle Bay':P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town';
 
 /* ---------- the very first one ---------- */
 talk('hello',()=>true,'J: Kssht! Eli? ELI! I hid a walkie-talkie in your backpack. Surprise!','D: Say something, Eli!','J: He can\'t. I needed his talk button for the antenna.','M: Jun. Seriously?');
@@ -40,6 +40,9 @@ talk('onecat',()=>SAVE.cats.minmin||SAVE.cats.momo,'J: Shh. Is that... purring?'
 talk('friend',()=>Object.keys(SAVE.flags).some(k=>k.startsWith('friend ')),'M: There is a light on in Eli\'s treehouse. I can see it with the telescope.','D: And somebody is dancing in there. It is not Eli.','J: He has ROOMMATES?');
 talk('falls',()=>SAVE.deaths>=3,'M: Eli? If you got gooed again, that is okay. I got gooed four times.','D: Eleven!','J: Dev, you counted the time you fell in soup.');
 talk('strong',()=>eliLevel()>=12,'J: My meter says there is something really strong walking around out there.','M: A monster?','J: No. I think it is Eli.');
+talk('krank',()=>did('krankBeaten'),'J: Whoa. My meter just broke. It says NINE HUNDRED CARS.','D: Is that a lot?','M: Eli, what are you DOING over there?');
+talk('city1',()=>hereIs(CITY.name),'J: Eli? You sound super far away.','M: Where IS he?','D: I hear pigeons. And a very big tummy rumble.');
+talk('city2',()=>hereIs(CITY.name)&&did('radio city1'),'M: There is a city on the back of my map. I thought it was a coffee stain.','D: Does it have pizza?','M: Not anymore.');
 /* ---------- the time of day ---------- */
 talk('night',()=>night(),'D: It\'s dark. Is it okay if we just keep talking?','M: Sure. What do you want to talk about?','D: Not the dark.');
 talk('sunset',()=>SAVE.clock>.6&&SAVE.clock<.76,'M: Look at that sky. It is almost pretty when it\'s orange.','J: The purple part ruins it.','D: The purple part looks like jam.');

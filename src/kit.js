@@ -239,7 +239,7 @@ function updKit(dt){
  if(noteAt){noteAt.t-=dt;if(noteAt.t<0||Math.hypot(P.x-noteAt.x,P.y-noteAt.y)>110)hideNote();}
  saveT+=dt;if(saveT>15){saveT=0;saveGame();}
  thinkT-=dt;kitT-=dt;if(kitT>0)return;kitT=.12;
- been(P.y>4800?'Barnacle Bay':P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town');
+ been(inCity(P)?CITY.name:P.y>4800?'Barnacle Bay':P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town');
  let best=null,bd=1e9;
  for(const o of KIT.things){const d=Math.hypot(P.x-o.x,P.y-o.y);if(d<o.r&&d<bd&&(!o.when||o.when())){best=o;bd=d;}}nearThing=bossFight()?null:best;   // no signs to read in the middle of a boss fight
  for(const s of KIT.sights)if(!SAVE.sights[s.id]&&Math.hypot(P.x-s.x,P.y-s.y)<s.r){SAVE.sights[s.id]=1;say(s.name,s.line);poof(P.x,P.y-20,GOLD,10);saveGame();break;}
@@ -255,7 +255,7 @@ function plantGroves(bad){
  const cell=new Map(),ck=(x,y)=>Math.floor(x/110)+','+Math.floor(y/110),put=t=>{const k=ck(t.x,t.y);cell.has(k)?cell.get(k).push(t):cell.set(k,[t]);};trees.forEach(put);
  KIT.groves.forEach((o,gi)=>{const R=seeded(o.seed||gi*991+37),[s0,s1]=o.size||[24,36],gap=o.gap??12;let left=o.n;
   for(let i=0;i<o.n*6&&left>0;i++){const x=o.x+R()*o.w,y=o.y+R()*o.h,r=s0+R()*(s1-s0),kind=o.kinds[Math.floor(R()*o.kinds.length)],tk=KIT.treeKinds[kind];
-   if(x<WORLD.x+20||y<WORLD.y+20||x>WORLD.x+WORLD.w-20||y>WORLD.y+WORLD.h-10||(o.inside&&!o.inside(x,y))||bad(x,y,r))continue;
+   const L=landOf(o);if(x<L.x+20||y<L.y+20||x>L.x+L.w-20||y>L.y+L.h-10||(o.inside&&!o.inside(x,y))||bad(x,y,r))continue;
    let hit=false;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++)for(const t of cell.get(ck(x+a*110,y+b*110))||[])if(Math.hypot(x-t.x,y-t.y)<(r+t.r)*.9+gap){hit=true;break;}if(hit)continue;
    const t={x,y,r,dead:kind==='dead',sprite:tk?kind:null,trunk:tk?.trunk};trees.push(t);put(t);left--;}});
 }
@@ -296,7 +296,7 @@ function drawLights(on){
 }
 // the edge of the world is a wall of purple fog. Nobody gets in or out until Glord is gone.
 function drawGloomWall(L,R,U,D){
- const X=WORLD.x,Y=WORLD.y,X2=X+WORLD.w,Y2=Y+WORLD.h,dp=150,side=(x0,y0,x1,y1,x,y,w,h)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(70,20,130,.95)');g.addColorStop(.35,'rgba(110,50,190,.6)');g.addColorStop(1,'rgba(157,77,255,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
+ const WORLD=landOf({y:(U+D)/2}),X=WORLD.x,Y=WORLD.y,X2=X+WORLD.w,Y2=Y+WORLD.h,dp=150,side=(x0,y0,x1,y1,x,y,w,h)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(70,20,130,.95)');g.addColorStop(.35,'rgba(110,50,190,.6)');g.addColorStop(1,'rgba(157,77,255,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
  if(L<X+dp)side(X,0,X+dp,0,X,U,dp,D-U);if(R>X2-dp)side(X2,0,X2-dp,0,X2-dp,U,dp,D-U);
  if(U<Y+dp)side(0,Y,0,Y+dp,L,Y,R-L,dp);if(D>Y2-dp)side(0,Y2,0,Y2-dp,L,Y2-dp,R-L,dp);
  const wisp=(x,y,i)=>{ctx.globalAlpha=.25+.2*Math.sin(T*1.3+i);circle(x,y,34+12*Math.sin(T+i*2),'#7a3bd6');ctx.globalAlpha=1;};

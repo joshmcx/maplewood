@@ -6,7 +6,10 @@
    Each region adds its own places in its own file (r1 to r7).
    ================================================================ */
 const WORLD={x:0,y:-2000,w:9600,h:9200};   // the top left corner, and the size
-const SEEN={w:WORLD.w/100,h:WORLD.h/100};   // the map remembers which 100 by 100 squares Eli has seen. Only ever grow the world to the south: old saves count squares from the top left
+// The Fallen City is a land of its own, far south of the sea. Only the swirl over the gym goes there (portal.js)
+const CITY={x:0,y:8000,w:4800,h:2800,name:'The Fallen City',from:7600};   // from = everything below this line belongs to the city
+const inCity=o=>o.y>CITY.from,landOf=o=>inCity(o)?CITY:WORLD;
+const SEEN={y:WORLD.y,w:WORLD.w/100,h:(CITY.y+CITY.h-WORLD.y)/100};   // the map remembers which 100 by 100 squares Eli has seen. Only ever grow the world to the south: old saves count squares from the top left
 const TREEHOUSE={x:330,y:1200};
 
 // the areas. If two overlap, the first one in the list wins.
@@ -26,7 +29,7 @@ const areaAt=(x,y)=>AREAS.findIndex(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);
 // the RIFT is the hole in the sky where the monsters came from. The closer to it, the gloomier.
 const RIFT={x:7700,y:-400};
 // how tough the monsters are at a spot: 1 near the treehouse, higher the farther away it is
-const dangerAt=(x,y)=>1+Math.floor(Math.max(0,Math.hypot(x-TREEHOUSE.x,y-TREEHOUSE.y)-TUNE.safeZone)/TUNE.levelEvery);
+const dangerAt=(x,y)=>y>CITY.from?cityLevel(x,y):1+Math.floor(Math.max(0,Math.hypot(x-TREEHOUSE.x,y-TREEHOUSE.y)-TUNE.safeZone)/TUNE.levelEvery);
 const gloomAt=(x,y)=>clamp(1.15-Math.hypot(x-RIFT.x,y-RIFT.y)/5200,0,1);   // 0 = sunny and green, 1 = deep in the monster realm
 
 // roads: [x, y, width, height, kind]. No kind = a town street with sidewalks.
@@ -207,7 +210,7 @@ function collide(o){
     o.hitWall=true;}
   }else{const dx=o.x-w.x,dy=o.y-w.y,d=Math.hypot(dx,dy),m=o.r+w.r;if(d<m&&d>0){o.x=w.x+dx/d*m;o.y=w.y+dy/d*m;o.hitWall=true;}}
  }
- o.x=clamp(o.x,WORLD.x+o.r+20,WORLD.x+WORLD.w-o.r-20);o.y=clamp(o.y,WORLD.y+o.r+30,WORLD.y+WORLD.h-o.r-20);
+ const L=landOf(o);o.x=clamp(o.x,L.x+o.r+20,L.x+L.w-o.r-20);o.y=clamp(o.y,L.y+o.r+30,L.y+L.h-o.r-20);
 }
 // is the straight line from a to b free of walls? (used by bullets and monster eyes)
 function blocked(x,y){for(const w of nearby(x,y,1))if(w.w!==undefined&&w.kind!=='water'&&w.kind!=='rail'&&x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h)return true;return false;}

@@ -35,6 +35,7 @@ const CHAMPS=[
  {id:'bogey2',badge:'trick',type:'sham',name:'Double Bogey',where:'the mini golf',x:5760,y:3600,hp:7,dmg:1,size:1.6,room:0,level:53,after:['bogeyBeaten','glordBeaten']},   // doublebogey.js
  {id:'claw2', badge:'cats',type:'sham',name:'Queen Clawdia',where:'the big beach',x:2370,y:6065,hp:7,dmg:1,size:1.6,room:0,level:54,after:['clawBeaten','glordBeaten']},   // queen.js
  {id:'echo2', badge:'last',type:'sham',name:'Echo Echo Echo',where:'the Singing Crystals',x:7840,y:-1235,hp:8,dmg:1,size:1.5,room:0,level:56,clear:950,after:['echoBeaten','glordBeaten']},   // thirdecho.js
+ {id:'krank',type:'golem',name:'Krankor, the Rust Titan',where:'the Fallen City',x:4180,y:9320,hp:1,dmg:1,size:1,room:0,col:'#ff8a3d',level:55,after:['glordBeaten'],quiet:true},   // the boss of the Fallen City. He holds no badge: krankor.js
 ];
 const wears=id=>P.badges.on.includes(id);
 
@@ -44,7 +45,7 @@ function makeChamp(c){
  e.champ=c;e.hp=e.maxHp=Math.round(S.hp*bossTough(e.level)*c.hp);e.dmg=S.dmg*(1+TUNE.bossPowerPerLevel*(e.level-1))*c.dmg;e.r=Math.round(S.r*c.size);e.goo=TUNE.bossGoo+TUNE.bossGooGrows*(e.level-1);
  e.stats={...S,see:S.see+60,reach:(S.reach||0)*1.3};if(BOSSES[c.id])BOSSES[c.id](e);return e;
 }
-const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho,claw:makeClaw,stan2:makeWide,mama2:makeHungry,rusty2:makeTurbo,bogey2:makeDouble,claw2:makeQueen,echo2:makeThird};   // the ones with their own fight
+const BOSSES={stan:makeStan,mama:makeMama,rusty:makeRusty,bogey:makeBogey,echo:makeEcho,claw:makeClaw,stan2:makeWide,mama2:makeHungry,rusty2:makeTurbo,bogey2:makeDouble,claw2:makeQueen,echo2:makeThird,krank:makeKrank};   // the ones with their own fight
 const champsLeft=()=>CHAMPS.filter(c=>c.after&&!c.after.every(k=>SAVE.flags[k])?false:BOSSES[c.id]?!SAVE.flags[c.id+'Beaten']:!P.badges.own.includes(c.badge));   // a boss who got new moves comes back once in older saved games
 // a tough monster gets space for a proper fight: only the two closest ordinary monsters stay near it until it's beaten (room sets another number, clear how far away the others have to stay)
 function giveRoom(list){

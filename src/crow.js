@@ -178,6 +178,7 @@ function crowMoved(){if(crow)for(const o of[crowBody,crowShine]){o.x=crow.x;o.y=
    They say which part of town, never the way */
 const beforeTalk=(id,list)=>TALKS.splice(TALKS.findIndex(t=>t.id===id),0,...list);
 const METER={
+ krank:['J: That can\'t be right. The meter points at the school, and then past it. Way past it.','M: Past it is just a wall, Jun.','J: The needle doesn\'t care. Something on the other side is eating metal.'],
  stan2:['J: Um. The needle is BENT. Something on the old streets woke up again.','M: Is there purple smoke in the sky, or is that my glasses?','D: You don\'t wear glasses.'],
  mama2:['J: The woods again. The needle keeps going up and down. Up and down.','D: Like chewing?','J: Exactly like chewing. Oh no.','M: Eli, whatever is in there, it\'s hungry.'],
  rusty2:['J: The engine on the farms is back! And it sounds BETTER. That\'s a new motor!','M: Stop smiling, Jun.','J: I\'m not smiling. It\'s a really good motor.'],

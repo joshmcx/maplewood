@@ -15,6 +15,25 @@
    In the second half of a boss fight sound.js speeds the song up and adds fast little notes on top.
    ================================================================ */
 const SONGS={
+ // a marching band made of dump trucks
+ krank:{speed:132,steps:8,swing:0,lead:'sawtooth',bass:'11.115.1',drums:'k.kss.hk',
+  chords:'Cm Cm Ab G Cm Fm G Cm Eb Bb Ab G Cm Db G Cm',tune:[
+  'C4 - . C4 Eb4 - D4 .',
+  'C4 - . C4 G4 - F#4 .',
+  'Ab4 - . Ab4 C5 - Ab4 .',
+  'G4 - F#4 - G4 - . .',
+  'C5 - . C5 Eb5 - D5 .',
+  'C5 - Ab4 - F4 - Ab4 .',
+  'G4 - B4 - D5 - B4 .',
+  'C5 - - - . G4 G4 .',
+  'Eb5 - . Eb5 G5 - Eb5 .',
+  'D5 - . D5 F5 - D5 .',
+  'C5 - Eb5 - C5 - Ab4 .',
+  'B4 - D5 - F5 - D5 .',
+  'Eb5 - D5 - C5 - G4 .',
+  'Db5 - F5 - Ab5 - F5 .',
+  'G5 - F5 - D5 - B4 .',
+  'C5 - - - C4 C4 C4 .']},
  // half asleep: a big slow tuba, and a tune that keeps nodding off
  stan:{speed:104,steps:8,swing:.2,lead:'square',bass:'1...5...',drums:'k...s..h',
   chords:'Gm Gm Eb D Gm Cm D Gm',tune:[

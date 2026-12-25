@@ -276,7 +276,7 @@ function openChest(ch){
 function makeMonster(type,x,y,minion){
  const s=ETYPES[type],level=dangerAt(x,y),up=level-1,hp=Math.round(s.hp*(1+TUNE.monsterHealthPerLevel*up));
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
-  wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
+  wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false,...(y>CITY.from?cityMonster(type,level,minion):{})};
 }
 function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();startRoam();questMonsters();}
 function updMonsters(dt){
@@ -346,12 +346,12 @@ function updMonsters(dt){
  const act2=enemies.filter(e=>!e.dead&&!inBones(e)&&Math.abs(e.x-P.x)<800&&Math.abs(e.y-P.y)<600);
  for(let i=0;i<act2.length;i++)for(let j=i+1;j<act2.length;j++){const a=act2[i],b=act2[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>0){const k=(m-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;}}
  // flying balls of goo from spitters
- for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,'#e07ad0',10);sfx('splat',loudAt(l.x,l.y));if(Math.hypot(P.x-l.x,P.y-l.y)<36+P.r)hurtEli(l.dmg,l);}}
+ for(const l of lobs){l.t+=dt;if(l.t>=l.dur&&!l.done){l.done=true;poof(l.x,l.y,l.rock?'#98938a':'#e07ad0',10);if(l.rock)crack(l.x,l.y,l.rock*.8);else sfx('splat',loudAt(l.x,l.y));if(Math.hypot(P.x-l.x,P.y-l.y)<(l.rock||36)+P.r)hurtEli(l.dmg,l);}}
  lobs=lobs.filter(l=>l.t<l.dur+.1);
 }
 // what the banner says about the monsters in a new place
 // the first time Eli meets each kind of monster, he says something
-const SCARED={sham:'Eek! A shambler!',crit:'What is THAT?!',spit:'It spits goo?!',armor:'That one has a helmet...',mow:'That lawnmower has TEETH!',jelly:'It ate somebody\'s sock!',mini:'There are more of them!',horn:'Why is it yelling?!',bones:'Is that a DECORATION?!'},seenTypes={};
+const SCARED={sham:'Eek! A shambler!',crit:'What is THAT?!',spit:'It spits goo?!',armor:'That one has a helmet...',mow:'That lawnmower has TEETH!',jelly:'It ate somebody\'s sock!',mini:'There are more of them!',horn:'Why is it yelling?!',bones:'Is that a DECORATION?!',rat:'That rat is bigger than Momo!',bat:'Flap flap? WHO is flapping?',golem:'The sidewalk just stood up!'},seenTypes={};
 const inArena=o=>o.x>ARENA.x&&o.x<ARENA.x+ARENA.w&&o.y>ARENA.y&&o.y<ARENA.y+ARENA.h;
 
 /* ================================================================

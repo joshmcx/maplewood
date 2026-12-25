@@ -38,7 +38,7 @@ function pickRares(){
 function makeRare(e){
  const S=ETYPES[e.type];e.rare=true;e.level+=RARE.levels;const up=e.level-1;
  e.hp=e.maxHp=Math.round(S.hp*(1+TUNE.monsterHealthPerLevel*up)*RARE.hp[e.type]);e.dmg=S.dmg*(1+TUNE.monsterPowerPerLevel*up)*RARE.power;
- e.goo=S.goo*(1+TUNE.monsterGooPerLevel*up)*RARE.goo;e.r=Math.round(S.r*RARE.size);e.stats={...S,spd:S.spd*RARE.speed};e.dashT=.5;
+ e.goo=S.goo*(1+TUNE.monsterGooPerLevel*up)*RARE.goo;if(inCity(e))cityRare(e);e.r=Math.round(S.r*RARE.size);e.stats={...S,spd:S.spd*RARE.speed};e.dashT=.5;
  return e;
 }
 function rareBeaten(e){

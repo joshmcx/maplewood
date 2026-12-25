@@ -156,7 +156,7 @@ function draw(){
  const zoom0=zoomIn(),foe=windingUp()?P.swing.foe:null;   // crit.js
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#120b1f';ctx.fillRect(0,0,W,H);
  const vw=W/zoom,vh=H/zoom,tx=phase==='title'?TREEHOUSE.x+220:foe?(P.x+foe.x)/2:P.x+P.face.x*40,ty=phase==='title'?TREEHOUSE.y:foe?(P.y+foe.y)/2:P.y+P.face.y*30;
- const gx=clamp(tx-vw/2,WORLD.x,WORLD.x+WORLD.w-vw),gy=clamp(ty-vh/2,WORLD.y,WORLD.y+WORLD.h-vh);
+ const land=landOf(phase==='title'?TREEHOUSE:P),gx=clamp(tx-vw/2,land.x,land.x+land.w-vw),gy=clamp(ty-vh/2,land.y,land.y+land.h-vh);
  if(!camReady){camX=gx;camY=gy;}else{const k=Math.min(1,.016*7);camX+=(gx-camX)*k;camY+=(gy-camY)*k;}
  const sx=(Math.random()-.5)*shake+A.kickX,sy=(Math.random()-.5)*shake+A.kickY;
  const world=()=>ctx.setTransform(DPR*zoom,0,0,DPR*zoom,(-camX*zoom+sx)*DPR,(-camY*zoom+sy)*DPR);
@@ -233,6 +233,7 @@ function drawEnemy(e){
  else if(e.type==='mow')drawMow(e,C,lx,ly);
  else if(e.type==='jelly'||e.type==='mini')drawJelly(e,C,lx,ly);
  else if(e.type==='horn')drawHorn(e,C,lx,ly);
+ else if(CITYART[e.type])CITYART[e.type](e,C,lx,ly);   // citymonsters.js
  else if(e.type==='bones'){drawBones(e,C,lx,ly);if(inBones(e))return;}   // no bars or level over a pile
  else if(e.type==='mail'){const was=playsMailbox(e);drawMail(e,C,lx,ly);if(was&&!e.gone)return;}   // nothing to see here, just a mailbox
  else if(e.type==='boo')drawBoo(e,C,lx,ly);
@@ -277,6 +278,7 @@ function drawSpitter(e,C,lx,ly){
  if(wind)bang(e.x,e.y-34);
 }
 function drawLob(l){
+ if(l.rock){drawRockLob(l);return;}
  const k=Math.min(1,l.t/l.dur),x=l.x0+(l.x-l.x0)*k,y=l.y0+(l.y-l.y0)*k-Math.sin(k*Math.PI)*90;
  ctx.strokeStyle=`rgba(224,122,208,${.4+k*.5})`;ctx.lineWidth=2.5;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(l.x,l.y,36,0,6.283);ctx.stroke();ctx.setLineDash([]);
  ctx.fillStyle=`rgba(224,122,208,${k*.25})`;ctx.beginPath();ctx.arc(l.x,l.y,36*k,0,6.283);ctx.fill();
@@ -313,7 +315,7 @@ function drawCampSpot(c,i){
 }
 function drawGymLive(){
  if(doorClosed)magicDoor(DOOR,'#9d4dff','157,77,255');
- const px=ARENA.x+ARENA.w/2;swirl(px,ARENA.y-112,1,i=>`rgba(${110+i*26},${50+i*14},255,${.2+i*.13})`,'#9d4dff');
+ const px=ARENA.x+ARENA.w/2;drawPortal(px,ARENA.y-112);   // portal.js
  ctx.font="28px 'Luckiest Guy',Impact,sans-serif";ctx.textAlign='center';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle=OUT;ctx.strokeText('SCHOOL GYM',px,ARENA.y-36);ctx.fillStyle=GOLD;ctx.fillText('SCHOOL GYM',px,ARENA.y-36);
 }
 // Glord's purple beam, rising over the gym
@@ -428,16 +430,16 @@ function gooDrop(g,x,y,r,line,lw){
 // which way to the goo Eli dropped: a drop with an arrow, circling him. It goes away once the goo itself is in view
 function drawGooWay(){
  if(!pile||phase!=='play')return;
- const ex=(P.x-camX)*zoom,ey=(P.y-camY)*zoom,gx=(pile.x-camX)*zoom,gy=(pile.y-camY)*zoom;if(gx>30&&gx<W-30&&gy>40&&gy<H-30)return;
+ const ex=(P.x-camX)*zoom,ey=(P.y-camY)*zoom,way=throughPortal(pile),gx=(way.x-camX)*zoom,gy=(way.y-camY)*zoom;if(gx>30&&gx<W-30&&gy>40&&gy<H-30)return;
  const a=Math.atan2(gy-ey,gx-ex),R=Math.min(W,H)*.27+Math.sin(T*4)*3,x=ex+Math.cos(a)*R,y=ey+Math.sin(a)*R;
  circle(x,y,19,'rgba(18,8,32,.75)');gooDrop(ctx,x,y+4,8,OUT,1.5);
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(23,-10);ctx.lineTo(23,10);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();ctx.fillStyle=LIME;ctx.fill();ctx.restore();
 }
 function drawMap(m=$('map')){
- const g=m.getContext('2d'),k=m.width/WORLD.w,z=m.width/1120,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
+ const city=!homeIn&&inCity(P),WORLD=mapBox(city,m),g=m.getContext('2d'),k=m.width/WORLD.w,z=m.width/1120,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
  g.fillStyle='#4a8a3c';g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
- for(const a of KIT.maps)a(g);
- g.fillStyle=riftFade(g,'rgba(80,20,150,.6)','rgba(80,20,150,0)');g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
+ if(city)cityMap(g,WORLD);for(const a of KIT.maps)a(g);
+ if(!city)g.fillStyle=riftFade(g,'rgba(80,20,150,.6)','rgba(80,20,150,0)');if(!city)g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
  g.strokeStyle='#3f86ad';g.lineWidth=110;g.beginPath();for(let y=CREEK.y0;y<=CREEK.y1;y+=40)g.lineTo(creekX(y),y);g.stroke();
  g.fillStyle='#3f86ad';g.beginPath();g.ellipse(POND.x,POND.y,POND.rx,POND.ry,0,0,6.283);g.fill();
  for(const r of ROADS){g.fillStyle=r[4]==='dirt'?'#a5814f':'#6d6878';g.fillRect(r[0],r[1],r[2],r[3]);}g.fillStyle='#6d6878';g.beginPath();g.arc(CULDESAC.x,CULDESAC.y,CULDESAC.r,0,6.283);g.fill();
@@ -449,20 +451,21 @@ function drawMap(m=$('map')){
  g.fillStyle='#ccc';for(const f of FENCE)g.fillRect(f.x-6,f.y,24,f.h);
  for(const gt of GATES){g.fillStyle=SAVE.gates[gt.id]?'#7dff9b':'#ff6b3d';g.fillRect(gt.x-10,gt.y,gt.w+20,gt.h);}
  // fog over places Eli hasn't been
- const seen=(x,y)=>SAVE.seen[Math.floor((y-WORLD.y)/100)*SEEN.w+Math.floor((x-WORLD.x)/100)];
- g.fillStyle='rgba(18,8,32,.93)';for(let y=0;y<SEEN.h;y++)for(let x=0;x<SEEN.w;x++)if(!SAVE.seen[y*SEEN.w+x])g.fillRect(WORLD.x+x*100-1,WORLD.y+y*100-1,102,102);
+ const seen=(x,y)=>SAVE.seen[Math.floor((y-SEEN.y)/100)*SEEN.w+Math.floor(x/100)],land=city?CITY:WORLD;
+ g.fillStyle='rgba(18,8,32,.93)';for(let y=land.y;y<land.y+land.h;y+=100)for(let x=land.x;x<land.x+land.w;x+=100)if(!seen(x,y))g.fillRect(x-1,y-1,102,102);
+ if(city)cityEdge(g,WORLD);
  for(const s of KIT.sights)if(SAVE.sights[s.id]){g.fillStyle='#ffcf3b';g.strokeStyle=OUT;g.lineWidth=14;g.beginPath();g.arc(s.x,s.y,38,0,6.283);g.stroke();g.fill();}
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
  g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(homeIn?TREEHOUSE.x:P.x,homeIn?TREEHOUSE.y:P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
  g.setTransform(z,0,0,z,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
- for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k/z,Y=(y-WORLD.y)*k/z;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
+ for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000],[CITY.name,2400,8260]].filter(r=>city===r[2]>CITY.from))if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k/z,Y=(y-WORLD.y)*k/z;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
  // the goo he dropped, on top of everything
- $('mapGoo').textContent=pile?' The green drop is the goo you lost.':'';
- if(pile){const X=clamp((pile.x-WORLD.x)*k/z,20,1100),Y=clamp((pile.y-WORLD.y)*k/z,34,m.height/z-20);gooDrop(g,X,Y,17,'#fff',5);
+ const lost=pile&&inCity(pile)===city;$('mapGoo').textContent=lost?' The green drop is the goo you lost.':pile?' The goo you lost is on the other side of the swirl.':'';
+ if(lost){const X=clamp((pile.x-WORLD.x)*k/z,20,1100),Y=clamp((pile.y-WORLD.y)*k/z,34,m.height/z-20);gooDrop(g,X,Y,17,'#fff',5);
   g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>784?'right':'left';const tx=X+(X>784?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
- const got=KIT.sights.filter(s=>SAVE.sights[s.id]);
- $('foundN').textContent=`Places found: ${got.length} of ${KIT.sights.length} · Puzzles solved: ${PUZZLES.filter(p=>SAVE.flags['pz '+p.id]).length} of ${PUZZLES.length}`;
+ const all=KIT.sights.filter(s=>!inCity(s)||SAVE.flags['been '+CITY.name]),got=all.filter(s=>SAVE.sights[s.id]);
+ $('foundN').textContent=`Places found: ${got.length} of ${all.length} · Puzzles solved: ${PUZZLES.filter(p=>SAVE.flags['pz '+p.id]).length} of ${PUZZLES.length}`;
  $('foundList').textContent=got.length?got.map(s=>s.name).join(' · '):'Nothing yet. Go have a look around!';
 }
 

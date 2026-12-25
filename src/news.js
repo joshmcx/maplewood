@@ -18,6 +18,7 @@ const RELEASES=[
  {n:10,items:['Old bosses are waking up again','Each one learned something new','Follow the purple smoke, if you dare']},
  {n:11,items:['A crow with a red scarf wants company','Jun\'s meter is picking something up','The travel list tells you more now']},
  {n:12,items:['Every part of town has its own music','The bosses sound a lot scarier now','Stand still for a second and listen']},
+ {n:13,items:['The swirl changed its color','Rats. Really, really big rats','A city with a very hungry robot','For strong Elis only']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows

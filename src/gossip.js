@@ -68,6 +68,15 @@ chat('',()=>SAVE.cats.momo,'Did you see that round cat?','I thought it was the m
 chat('',()=>(SAVE.flags.monitorWins||0)>0,'The hall monitor is in a bad mood.','He gave ME a detention.');
 chat('',()=>did('glordBeaten'),'So who is king now?','I nominate the cow.');
 chat('',()=>did('glordBeaten'),'Glord still owes me a trophy.','Glord owes everybody a trophy.');
+/* ---------- the Fallen City ---------- */
+chat('rat',null,'I am the king.','You were king YESTERDAY.');
+chat('rat',null,'Pizza?','Pizza.');
+chat('bat',null,'I sleep upside down.','I sleep on Kevin.');
+chat('golem',null,'I used to be a sidewalk.','I used to be a parking lot. Fancy.');
+chat('golem',null,'Somebody stepped on me once.','That was your whole job.');
+chat('',()=>hereIs(CITY.name)&&!did('krankBeaten'),'Did you feel that?','He is having lunch again.');
+chat('',()=>hereIs(CITY.name)&&!did('krankBeaten'),'I parked my car right here.','Oh no. Oh, buddy.');
+chat('',()=>hereIs(CITY.name)&&did('krankBeaten'),'It is safe to park again.','I never learned how to drive.');
 /* ---------- groups that are out for a walk (roam.js) ---------- */
 const WALKCHATS=[['Are we there yet?','No.'],['Where are we going?','For a walk.'],['We passed this tree already.','It is a nice tree.'],['Wait for me!','You have the short legs.'],['Is this a parade?','It is now.']].map(([a,b])=>({a,b}));
 

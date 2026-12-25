@@ -45,6 +45,10 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `bogey.js` | Big Bogey, the boss of Downtown. Change his numbers at the top |
 | `echo.js` | Echo Echo, the boss of the Gloomlands. Change her numbers at the top |
 | `clawdia.js` | Clawdia, the boss of Barnacle Bay. Change her numbers at the top |
+| `portal.js` | the swirl over the gym: shut while Glord is around, then the way to the Fallen City and back. Also how the pause map shows the city |
+| `citymonsters.js` | the monsters of the Fallen City (Rat, Flapper, Sidewalk Golem) and how tough everybody is over there. Numbers at the top |
+| `krankor.js` | Krankor, the Rust Titan, the boss of the Fallen City. Numbers at the top |
+| `r8-city.js` | the Fallen City itself: streets, towers, shops, the park, the stadium |
 | `stance.js` | knocking big monsters to one knee, and the critical hit after it |
 | `stan.js` | Slowpoke Stan, the boss of Old Town. Change his numbers at the top |
 | `again.js` | bosses who come back once after Glord is gone, at level 50 and up, with a new trick (Wide-Awake Stan is in here, the others have their own files), and the tall purple smoke that leads to them. Numbers at the top |

@@ -127,3 +127,34 @@ pack(6330,5290,'mow mow');
 pack(6470,6500,'jelly spit');                  // the back of lighthouse island
 pack(7950,5000,'sham armor spit');
 pack(8390,5330,'armor fizz crit');             // on the broken bridge
+// ---------- The Fallen City, on the other side of the swirl. Rats come in crowds, golems hold the crossings
+pack(700,9310,'rat rat rat');
+pack(950,8860,'rat rat rat rat');
+pack(560,8560,'bat bat fizz');
+pack(300,8545,'rat rat golem');
+pack(950,9560,'bat rat rat');
+pack(430,10245,'sham sham armor horn');
+pack(950,10080,'golem rat rat');
+pack(430,8900,'mail');
+pack(3230,8545,'mail rat rat');
+pack(1300,9310,'golem bat');
+pack(1250,9620,'bat bat bat');
+pack(2010,9620,'mow sham sham horn');
+pack(1500,10110,'boo boo');
+pack(1200,8545,'bones bones spit');
+pack(1900,8545,'golem golem');
+pack(2130,8290,'rat rat rat rat rat');
+pack(2350,8800,'bat bat rat rat');
+pack(2150,9310,'golem fizz fizz');
+pack(2350,9800,'golem rat rat rat');
+pack(2650,8545,'crit crit crit bat bat');
+pack(2900,9310,'golem golem bat');
+pack(3000,9620,'rat rat rat rat');
+pack(2700,10245,'bones bones bones boo');
+pack(3350,8545,'golem bat bat');
+pack(4000,8700,'mow golem bat');
+pack(4400,8545,'rat rat rat rat fizz fizz');
+pack(3500,10245,'golem spit spit bat');
+pack(4200,10100,'golem golem bat bat');
+pack(3300,10620,'jelly bat bat');
+pack(4500,10700,'golem horn horn');

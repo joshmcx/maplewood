@@ -12,7 +12,7 @@ function placeBigMap(){
 function openBigMap(){
  if(phase!=='pause'||bigMap)return;
  const small=$('map'),c=document.createElement('canvas');c.width=BIGMAP.wide;c.height=Math.round(BIGMAP.wide*small.height/small.width);
- drawMap(c);const k=BIGMAP.shown/WORLD.w,at=homeIn?TREEHOUSE:P;
+ drawMap(c);const at=homeIn?TREEHOUSE:P,WORLD=mapBox(inCity(at),c),k=BIGMAP.shown/WORLD.w;
  bigMap={cv:c,x:W/2-(at.x-WORLD.x)*k,y:H/2-(at.y-WORLD.y)*k,id:null};$('ovMap').prepend(c);show('ovMap');placeBigMap();   // Eli in the middle
 }
 function closeBigMap(){

@@ -10,6 +10,7 @@ const RELEASES=[
  {n:2,items:['Every region has its own boss now','There is a seaside, if you walk far enough','The Goozooka is out there somewhere','Somebody is hunting you. Got a hall pass?','Sneak past monsters that can\'t see you','Weapons go up to +3 at a campfire']},
  {n:3,items:['Climb up into your treehouse and build','Friends are out there, stuck in vines','Sound! And every boss has its own song','Gold sparkles float to unlit campfires','Beat Glord? Somebody wants a rematch','Save a copy of your game with Backup']},
  {n:4,items:['The game tells you what\'s new, like this']},
+ {n:5,items:['Kssht! Somebody is on your walkie-talkie','Shh. Monsters talk when nobody is looking','Some monsters go for walks now','The town remembers what you did','Glord has a surprise for round two','Tap the map to make it big']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows

@@ -5,6 +5,7 @@ const K={},act={},hold={};
 const keymap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 const actmap={KeyJ:'swing',KeyK:'shoot',KeyL:'shoot',Space:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyE:'rest',KeyQ:'juice',KeyH:'juice'};
 addEventListener('keydown',e=>{
+ if(phase==='pause'&&mapOpen()){if(['Escape','KeyM','KeyP'].includes(e.code)&&!e.repeat)closeBigMap();return;}
  if((keymap[e.code]||actmap[e.code])&&isTouch&&!coarse)useKeys();
  if(keymap[e.code]){K[keymap[e.code]]=true;e.preventDefault();}
  if(actmap[e.code]){if(!e.repeat)act[actmap[e.code]]=true;hold[actmap[e.code]]=true;e.preventDefault();}
@@ -49,7 +50,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ================================================================
    SCREENS
    ================================================================ */
-const OVS=['ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
+const OVS=['ovMap','ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
 function show(id){document.activeElement?.blur?.();document.body.classList.toggle('playing',!id&&phase==='play');OVS.forEach(o=>$(o).classList.toggle('on',o===id));}
 function pause(on){
  if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();show('ovPause');}
@@ -105,7 +106,7 @@ function renderRest(){
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
  $('loadout').innerHTML=lo(MELEE,'melee',P.melee)+lo(RANGED,'ranged',P.ranged);
- renderHats();
+ renderHats();renderJumps();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
@@ -116,7 +117,7 @@ $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]'
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
 $('start').addEventListener('click',()=>{phase='play';show(null);gunNews();if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
-$('leave').addEventListener('click',()=>{phase='play';show(null);});
+$('leave').addEventListener('click',()=>{phase='play';show(null);radioSoon();});
 // sleeping skips the rest of the night. .985 is right after sunrise
 $('sleep').addEventListener('click',()=>{SAVE.clock=.985;wasNight=wasSunset=false;phase='play';show(null);say('Good morning!','The monsters calm down');saveGame();$('stage').animate([{opacity:0},{opacity:1}],1200);});
 $('keepOn').addEventListener('click',()=>{phase='play';show(null);saveGame();});
@@ -330,7 +331,7 @@ function drawNight(){
   ctx.globalCompositeOperation='multiply';ctx.globalAlpha=sun*.75;ctx.fillStyle='#ffb07c';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
   const g=ctx.createLinearGradient(0,0,W,H*.4);g.addColorStop(0,'rgba(255,176,64,.34)');g.addColorStop(.55,'rgba(255,110,80,.12)');g.addColorStop(1,'rgba(150,60,150,.2)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
  }
- const d=darkness();if(d<.02)return;
+ const d=Math.max(darkness(),gymDark());if(d<.02)return;
  const lw=lightCv.width,lh=lightCv.height,s=zoom/2;
  lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lw,lh);lctx.fillStyle=`rgba(12,8,40,${d})`;lctx.fillRect(0,0,lw,lh);
  lctx.globalCompositeOperation='destination-out';
@@ -344,7 +345,7 @@ function drawNight(){
  if(pile)hole(pile.x,pile.y,80,.7);
  hole(ARENA.x+ARENA.w/2,ARENA.y-112,220,.8);
  for(const e of enemies)if(e.rare&&!e.dead)hole(e.x,e.y-8,125,.6);   // its own light, so Eli can see what it is
- if(B.active)hole(B.x,B.y,140,.5);
+ if(B.active){hole(B.x,B.y,140,.5);gymGlow(hole);}
  lctx.globalCompositeOperation='source-over';
  ctx.drawImage(lightCv,0,0,W,H);
 }
@@ -420,8 +421,8 @@ function drawGooWay(){
  circle(x,y,19,'rgba(18,8,32,.75)');gooDrop(ctx,x,y+4,8,OUT,1.5);
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(23,-10);ctx.lineTo(23,10);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();ctx.fillStyle=LIME;ctx.fill();ctx.restore();
 }
-function drawMap(){
- const m=$('map'),g=m.getContext('2d'),k=m.width/WORLD.w,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
+function drawMap(m=$('map')){
+ const g=m.getContext('2d'),k=m.width/WORLD.w,z=m.width/1120,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
  g.fillStyle='#4a8a3c';g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
  for(const a of KIT.maps)a(g);
  g.fillStyle=riftFade(g,'rgba(80,20,150,.6)','rgba(80,20,150,0)');g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
@@ -442,12 +443,12 @@ function drawMap(){
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
  g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(homeIn?TREEHOUSE.x:P.x,homeIn?TREEHOUSE.y:P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
- g.setTransform(1,0,0,1,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
- for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
+ g.setTransform(z,0,0,z,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
+ for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k/z,Y=(y-WORLD.y)*k/z;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
  // the goo he dropped, on top of everything
  $('mapGoo').textContent=pile?' The green drop is the goo you lost.':'';
- if(pile){const X=clamp((pile.x-WORLD.x)*k,20,m.width-20),Y=clamp((pile.y-WORLD.y)*k,34,m.height-20);gooDrop(g,X,Y,17,'#fff',5);
-  g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>m.width*.7?'right':'left';const tx=X+(X>m.width*.7?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
+ if(pile){const X=clamp((pile.x-WORLD.x)*k/z,20,1100),Y=clamp((pile.y-WORLD.y)*k/z,34,m.height/z-20);gooDrop(g,X,Y,17,'#fff',5);
+  g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>784?'right':'left';const tx=X+(X>784?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
  const got=KIT.sights.filter(s=>SAVE.sights[s.id]);
  $('foundN').textContent=`Places found: ${got.length} of ${KIT.sights.length} · Puzzles solved: ${PUZZLES.filter(p=>SAVE.flags['pz '+p.id]).length} of ${PUZZLES.length}`;
  $('foundList').textContent=got.length?got.map(s=>s.name).join(' · '):'Nothing yet. Go have a look around!';

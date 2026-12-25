@@ -134,6 +134,15 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
 .newBox{flex-wrap:wrap}.newBox>div{flex:1}.newBox .newsList{flex:0 0 100%;margin:0 0 6px;font-size:15px;line-height:1.3}.newBox .newsList:empty{display:none}
 .newsList{margin:10px 0;padding-left:22px;text-align:left;font-size:18px;line-height:1.35}.newsList li{margin:0 0 7px}.newsList li::marker{color:#b6ff3b}.newBox .newsList li{margin:0 0 2px}
 #ovNews .card{max-width:440px}
+/* the big map (bigmap.js), the row of shortcuts at a campfire (jumps.js), and who got Eli (fallcard.js) */
+#map{cursor:zoom-in}#map:focus-visible{outline:3px solid #fff}
+#ovMap{padding:0;overflow:hidden;background:#120b1f;touch-action:none;cursor:grab}#ovMap canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#mapClose{position:absolute;right:calc(10px + var(--sr));top:calc(6px + var(--st));z-index:1;box-shadow:0 3px 0 #0007}#mapClose small{font-size:13px;opacity:.7}#touch.on~#ovMap #mapClose small{display:none}
+#radio{position:fixed;left:50%;top:calc(118px + var(--st));transform:translateX(-50%);max-width:min(440px,calc(100% - 40px));width:max-content;background:rgba(18,8,32,.88);color:#fff;border:2px solid #7d3cff;border-radius:14px;padding:7px 14px 7px 8px;pointer-events:none;opacity:0;transition:opacity .25s;font-size:15px;line-height:1.3}
+#radio.on{opacity:1}#radio.wait{opacity:0}#radio b{display:inline-block;margin-right:8px;padding:1px 9px;border-radius:9px;color:#1d0f33;font-size:14px}
+.roomy #radio{top:auto;bottom:calc(24px + var(--sb));font-size:17px}.short #radio{top:calc(58px + var(--st));max-width:min(420px,calc(100% - 40px));font-size:14px}
+#jumps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}#jumps button{margin:0;padding:6px 12px;font-size:14px;background:#3a2558;color:#fff;border:2px solid #5a3a8a}
+#deadWho b{color:#ffcf3b}#deadSkip{margin:8px 0 0}
 /* backups (backup.js) */
 #ovBackup{z-index:5;background:rgba(18,8,32,.92)}#ovBackup .card>button{display:block;width:100%;max-width:340px;margin:10px auto}#ovBackup p{margin:10px 0}
 #ovBackup textarea{display:block;width:100%;height:92px;margin:10px 0;padding:10px;border-radius:12px;border:2px solid #5a3a8a;background:#1a0e2e;color:#f4ecff;font:600 16px/1.3 Nunito,sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -165,6 +174,7 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
 <!-- an invisible button that sits on top of the health bar, so tapping the bar drinks a juice box -->
 <button id="juice" aria-label="Drink a juice box"></button><button id="juiceRow" aria-label="Drink a juice box"></button>
 <button id="pauseBtn" aria-label="Pause and map"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
+<div id="radio" aria-live="polite"><b></b><span></span></div>
 <div id="note" aria-live="polite"><b></b><p></p></div>
 <div id="safe"></div>
 
@@ -196,28 +206,31 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <div class="scr logRow" role="group" aria-label="Play log"><b>Play log</b><button data-log="on">On</button><button data-log="off">Off</button><button data-log="see">See it</button></div>
  <p class="tip">Counts how you play. It stays on this device unless you share it.</p>
  </div><div>
- <canvas id="map" width="1120" height="1073"></canvas>
- <p class="tip">Triangles are campfires, gold dots are places you found.<span id="mapGoo"></span></p>
+ <canvas id="map" width="1120" height="1073" role="button" tabindex="0" aria-label="Open the big map"></canvas>
+ <p class="tip">Triangles are campfires, gold dots are places you found. <b class="bigTip">Tap the map to make it big.</b><span id="mapGoo"></span></p>
  </div></div>
  <details><summary id="foundN">Places found</summary><p id="foundList"></p></details>
  <div class="ctl" id="howTo2"></div>
 </div></div>
+
+<div class="ov" id="ovMap" role="dialog" aria-label="Map"><button id="mapClose">Close<small> (Esc)</small></button></div>
 
 <div class="ov" id="ovRest"><div class="card">
  <h2 id="restName">Campfire</h2>
  <p>Health, juice boxes and ammo are full. The monsters came back too.</p>
  <button id="sleep" class="alt">Sleep until morning</button>
  <p>You have <span class="goo" id="gooNow">0</span> goo.</p>
+ <div id="jumps" role="group" aria-label="Go to"></div>
  <div id="ups"></div>
- <h3>Weapons <small>(the ones you carry)</small></h3>
+ <h3 id="wupsH">Weapons <small>(the ones you carry)</small></h3>
  <div id="wups"></div>
  <h3 id="gunH">Gun <small>(one part fits at a time)</small></h3>
  <div id="gunUps"></div>
  <div id="gunParts" class="lo"></div>
- <h3>Badges <small id="slotsTxt"></small></h3>
+ <h3 id="badgesH">Badges <small id="slotsTxt"></small></h3>
  <div id="slots"></div>
  <div id="badges" class="lo"></div>
- <h3>Carry</h3>
+ <h3 id="carryH">Carry</h3>
  <div id="loadout"></div>
  <h3 id="hatH">Hats</h3>
  <div id="hats" class="lo"></div>
@@ -248,7 +261,9 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
 
 <div class="ov" id="ovDead" style="background:rgba(60,0,30,.55);align-items:center"><div class="card">
  <h2>You got gooed!</h2>
+ <p id="deadWho"></p>
  <p id="deadTxt">Your goo is still where you fell. Go back and grab it before you fall again.</p>
+ <p class="tip" id="deadSkip"></p>
 </div></div>
 
 <div class="ov" id="ovWin"><div class="card">
@@ -1165,17 +1180,17 @@ function hurtEli(dmg,from){
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');if(saved)float(P.x,P.y-62,'Second chance!',GOLD,1.5);
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
- if(P.hp<=0)die();
+ if(P.hp<=0){fellTo(from);die();}
 }
 const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));
 const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
  SAVE.flags.falls=(SAVE.flags.falls||0)+1;
- P.hp=0;phase='dead';sfx('fall');deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
+ P.hp=0;phase='dead';sfx('fall');deadT=FALLCARD.time;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
  if(mercy()>1)$('deadTxt').textContent+=' Monsters are carrying extra goo until your next upgrade.';
- pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
+ pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;fallCard();show('ovDead');saveGame();
 }
 function respawn(){
  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.iT=1;P.charging=false;
@@ -1198,7 +1213,7 @@ function makeMonster(type,x,y,minion){
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
   wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
 }
-function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();}
+function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();startRoam();}
 function updMonsters(dt){
  const nt=night(),real=dt;countAttackers();
  for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
@@ -1313,7 +1328,7 @@ function updBoss(dt){
   B.x+=B.dir.x*520*dt;B.y+=B.dir.y*520*dt;
   if(!B.hitP&&d<B.r+P.r){B.hitP=true;hurtEli(25*TUNE.glordPower,B);}
   const ox=B.x,oy=B.y;B.x=clamp(B.x,ARENA.x+B.r,ARENA.x+ARENA.w-B.r);B.y=clamp(B.y,ARENA.y+B.r,ARENA.y+ARENA.h-B.r);
-  if(ox!==B.x||oy!==B.y){B.stun=1.6;shake=14;float(B.x,B.y-B.r-20,'BONK!','#ffcf3b');B.state='rec';B.t=.6;}
+  if(ox!==B.x||oy!==B.y){B.stun=1.6;shake=14;gymLights(LIGHTSOUT.back);float(B.x,B.y-B.r-20,'BONK!','#ffcf3b');B.state='rec';B.t=.6;}
   else if(B.t<=0){B.state='rec';B.t=.8/sp;}
  }
  else if(B.state==='spin'){B.spinA+=dt*1.6;B.shotT-=dt;if(B.shotT<=0){B.shotT=.13;const arms=B.phase2?3:2;for(let k=0;k<arms;k++)bossShot(B.spinA+k*6.283/arms);}if(B.t<=0){B.state='rec';B.t=1/sp;}}
@@ -1354,7 +1369,7 @@ let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
- const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();radioSoon();
 }
 // the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
@@ -1368,7 +1383,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
  updClock(dt);updJar();updRunners(dt);
- updEli(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
+ updEli(dt);updRoam(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updGossip(dt);
  if(act.rest&&!B.active&&atLadder())enterHome();
  else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
@@ -1393,7 +1408,7 @@ function loop(now){
  else animate(dt);
  if(phase==='crawl')updCrawl(dt);
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
- updFx(dt);updSound();
+ updFx(dt);updSound();hushRadio();
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
  updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }
@@ -2489,7 +2504,7 @@ const RARE={
  dash:{from:300,near:105,wind:.7,lock:.16,far:250,time:.34,rest:.95,every:[3.4,5.2],power:1.15},   // from, near = how far away Eli is when it dashes. lock = it stops turning this long before it goes
  eye:'#ffe14a', halo:'#ff4a1c', smoke:['#2b0b47','#a63dff'],   // burning eyes, and the dark smoke with purple light around it
 };
-const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx)+','+Math.round(e.hy);
+const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx0??e.hx)+','+Math.round(e.hy0??e.hy);
 const rareName=e=>'Gloom-Eyed '+ETYPES[e.type].name;
 // always the same number from 0 to 1 for the same spot on the same day
 function rareLuck(e){
@@ -9740,6 +9755,420 @@ pack(7950,5000,'sham armor spit');
 pack(8390,5330,'armor horn crit');             // on the broken bridge
 
 /* ================================================================
+   WANDERING GROUPS: some groups of monsters don't stay in one place.
+   They walk a little round through their part of the world, stop for a while and walk on.
+   Every time the monsters come back (a rest, a fall, a new visit) each one starts somewhere else on its round,
+   so a road Eli knows can still surprise him. How many there are and how tough they are stays the same.
+   They look where they're going, so the best moment to sneak up on them is while they walk away.
+   Don't want it? Set on to false and everybody stays put again.
+   ================================================================ */
+const WANDER={
+ on:true,
+ share:.4,               // how many of the groups wander (.4 = 40%). Which ones changes every time
+ fromLevel:2,            // the groups on the very first streets stay where they are
+ near:180, far:480,      // how far from its own place a stop can be
+ stops:3,                // how many stops a round has
+ pace:32,                // steps per second while they walk
+ wait:[7,14],            // seconds they stay at a stop (from, to)
+ camp:560, boss:760, other:400, quiet:330,   // stay this far from campfires, from bosses, from other groups, and from puzzles and lost cats
+};
+let roamers=[];
+const roamDist=(o,x,y)=>Math.hypot(o.x-x,o.y-y);
+// every square the group can walk to from its own place. from remembers the way back
+function roamCells(x0,y0){
+ const s=[Math.floor(x0/CELL),Math.floor(y0/CELL)],from=new Map([[s.join(),null]]),q=[s],most=(WANDER.far+80)/CELL;
+ for(let i=0;i<q.length;i++){const[x,y]=q[i];
+  for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b,k=u+','+v;if(from.has(k)||Math.hypot(u-s[0],v-s[1])>most||!openCell(u,v)||blocked((u+.5)*CELL,(v+.5)*CELL))continue;from.set(k,q[i]);q.push([u,v]);}}
+ return{q,from};
+}
+const cellMid=c=>({x:(c[0]+.5)*CELL,y:(c[1]+.5)*CELL});
+// a round: from its own place to a stop and back again, once for every stop. A list of points, and stop:true where they stay
+function roamRound(x0,y0,ok){
+ const{q,from}=roamCells(x0,y0),can=q.filter(c=>{const m=cellMid(c),d=Math.hypot(m.x-x0,m.y-y0);return d>WANDER.near&&d<WANDER.far&&ok(m.x,m.y);}),stops=[],way=[];
+ for(let i=0;i<40&&can.length&&stops.length<WANDER.stops;i++){const c=can[Math.floor(Math.random()*can.length)];if(stops.every(o=>Math.hypot(o[0]-c[0],o[1]-c[1])*CELL>200))stops.push(c);}
+ for(const s of stops){
+  const line=[];for(let c=s;c;c=from.get(c.join()))line.unshift(cellMid(c));
+  // the whole way has to be fine, and not only the stop
+  if(!line.every(m=>ok(m.x,m.y)||Math.hypot(m.x-x0,m.y-y0)<WANDER.near&&CAMPS.every(c=>roamDist(c,m.x,m.y)>Math.min(WANDER.camp,roamDist(c,x0,y0)-20))))continue;
+  // cut the corners where there's nothing in the way
+  const cut=[line[0]];for(let i=1,a=0;i<line.length;i++)if(i===line.length-1||!clearLine(line[a].x,line[a].y,line[i+1].x,line[i+1].y)||roamDist(line[a],line[i+1].x,line[i+1].y)>200){cut.push(line[i]);a=i;}
+  way.push({...cut[0],stop:true},...cut.slice(1,-1),{...cut[cut.length-1],stop:true},...cut.slice(1,-1).reverse());
+ }
+ return way;
+}
+// runs every time the monsters come back
+function startRoam(){
+ roamers=[];if(!WANDER.on)return;
+ const groups=new Map();for(const e of enemies)if(e.group!==undefined&&!e.champ&&!e.minion){if(!groups.has(e.group))groups.set(e.group,[]);groups.get(e.group).push(e);}
+ const mid=l=>({x:l.reduce((n,e)=>n+e.hx,0)/l.length,y:l.reduce((n,e)=>n+e.hy,0)/l.length}),mids=[...groups.values()].map(mid);
+ const quiet=[...PUZZLES,...KIT.cats.filter(c=>!SAVE.cats[c.kind])].filter(o=>o.x!==undefined),bosses=champsLeft();
+ for(const list of groups.values()){
+  const m=mid(list),c0=list[0];
+  if(list.length<2||list.some(e=>e.level<WANDER.fromLevel)||inArena(m)||Math.random()>=WANDER.share||KIT.rooms.some(r=>inRoom(c0,r)))continue;
+  const others=mids.filter(o=>roamDist(o,m.x,m.y)>1);
+  const ok=(x,y)=>!inArena({x,y})&&dangerAt(x,y)>=WANDER.fromLevel&&!CAMPS.some(c=>roamDist(c,x,y)<WANDER.camp)&&!bosses.some(c=>roamDist(c,x,y)<WANDER.boss)&&!others.some(o=>roamDist(o,x,y)<WANDER.other)&&!quiet.some(o=>roamDist(o,x,y)<WANDER.quiet)&&!KIT.rooms.some(r=>inBox(x,y,r,30));
+  const way=roamRound(c0.hx,c0.hy,ok);if(way.length<2)continue;
+  const g={list,way,at:0,x:0,y:0,t:0,wait:0,trail:[]};
+  list.forEach(e=>{e.hx0=e.hx;e.hy0=e.hy;e.offX=(e.hx-m.x)*.8;e.offY=(e.hy-m.y)*.8;});
+  // start at one of the stops
+  const at=way.map((w,i)=>i).filter(i=>way[i].stop);g.at=at[Math.floor(Math.random()*at.length)];Object.assign(g,{x:way[g.at].x,y:way[g.at].y,wait:Math.random()*WANDER.wait[1]});
+  for(const e of list){roamSpot(g,e);e.x=e.hx;e.y=e.hy;collide(e);}
+  roamers.push(g);
+ }
+}
+// where this one belongs right now: next to the middle of the group, or behind it where that's a wall
+function roamSpot(g,e,walking){
+ const spots=[[g.x+e.offX,g.y+e.offY],[g.x,g.y],...(walking?g.trail:[])];
+ for(let i=0;i<spots.length;i++){const[x,y]=spots[i];
+  if(blocked(x,y)||!openCell(Math.floor(x/CELL),Math.floor(y/CELL))||i<1&&!clearLine(g.x,g.y,x,y)||walking&&!roomyLine(e,x,y))continue;e.hx=x;e.hy=y;return true;}
+ return false;
+}
+// can it walk there in a straight line without its shoulders catching on something?
+function roomyLine(e,x,y){
+ const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy);if(d<12)return true;
+ const u=-dy/d*e.r*.8,v=dx/d*e.r*.8;return clearLine(e.x,e.y,x,y)&&clearLine(e.x+u,e.y+v,x+u,y+v)&&clearLine(e.x-u,e.y-v,x-u,y-v);
+}
+function updRoam(dt){
+ for(const g of roamers){
+  const list=g.list.filter(e=>!e.dead);if(!list.length||Math.min(...list.map(e=>roamDist(e,P.x,P.y)))>950)continue;
+  if(list.some(e=>e.state!=='idle'||e.notice>.05||e.stareT>0))continue;          // busy, or somebody heard something
+  if(g.wait>0){g.wait-=dt;continue;}
+  let to=g.way[(g.at+1)%g.way.length],dx=to.x-g.x,dy=to.y-g.y,d=Math.hypot(dx,dy);
+  const slow=list.some(e=>Math.hypot(e.x-e.hx,e.y-e.hy)>95);                      // wait for the last one
+  // somebody is caught behind a fence or a car: the others go back for it
+  g.slow=slow?(g.slow||0)+dt:0;if(g.slow>4){g.slow=-3;g.lost=(g.lost||0)+1;const n=g.way.length;g.way.reverse();g.at=(2*n-2-g.at)%n;}
+  // still caught after two tries? Then it finds its own way, while Eli isn't looking
+  if(!slow)g.lost=0;else if(g.lost>2)for(const e of list)if(roamDist(e,e.hx,e.hy)>95&&!onScreen(e.x,e.y,80)&&!onScreen(g.x,g.y,80)){e.hx=e.x=g.x;e.hy=e.y=g.y;collide(e);g.lost=0;}
+  if(!slow||g.slow<0){
+   const s=Math.min(d,WANDER.pace*dt);if(d>0){g.x+=dx/d*s;g.y+=dy/d*s;}
+   if(!g.trail.length||roamDist(g,g.trail[0][0],g.trail[0][1])>40){g.trail.unshift([g.x,g.y]);g.trail.length=Math.min(g.trail.length,9);}
+   if(d<=s+.5){g.at=(g.at+1)%g.way.length;if(to.stop)g.wait=WANDER.wait[0]+Math.random()*(WANDER.wait[1]-WANDER.wait[0]);}
+  }
+  if(d>1)groupLooks.set(list[0].group,{a:Math.atan2(dy,dx),from:T,until:T+1.5});   // eyes on the road
+  if((g.t-=dt)<=0){g.t=.25;for(const e of list)roamSpot(g,e,true);}
+ }
+}
+
+/* ================================================================
+   LIGHTS OUT: in the second half of his fight, Glord swallows the lights of the gym.
+   It gets as dark as night in there. Eli sees what is close to him (farther with the headlamp),
+   and every warning still glows on the floor. When Glord bonks into a wall the lamps come back on for a moment.
+   It only changes what you see: it doesn't count as night, so nobody hits harder.
+   Don't want it? Set on to false.
+   ================================================================ */
+const LIGHTSOUT={
+ on:true,
+ dark:.8,        // how dark it gets (1 = pitch black)
+ out:.7,         // seconds until it's dark
+ back:3.5,       // when he bonks into a wall, the lamps are on for this long
+ flicker:.5,     // and they flicker this long before they go out again
+};
+let gymLamps=0,gymShade=0,gymT=0,gymTold=false;      // gymLamps = seconds the lamps stay on, gymShade = how dark it is right now
+const gymIsOut=()=>LIGHTSOUT.on&&B.active&&!B.dead&&B.phase2;
+function gymLights(secs){if(gymIsOut()){gymLamps=secs;sfx('clang',.5);}}
+// drawNight() in 6-ui.js asks this for every picture
+function gymDark(){
+ const L=LIGHTSOUT,dt=clamp(T-gymT,0,.1);gymT=T;gymLamps=Math.max(0,gymLamps-dt);
+ if(!gymIsOut()){gymTold=false;gymLamps=0;}
+ else if(!gymTold){gymTold=true;float(P.x,P.y-46,'Who turned off the lights?!','#fff',1.6);}
+ const lit=gymLamps>L.flicker||gymLamps>0&&Math.sin(gymLamps*50)>0;
+ gymShade=clamp(gymShade+(gymIsOut()&&!lit?dt/L.out:-dt/.12),0,1);
+ return gymShade*L.dark;
+}
+// the warnings shine through the dark: the circle of his slam, the lane of his charge, and his helpers
+function gymGlow(hole){
+ if(gymShade<=0)return;
+ hole(B.x,B.y,B.state==='slamW'?260:190,.9);
+ if(B.state==='chargeW'||B.state==='charge')for(let i=1;i<7;i++)hole(B.x+B.dir.x*i*85,B.y+B.dir.y*i*85,120,.75);
+ for(const e of enemies)if(e.minion&&!e.dead)hole(e.x,e.y,75,.7);
+}
+
+/* ================================================================
+   WHO GOT ELI: when he falls, the screen says who did it. For a boss it says how much health was left,
+   and if that was the closest he ever got. So close! One more try?
+   It doesn't say what to do better. Finding that out is the game.
+   Don't want it? Set on to false.
+   ================================================================ */
+const FALLCARD={
+ on:true,
+ time:3,         // seconds until he's back at the campfire...
+ skip:.7,        // ...or sooner: after this many seconds a tap or a key does it
+};
+let fellWho=null;
+const fallName=e=>e===B?'Glord':e.champ?e.champ.name:e.R?e.R.name:e.baby?'One of Mama Wobble\'s babies':(e.rare?'Gloom-Eyed ':'')+(ETYPES[e.type]||{name:'monster'}).name;
+const fallAwake=e=>!e.dead&&!['idle','home','search'].includes(e.state)&&Math.hypot(e.x-P.x,e.y-P.y)<900;
+// hurtEli() calls this with whoever did it, before anything resets. A ball of goo doesn't say who threw it, so then it's the boss who is awake, or nobody
+function fellTo(from){
+ const boss=B.active&&!B.dead?B:enemies.find(e=>(e.champ||e.R)&&fallAwake(e)),who=from&&(from===B||from.type&&from.maxHp)?from:boss||null;
+ fellWho=null;if(!who&&!boss)return;
+ fellWho={name:who?fallName(who):'',level:who&&who!==B&&!who.champ&&!who.brain&&!who.baby?who.level:0};
+ if(!boss)return;
+ // a boss with two halves only has one health bar, so this is simply what's left of it
+ const left=clamp(Math.ceil(boss.hp/boss.maxHp*100),1,100),key='best '+(boss===B?'glord':boss.champ?boss.champ.id:''),best=SAVE.flags[key];
+ fellWho.boss=fallName(boss);fellWho.left=left;if(boss.R)return;   // the Hall Monitor has rounds, so no records for him
+ fellWho.record=best!==undefined&&left<best;if(best===undefined||left<best)SAVE.flags[key]=left;
+}
+function fallCard(){
+ const w=FALLCARD.on?fellWho:null;fellWho=null;let t='';
+ if(w&&w.boss)t=`<b>${w.boss}</b> had ${w.left}% health left.${w.record?' That\'s your closest try yet!':''}`;
+ else if(w&&w.name)t=`<b>${w.name}</b>${w.level?`, level ${w.level},`:''} got you. You are level ${eliLevel()}.`;
+ $('deadWho').innerHTML=t;$('deadWho').style.display=t?'':'none';
+ $('deadSkip').textContent=FALLCARD.on?isTouch?'Tap to get back up':'Press any key to get back up':'';
+}
+function skipFall(){if(FALLCARD.on&&phase==='dead'&&deadT>0&&FALLCARD.time-deadT>FALLCARD.skip)deadT=0;}
+addEventListener('pointerdown',skipFall);addEventListener('keydown',e=>{if(!e.repeat)skipFall();});
+
+/* ================================================================
+   THE WALKIE-TALKIE: Maya, Jun and Dev are out there too, and sometimes Eli hears them.
+   When he lights a campfire or gets up from one, his walkie-talkie crackles and they talk for a moment.
+   They talk about what he did, where he is, what time it is, or just about sandwiches.
+   He can't talk back: Jun borrowed a part of his. Nobody says where to go or how to win.
+   Every talk is heard once. The first one in the list that fits is next, so put the important ones on top.
+     talk('name', () => when it fits, 'M: what Maya says', 'J: what Jun says', 'D: what Dev says')
+   Want your own? Copy a line and change the words. Don't want any? Set on to false.
+   ================================================================ */
+const RADIO={
+ on:true,
+ pause:45,             // at least this many seconds between two talks
+ start:1.6,            // the crackle comes this long after he gets up
+ line:1.5, letter:.052,// how long a line stays: this many seconds, and a bit more for every letter
+};
+const TALKERS={M:['Maya','#ffb347'],J:['Jun','#7fd8ff'],D:['Dev','#b6ff3b']},TALKS=[];
+const talk=(id,when,...lines)=>TALKS.push({id,when,lines:lines.map(l=>[l[0],l.slice(3)])});
+const did=k=>!!SAVE.flags[k],beat1=id=>did(id+'Beaten'),inPart=n=>did('been '+n),hereIs=n=>AREANOW()===n;
+// which big part of town Eli is in right now
+const AREANOW=()=>P.y>4800?'Barnacle Bay':P.y<0&&P.x<4800?'Whisper Woods':P.y>2400?(P.x<4800?'Honeydew Farms':'Downtown'):P.y<0||P.x>7200?'The Gloomlands':'Old Town';
+
+/* ---------- the very first one ---------- */
+talk('hello',()=>true,'J: Kssht! Eli? ELI! I hid a walkie-talkie in your backpack. Surprise!','D: Say something, Eli!','J: He can\'t. I needed his talk button for the antenna.','M: Jun. Seriously?');
+/* ---------- about what he did ---------- */
+talk('glord',()=>did('glordBeaten'),'D: The purple light over the school went OUT.','M: He did it. Eli really did it.','D: I am crying. It is the onions. I am eating onions.','J: Eli, when we find you, you get your button back. Promise.');
+talk('stan',()=>beat1('stan'),'J: The needle jumped! Something huge fell over on Pine Street.','D: Was it Eli?','M: Eli doesn\'t fall that loud.');
+talk('mama',()=>beat1('mama'),'M: Listen. The woods stopped wobbling.','D: Woods can wobble?!','M: Not anymore.');
+talk('rusty',()=>beat1('rusty'),'J: That old mower on the farms went quiet. I miss the engine a little.','M: It had teeth, Jun.','J: Great engine, though.');
+talk('bogey',()=>beat1('bogey'),'D: Somebody downtown just yelled "FORE!" and then "OW!"','M: Go, Eli.');
+talk('echo',()=>beat1('echo'),'D: Hello! ...Huh. Nobody said it back.','J: The echo is gone?','D: Eli beat an ECHO. How do you even do that?');
+talk('claw',()=>beat1('claw'),'J: I can hear seagulls again. They sound really happy.','D: Somebody dropped fries.','M: Somebody dropped a giant crab, I think.');
+talk('stan2',()=>beat1('stan2'),'J: Pine Street again! The needle went all the way around!','D: That guy got UP?','M: And now he is down again. Sleep tight, big guy.');
+talk('monitor',()=>(SAVE.flags.monitorWins||0)>0,'D: Do you guys ever hear whistling?','M: That\'s the hall monitor. He wrote me up for breathing.','D: I hope Eli has a hall pass.');
+talk('twocats',()=>SAVE.cats.minmin&&SAVE.cats.momo,'D: I hear purring. Two purrs. One is VERY deep.','M: He found both cats!','D: Momo, if you can hear me, I still have half a tuna sandwich.');
+talk('onecat',()=>SAVE.cats.minmin||SAVE.cats.momo,'J: Shh. Is that... purring?','M: He found a cat! Eli found a cat!','D: Scratch behind the ears for me.');
+talk('friend',()=>Object.keys(SAVE.flags).some(k=>k.startsWith('friend ')),'M: There is a light on in Eli\'s treehouse. I can see it with the telescope.','D: And somebody is dancing in there. It is not Eli.','J: He has ROOMMATES?');
+talk('falls',()=>SAVE.deaths>=3,'M: Eli? If you got gooed again, that is okay. I got gooed four times.','D: Eleven!','J: Dev, you counted the time you fell in soup.');
+talk('strong',()=>eliLevel()>=12,'J: My meter says there is something really strong walking around out there.','M: A monster?','J: No. I think it is Eli.');
+/* ---------- the time of day ---------- */
+talk('night',()=>night(),'D: It\'s dark. Is it okay if we just keep talking?','M: Sure. What do you want to talk about?','D: Not the dark.');
+talk('sunset',()=>SAVE.clock>.6&&SAVE.clock<.76,'M: Look at that sky. It is almost pretty when it\'s orange.','J: The purple part ruins it.','D: The purple part looks like jam.');
+talk('night2',()=>night()&&did('radio night'),'D: Who wants a scary story? Once, there was a boy who ran out of snacks.','J: And then?','D: That\'s it. That\'s the story.');
+/* ---------- the part of town he's in ---------- */
+talk('bay1',()=>hereIs('Barnacle Bay'),'D: I smell the sea! We never go to the sea.','M: You smell your sock, Dev.','D: Same thing.');
+talk('gloom1',()=>hereIs('The Gloomlands'),'J: Rule one out here: if the ground is soft, say sorry.','D: I said sorry. It said "no problem."');
+talk('gloom2',()=>did('gloomNote'),'M: Somebody answered us. A grown-up voice, very far away.','J: It said "hold on." Then the battery died.','M: So we are holding on. You too, Eli.');
+talk('town1',()=>hereIs('Downtown'),'D: Remember when your mom took us downtown and I got lost in the shoe store?','M: You were hiding. You wanted to live there.','D: They had a couch.');
+talk('town2',()=>hereIs('Downtown')&&did('radio town1'),'J: Every clock downtown says 6:13. I checked nine of them.','M: So it is always almost dinner.','D: That is the worst thing you ever said.');
+talk('farm1',()=>hereIs('Honeydew Farms'),'M: The fair was supposed to open the day after it happened.','D: I had a coupon for a corn dog. I still have it.','J: When this is over, we go. All four of us.');
+talk('farm2',()=>hereIs('Honeydew Farms')&&did('radio farm1'),'D: A cow looked at me today.','J: And?','D: I think she knows things.');
+talk('woods1',()=>hereIs('Whisper Woods'),'M: The trees whisper, but I wrote down what they say. It\'s mostly "leaf."','D: Leave?','M: LEAF, Dev.');
+talk('woods2',()=>hereIs('Whisper Woods')&&did('radio woods1'),'J: We camped in the woods. Dev snored so loud, a monster knocked to complain.','D: He was very polite about it.');
+talk('old1',()=>hereIs('Old Town'),'M: It\'s weird. I keep waiting for somebody\'s mom to yell "dinner."','D: DINNER!','M: ...Thanks, Dev.');
+talk('old2',()=>hereIs('Old Town')&&did('radio old1'),'J: I left my night-light on at home. You can see it from the street.','D: You have a night-light?','J: It\'s a ROBOT that is also a light.');
+/* ---------- just talking ---------- */
+talk('bus',()=>true,'M: We ran after that bus for two whole blocks.','D: I ran one block. Then I waved.','J: Driver Pat waved back. Driver Pat looked really sad.');
+talk('club',()=>true,'M: I vote we save Eli\'s seat in the club. All in favor?','J: Aye.','D: Aye. Can I put my feet on it until he is back?');
+talk('name',()=>true,'D: What if the monsters are scared of US?','J: You did scream at that mushroom.','D: It started it.');
+talk('list',()=>true,'M: Things we have: one rope, two flashlights, a map.','D: And eleven crackers.','M: We had twenty.','D: And eleven crackers.');
+talk('home',()=>true,'D: What is the first thing you do when everybody is back?','M: Hug my brother. Then deny it.','J: Shower.','D: Yes. Jun first.');
+talk('sing',()=>true,'D: Knock knock.','J: We don\'t have a door.','D: That makes this one really hard.');
+talk('stars',()=>true,'J: I named a star after each of us.','M: Which one is Eli\'s?','J: The one that keeps moving.','M: Jun, that\'s... actually, yes. That\'s Eli.');
+
+/* ---------- how it works ---------- */
+let radioWait=0,radioGap=0,radioNow=null;     // seconds until it crackles, seconds until the next talk may come, and the talk that's going on
+const nextTalk=()=>TALKS.find(t=>!did('radio '+t.id)&&t.when());
+function radioSoon(){if(RADIO.on&&radioGap<=0&&!radioNow)radioWait=RADIO.start;}
+function radioLine(){
+ const[who,text]=radioNow.talk.lines[radioNow.i],[name,col]=TALKERS[who],b=$('radio');radioNow.t=RADIO.line+text.length*RADIO.letter;
+ b.querySelector('b').textContent=name;b.querySelector('b').style.background=col;b.querySelector('span').textContent=text;b.classList.add('on');sfx('radio',radioNow.i?.5:1);
+}
+function radioOff(){radioNow=null;radioWait=0;$('radio').classList.remove('on');}
+const radioBusy=()=>B.active&&!B.dead||hunted()||enemies.some(afterEli);     // no chatting in a fight
+function updRadio(dt){
+ radioGap-=dt;
+ if(radioNow){
+  if(radioBusy()||noteAt){radioOff();return;}                               // cut off. He gets to hear all of it another time
+  if((radioNow.t-=dt)>0)return;
+  if(++radioNow.i<radioNow.talk.lines.length){radioLine();return;}
+  SAVE.flags['radio '+radioNow.talk.id]=1;radioGap=RADIO.pause;radioOff();return;
+ }
+ if(radioWait<=0)return;
+ if(radioBusy()){radioWait=RADIO.start;return;}                              // they wait until the fight is over
+ if(banner.t>.4||noteAt)return;                                             // wait until the words on the screen are gone
+ if((radioWait-=dt)>0)return;
+ const t=nextTalk();if(t){radioNow={talk:t,i:0,t:0};radioLine();}
+}
+// up in the treehouse, on the pause screen and when Eli falls the walkie-talkie is quiet
+function hushRadio(){if(radioNow&&(phase==='dead'||phase==='crawl'||phase==='title'||phase==='win'||homeIn))radioOff();$('radio').classList.toggle('wait',phase!=='play');}
+
+/* ================================================================
+   MONSTERS TALK TOO: when nobody has noticed Eli, he can hear what the monsters say to each other.
+   They have hobbies, plans and opinions, and word gets around about what Eli did.
+   Two of a group talk: the first one says something, and a friend answers. They stop when they see him.
+     chat(who, when, 'what the first one says', 'what the other one says')
+   who = the kinds that can start it ('' = anybody). It's only talk, it changes nothing in a fight.
+   Don't want it? Set on to false.
+   ================================================================ */
+const GOSSIP={
+ on:true,
+ near:[100,430],       // how far away they are when Eli can hear them (from, to)
+ every:[7,13],         // seconds between two chats (from, to)
+ answer:2.1,           // the friend answers after this many seconds
+ stay:2.6,             // how long the words stay up
+ remember:14,          // this many other chats come first before one is heard again
+};
+const CHATS=[],chat=(who,when,a,b)=>CHATS.push({who:who?who.split(' '):null,when:when||(()=>true),special:!!(who||when),a,b});
+/* ---------- what everybody talks about ---------- */
+chat('',null,'Do we work weekends?','What is a weekend?');
+chat('',null,'I found a sock.','Just one? Classic.');
+chat('',null,'What are we guarding?','I thought YOU knew.');
+chat('',null,'I had a dream I was a lamp.','Living the dream.');
+chat('',null,'Is this my good side?','You have a good side?');
+chat('',null,'Somebody left a sandwich.','Somebody left HALF a sandwich.');
+chat('',null,'I miss the Gloom.','Your mom still calls every day.');
+chat('',null,'What does "yard sale" mean?','They sell the yard, I guess.');
+chat('',null,'I waved at a scarecrow.','Did he wave back?');
+chat('',null,'These humans had SO many forks.','What is a fork?');
+chat('',null,'I am going to learn piano.','With those hands?');
+chat('',null,'I spy something purple.','Everything is purple.');
+/* ---------- one kind at a time ---------- */
+chat('sham armor',null,'My feet hurt.','You have feet?!');
+chat('sham armor',null,'Left foot. Then right foot.','Slow down, show-off.');
+chat('armor',null,'This is a helmet.','It says TRASH on it.');
+chat('crit',null,'Wiggle wiggle!','Wiggle wiggle wiggle!');
+chat('crit',null,'I bit a garden hose.','Did you win?');
+chat('spit',null,'Ptoo! New record.','You hit the mailbox again.');
+chat('jelly',null,'I ate a sock.','What flavor?');
+chat('jelly',null,'Do I look like a grape?','A very nice grape.');
+chat('mow',null,'Vrrr. Grass. Yum.','Save some for me.');
+chat('horn',null,'HELLO!!!','I am right here, Kevin.');
+chat('bones',null,'I lost my elbow.','You are holding it.');
+chat('bones',null,'Knock knock.','Those are my knees.');
+/* ---------- the time of day ---------- */
+chat('',()=>night(),'It is past my bedtime.','You sleep in a bush.');
+chat('',()=>night(),'I am scared of the dark.','WE are the dark.');
+chat('',()=>SAVE.clock>.6&&SAVE.clock<.76,'Nice sunset.','Don\'t get mushy.');
+/* ---------- the part of town ---------- */
+chat('',()=>hereIs('Honeydew Farms'),'That cow is staring.','She was here first.');
+chat('',()=>hereIs('Whisper Woods'),'Did that tree say something?','Be polite. Whisper back.');
+chat('',()=>hereIs('Downtown'),'I got a parking ticket.','You don\'t have a car.');
+chat('',()=>hereIs('Barnacle Bay'),'There is sand in my everything.','That is the beach for you.');
+chat('',()=>hereIs('The Gloomlands'),'Home sweet home.','It smells like home, too.');
+chat('',()=>hereIs('Old Town'),'Nice little street.','Bad service at the lemonade stand.');
+/* ---------- news about Eli ---------- */
+chat('',()=>!did('glordBeaten')&&!beat1('stan'),'Is there still a kid here?','No. They all took the bus.');
+chat('',()=>beat1('stan')&&!did('glordBeaten'),'A KID beat Slowpoke Stan?','I heard he used a stick.');
+chat('',()=>beat1('mama'),'Mama Wobble says hi.','She is a puddle!');
+chat('',()=>beat1('rusty'),'Who mows the wheat now?','Not it.');
+chat('',()=>beat1('bogey'),'Golf is canceled.','Finally.');
+chat('',()=>beat1('echo'),'It is so quiet since Echo left.','...since Echo left.');
+chat('',()=>beat1('claw'),'Clawdia lost her bucket.','I would cry too.');
+chat('',()=>eliLevel()>=15,'How strong is that kid?','Let\'s not find out.');
+chat('',()=>SAVE.cats.momo,'Did you see that round cat?','I thought it was the moon.');
+chat('',()=>(SAVE.flags.monitorWins||0)>0,'The hall monitor is in a bad mood.','He gave ME a detention.');
+chat('',()=>did('glordBeaten'),'So who is king now?','I nominate the cow.');
+chat('',()=>did('glordBeaten'),'Glord still owes me a trophy.','Glord owes everybody a trophy.');
+/* ---------- groups that are out for a walk (roam.js) ---------- */
+const WALKCHATS=[['Are we there yet?','No.'],['Where are we going?','For a walk.'],['We passed this tree already.','It is a nice tree.'],['Wait for me!','You have the short legs.'],['Is this a parade?','It is now.']].map(([a,b])=>({a,b}));
+
+/* ---------- how it works ---------- */
+let gossipT=4,gossipBack=null,heard=[];
+const calmMonster=e=>!e.dead&&!e.champ&&!e.minion&&!e.baby&&!e.brain&&e.state==='idle'&&!(e.notice>.05)&&!(e.stareT>0);
+const muttered=(e,txt)=>texts.push({x:e.x,y:e.y-e.r-34,txt,col:'#dcc8ff',t:GOSSIP.stay,long:true,size:13});
+function updGossip(dt){
+ if(!GOSSIP.on||phase!=='play'||homeIn)return;
+ if(gossipBack&&(gossipBack.t-=dt)<=0){const{e,b}=gossipBack;gossipBack=null;if(calmMonster(e))muttered(e,b);}
+ if((gossipT-=dt)>0)return;gossipT=1;                               // nobody there? Look again in a second
+ if(B.active||enemies.some(afterEli))return;
+ const[a,z]=GOSSIP.near,can=enemies.filter(e=>{const d=Math.hypot(e.x-P.x,e.y-P.y);return d>a&&d<z&&calmMonster(e)&&onScreen(e.x,e.y-40,-40);});
+ const pairs=[];for(const e of can)for(const f of can)if(e!==f&&sameGroup(e,f)&&Math.hypot(e.x-f.x,e.y-f.y)<190)pairs.push([e,f]);if(!pairs.length)return;
+ const[e,f]=pairs[Math.floor(Math.random()*pairs.length)],walking=WANDER.on&&roamers.some(g=>g.wait<=0&&g.list.includes(e));
+ const list=(walking&&Math.random()<.6?WALKCHATS:CHATS.filter(c=>(!c.who||c.who.includes(e.type)&&c.who.includes(f.type))&&c.when())).filter(c=>!heard.includes(c));if(!list.length){heard=heard.slice(4);return;}
+ // news and special chats are rarer in the list, so they get three tickets each
+ const lots=list.flatMap(c=>c.special?[c,c,c]:[c]),c=lots[Math.floor(Math.random()*lots.length)];
+ heard.push(c);heard=heard.slice(-GOSSIP.remember);muttered(e,c.a);gossipBack={e:f,b:c.b,t:GOSSIP.answer};
+ gossipT=GOSSIP.every[0]+Math.random()*(GOSSIP.every[1]-GOSSIP.every[0]);
+}
+
+/* ================================================================
+   THE TOWN REMEMBERS: when Eli beats a boss, that place changes for good.
+     - Flowers grow where the boss fell, and butterflies move in.
+     - A crow brings a crayon drawing from Maya, Jun and Dev, and hangs it up near the closest campfire.
+   Nothing points to them. They're just there when he comes by, also in older saved games.
+   Don't want it? Set on to false.
+   ================================================================ */
+const THANKS={on:true,flowers:18,far:74,cols:['#ff9ad1','#ffcf3b','#fff','#7fd8ff','#ff8a5c']};
+// id = the boss, x,y = where the drawing hangs, by = who drew it, words = on the paper, text = what Eli reads
+const POSTERS=[
+ {id:'stan', x:2190,y:1645, by:'Dev', words:'BONK!',    text:'"This is you and this is Slowpoke Stan. I made you taller. You\'re welcome. Dev"'},
+ {id:'mama', x:1909,y:84,   by:'Maya',words:'SPLAT!',   text:'"We saw pink goo raining over the woods. I drew it from memory. Dev ate the pink crayon. Maya"'},
+ {id:'rusty',x:2799,y:4544, by:'Jun', words:'CLONK!',   text:'"Can you save me a wheel? Any wheel. Also, WOW. Jun"'},
+ {id:'bogey',x:6400,y:4073, by:'Dev', words:'FORE!',    text:'"You won at golf! Nobody wins at golf! It just ends! Dev"'},
+ {id:'echo', x:7495,y:-1009,by:'Maya',words:'WOW (wow)',text:'"I drew you twice, because of the echo. The second one came out better. Maya"'},
+ {id:'claw', x:1850,y:5730, by:'Jun', words:'SNIP!',    text:'"Crabs have ten legs. I counted what was left on the beach. I am still counting. Jun"'},
+ {id:'glord',x:397,y:1111,  by:'all of us',words:'KING ELI',text:'"We all drew this one. The crown was Dev\'s idea. Wear it to school. If there is school. Maya, Jun and Dev"'},
+];
+{
+const bx=(g,x,y,w,h,c,r,lw)=>{rr(g,x,y,w,h,r??3);gInk(g,c,lw||2);};
+const dot=(g,x,y,r,c,lw)=>{g.beginPath();g.arc(x,y,r,0,6.283);gInk(g,c,lw||2);};
+const poly=(g,p,c,lw)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();gInk(g,c,lw||2);};
+const bar=(g,p,c,w)=>{g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.strokeStyle=OUT;g.lineWidth=w+3;g.stroke();g.strokeStyle=c;g.lineWidth=w;g.stroke();};
+const thanked=id=>THANKS.on&&!!SAVE.flags[id+'Beaten'];
+
+/* ---------- the drawings: all in crayon ---------- */
+const crayon=(g,pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w||2;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+const scribble=(g,x,y,rx,ry,col)=>{const p=[];for(let i=0;i<=26;i++){const a=i*2.62;p.push([x+Math.cos(a)*rx,y+Math.sin(a)*ry]);}crayon(g,p,col,2.2);};   // a blob, colored in fast
+function crayonEli(g,x,y){
+ dot(g,x,y-15,4.6,'#ffd9b0',1.2);crayon(g,[[x-5,y-18],[x-3,y-22],[x,y-19],[x+3,y-23],[x+5,y-18]],'#7a4a22',2);
+ crayon(g,[[x,y-10],[x,y-2],[x-4,y+5]],'#22222c',2);crayon(g,[[x,y-2],[x+4,y+5]],'#22222c',2);crayon(g,[[x-6,y-9],[x,y-7],[x+9,y-13]],'#22222c',2);
+ crayon(g,[[x+7,y-9],[x+15,y-25]],'#a8743f',2.6);crayon(g,[[x-2,y-14],[x,y-12.6],[x+2,y-14]],'#e84a4a',1.2);
+}
+const BOSSDOODLE={
+ stan(g){scribble(g,14,-54,9,11,'#6fa65a');crayon(g,[[8,-58],[12,-58]],OUT,1.6);crayon(g,[[16,-58],[20,-58]],OUT,1.6);gText(g,'z z',24,-68,8,'#4f81bd','900 ');},
+ mama(g){scribble(g,14,-54,12,9,'#ff7ab8');dot(g,10,-57,2,'#fff',1);dot(g,18,-57,2,'#fff',1);for(const x of[3,26])scribble(g,x,-44,3,3,'#ff7ab8');},
+ rusty(g){scribble(g,14,-52,12,7,'#d9502e');crayon(g,[[4,-47],[8,-51],[12,-47],[16,-51],[20,-47],[24,-51]],OUT,1.5);dot(g,6,-43,3,'#444',1);dot(g,22,-43,3,'#444',1);},
+ bogey(g){scribble(g,14,-55,8,11,'#6fa65a');crayon(g,[[24,-64],[28,-43],[32,-43]],'#777',2);dot(g,4,-43,2.4,'#fff',1.2);},
+ echo(g){for(const[x,c]of[[10,'#9fe8ff'],[20,'#d9b3ff']]){crayon(g,[[x,-68],[x+7,-54],[x,-42],[x-7,-54],[x,-68]],c,2.4);}},
+ claw(g){scribble(g,14,-52,10,6,'#ff7043');for(const s of[-1,1]){crayon(g,[[14+s*9,-54],[14+s*15,-64],[14+s*10,-66]],'#ff7043',2.4);crayon(g,[[14+s*5,-47],[14+s*9,-41]],'#ff7043',1.8);}crayon(g,[[8,-60],[10,-68],[18,-68],[20,-60]],'#4f81bd',2);},
+ glord(g){scribble(g,14,-54,11,10,'#7c3fc0');dot(g,14,-55,4,'#fffbe0',1.2);dot(g,14,-55,1.6,OUT);crayon(g,[[4,-64],[7,-71],[10,-65],[14,-73],[18,-65],[21,-71],[24,-64]],LIME,2);crayon(g,[[4,-66],[24,-42]],'#e84a4a',2);},
+};
+function drawPoster(g,p){
+ bar(g,[-20,2,-20,-74],'#7a4f2e',4);bar(g,[24,2,24,-74],'#7a4f2e',4);
+ g.save();g.rotate(p.id.length%2?-.035:.03);bx(g,-30,-86,64,60,'#fffdf2',2,2.4);
+ crayon(g,[[-26,-37],[-10,-35],[8,-38],[30,-36]],'#5cb85c',2.6);crayon(g,[[-26,-80],[-20,-77],[-25,-72]],'#ffcf3b',2.4);dot(g,-27,-83,5,'#ffcf3b',0.01);
+ BOSSDOODLE[p.id](g);crayonEli(g,-14,-43);if(p.id==='echo'){g.globalAlpha=.4;crayonEli(g,-3,-43);g.globalAlpha=1;}if(p.id==='glord')crayon(g,[[-19,-64],[-18,-69],[-14,-65],[-10,-69],[-9,-64],[-19,-64]],'#ffb000',2);
+ gText(g,p.words,2,-28.5,p.words.length>7?7.5:9,'#d6336c','900 ');for(const x of[-27,31])dot(g,x,-83,2,'#e84a4a',1);g.restore();
+}
+for(const p of POSTERS){
+ const there=()=>thanked(p.id);
+ live({x:p.x,y:p.y-30,w:120,h:150,sortY:p.y,draw(g){if(!there())return;g.save();g.translate(p.x,p.y);oval(4,3,34,7,'rgba(10,0,25,.25)');drawPoster(g,p);
+  // the crow who brought it sits on top until Eli has had a look
+  if(!SAVE.flags['poster '+p.id]){const h=Math.sin(T*2.3)>.8?-2:0,lx=P.x<p.x?-1:1;oval(0,-94+h,8,6,'#2a2440');poly(g,[-lx*6,-95+h,-lx*15,-91+h,-lx*6,-90+h],'#2a2440',1);circle(lx*6,-100+h,4.6,'#2a2440');poly(g,[lx*9,-102+h,lx*15,-99+h,lx*9,-98+h],'#ffb03b',1);circle(lx*7,-101+h,1.2,'#fff');bar(g,[-2,-89,-2,-86],'#ffb03b',1);bar(g,[3,-89,3,-86],'#ffb03b',1);}
+  g.restore();}});
+ thing({x:p.x,y:p.y+12,r:58,up:100,when:there,verb:'Look',title:p.id==='glord'?'A drawing, from all of them':'A drawing, from '+p.by,text:p.text,act(){
+  if(SAVE.flags['poster '+p.id])return;SAVE.flags['poster '+p.id]=1;saveGame();poof(p.x,p.y-94,'#2a2440',8);float(p.x,p.y-116,'Caw!','#fff',1.4);}});
+}
+
+/* ---------- flowers where a boss fell ---------- */
+const FELLAT=CHAMPS.filter(c=>!c.after);
+for(const c of FELLAT){
+ // always the same spots, and none inside a wall. Worked out the first time they're drawn
+ let list=null;const spots=()=>{if(list)return list;const R=seeded(c.x+c.y);list=[];for(let i=0;i<60&&list.length<THANKS.flowers;i++){const a=R()*6.283,d=18+Math.sqrt(R())*(THANKS.far-18),x=c.x+Math.cos(a)*d*1.25,y=c.y+Math.sin(a)*d*.8;if(!blocked(x,y)&&list.every(f=>Math.hypot(f.x-x,f.y-y)>13))list.push({x,y,s:.8+R()*.5,col:THANKS.cols[Math.floor(R()*THANKS.cols.length)],w:R()*6});}return list;};
+ live({x:c.x,y:c.y,w:240,h:190,z:'under',draw(g){if(!thanked(c.id))return;
+  for(const f of spots()){const s=f.s,l=Math.sin(T*1.4+f.w)*1.6;crayon(g,[[f.x,f.y],[f.x+l,f.y-9*s]],'#3f9142',2);for(let k=0;k<5;k++){const a=k*1.257;circle(f.x+l+Math.cos(a)*3.4*s,f.y-10*s+Math.sin(a)*3.1*s,2.5*s,f.col);}circle(f.x+l,f.y-10*s,2*s,f.col==='#ffcf3b'?'#a8743f':'#ffcf3b');}}});
+ live({x:c.x,y:c.y-24,w:260,h:200,z:'over',draw(g){if(!thanked(c.id)||night())return;
+  for(let i=0;i<3;i++){const a=T*(.5+i*.13)+i*2.1,x=c.x+Math.cos(a)*(40+i*16),y=c.y-26+Math.sin(a*1.7)*22,w=Math.abs(Math.sin(T*11+i))*4.5+1;for(const s of[-1,1])oval(x+s*w*.7,y,w,4,THANKS.cols[i]);}}});
+}
+}
+
+/* ================================================================
    JUICE BOXES: how many Eli can carry, and how he gets one back.
    He starts with TUNE.juiceBoxes. One extra is hidden in every region, and each
    one lets him carry one more for good. Nothing points to them.
@@ -10207,6 +10636,7 @@ const K={},act={},hold={};
 const keymap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 const actmap={KeyJ:'swing',KeyK:'shoot',KeyL:'shoot',Space:'roll',ShiftLeft:'roll',ShiftRight:'roll',KeyE:'rest',KeyQ:'juice',KeyH:'juice'};
 addEventListener('keydown',e=>{
+ if(phase==='pause'&&mapOpen()){if(['Escape','KeyM','KeyP'].includes(e.code)&&!e.repeat)closeBigMap();return;}
  if((keymap[e.code]||actmap[e.code])&&isTouch&&!coarse)useKeys();
  if(keymap[e.code]){K[keymap[e.code]]=true;e.preventDefault();}
  if(actmap[e.code]){if(!e.repeat)act[actmap[e.code]]=true;hold[actmap[e.code]]=true;e.preventDefault();}
@@ -10251,7 +10681,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ================================================================
    SCREENS
    ================================================================ */
-const OVS=['ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
+const OVS=['ovMap','ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
 function show(id){document.activeElement?.blur?.();document.body.classList.toggle('playing',!id&&phase==='play');OVS.forEach(o=>$(o).classList.toggle('on',o===id));}
 function pause(on){
  if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();show('ovPause');}
@@ -10307,7 +10737,7 @@ function renderRest(){
  const lo=(tab,kind,cur)=>'<div class="lo">'+Object.entries(tab).filter(([k])=>k!=='none').map(([k,w])=>{const have=P.owned[kind].includes(k);
   return `<button data-lo="${kind}" data-k="${k}" class="${k===cur?'sel':''}" ${have?'':'disabled'}>${have?weaponName(k):'???'}<small>${have?w.job:'Not found yet'}</small></button>`;}).join('')+'</div>';
  $('loadout').innerHTML=lo(MELEE,'melee',P.melee)+lo(RANGED,'ranged',P.ranged);
- renderHats();
+ renderHats();renderJumps();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
  $('travelH').style.display=lit.length?'':'none';
  $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
@@ -10318,7 +10748,7 @@ $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]'
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
 $('start').addEventListener('click',()=>{phase='play';show(null);gunNews();if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
-$('leave').addEventListener('click',()=>{phase='play';show(null);});
+$('leave').addEventListener('click',()=>{phase='play';show(null);radioSoon();});
 // sleeping skips the rest of the night. .985 is right after sunrise
 $('sleep').addEventListener('click',()=>{SAVE.clock=.985;wasNight=wasSunset=false;phase='play';show(null);say('Good morning!','The monsters calm down');saveGame();$('stage').animate([{opacity:0},{opacity:1}],1200);});
 $('keepOn').addEventListener('click',()=>{phase='play';show(null);saveGame();});
@@ -10532,7 +10962,7 @@ function drawNight(){
   ctx.globalCompositeOperation='multiply';ctx.globalAlpha=sun*.75;ctx.fillStyle='#ffb07c';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
   const g=ctx.createLinearGradient(0,0,W,H*.4);g.addColorStop(0,'rgba(255,176,64,.34)');g.addColorStop(.55,'rgba(255,110,80,.12)');g.addColorStop(1,'rgba(150,60,150,.2)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
  }
- const d=darkness();if(d<.02)return;
+ const d=Math.max(darkness(),gymDark());if(d<.02)return;
  const lw=lightCv.width,lh=lightCv.height,s=zoom/2;
  lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lw,lh);lctx.fillStyle=`rgba(12,8,40,${d})`;lctx.fillRect(0,0,lw,lh);
  lctx.globalCompositeOperation='destination-out';
@@ -10546,7 +10976,7 @@ function drawNight(){
  if(pile)hole(pile.x,pile.y,80,.7);
  hole(ARENA.x+ARENA.w/2,ARENA.y-112,220,.8);
  for(const e of enemies)if(e.rare&&!e.dead)hole(e.x,e.y-8,125,.6);   // its own light, so Eli can see what it is
- if(B.active)hole(B.x,B.y,140,.5);
+ if(B.active){hole(B.x,B.y,140,.5);gymGlow(hole);}
  lctx.globalCompositeOperation='source-over';
  ctx.drawImage(lightCv,0,0,W,H);
 }
@@ -10622,8 +11052,8 @@ function drawGooWay(){
  circle(x,y,19,'rgba(18,8,32,.75)');gooDrop(ctx,x,y+4,8,OUT,1.5);
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(23,-10);ctx.lineTo(23,10);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();ctx.fillStyle=LIME;ctx.fill();ctx.restore();
 }
-function drawMap(){
- const m=$('map'),g=m.getContext('2d'),k=m.width/WORLD.w,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
+function drawMap(m=$('map')){
+ const g=m.getContext('2d'),k=m.width/WORLD.w,z=m.width/1120,w0=()=>g.setTransform(k,0,0,k,-WORLD.x*k,-WORLD.y*k);w0();
  g.fillStyle='#4a8a3c';g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
  for(const a of KIT.maps)a(g);
  g.fillStyle=riftFade(g,'rgba(80,20,150,.6)','rgba(80,20,150,0)');g.fillRect(WORLD.x,WORLD.y,WORLD.w,WORLD.h);
@@ -10644,12 +11074,12 @@ function drawMap(){
  CAMPS.forEach((c,i)=>{if(!seen(c.x,c.y))return;g.fillStyle=SAVE.camps[i]?'#ff8a3d':'#888';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();g.moveTo(c.x,c.y-90);g.lineTo(c.x+75,c.y+55);g.lineTo(c.x-75,c.y+55);g.closePath();g.stroke();g.fill();});
  g.fillStyle='#fff';g.strokeStyle='#ff3b6b';g.lineWidth=30;g.beginPath();g.arc(homeIn?TREEHOUSE.x:P.x,homeIn?TREEHOUSE.y:P.y,80,0,6.283);g.fill();g.stroke();
  // names of the regions Eli has set foot in
- g.setTransform(1,0,0,1,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
- for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k,Y=(y-WORLD.y)*k;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
+ g.setTransform(z,0,0,z,0,0);g.font='800 24px Nunito,sans-serif';g.textAlign='center';g.lineJoin='round';
+ for(const[n,x,y]of[['Old Town',2100,330],['Whisper Woods',2100,-1700],['Honeydew Farms',2300,4600],['Downtown',7000,4600],['The Gloomlands',7300,-1700],['Barnacle Bay',2300,7000]])if(SAVE.flags['been '+n]){const X=(x-WORLD.x)*k/z,Y=(y-WORLD.y)*k/z;g.lineWidth=6;g.strokeStyle=OUT;g.strokeText(n,X,Y);g.fillStyle='#fff';g.fillText(n,X,Y);}
  // the goo he dropped, on top of everything
  $('mapGoo').textContent=pile?' The green drop is the goo you lost.':'';
- if(pile){const X=clamp((pile.x-WORLD.x)*k,20,m.width-20),Y=clamp((pile.y-WORLD.y)*k,34,m.height-20);gooDrop(g,X,Y,17,'#fff',5);
-  g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>m.width*.7?'right':'left';const tx=X+(X>m.width*.7?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
+ if(pile){const X=clamp((pile.x-WORLD.x)*k/z,20,1100),Y=clamp((pile.y-WORLD.y)*k/z,34,m.height/z-20);gooDrop(g,X,Y,17,'#fff',5);
+  g.font='800 26px Nunito,sans-serif';g.lineWidth=7;g.strokeStyle=OUT;g.textAlign=X>784?'right':'left';const tx=X+(X>784?-30:30);g.strokeText('Your goo',tx,Y+9);g.fillStyle=LIME;g.fillText('Your goo',tx,Y+9);}
  const got=KIT.sights.filter(s=>SAVE.sights[s.id]);
  $('foundN').textContent=`Places found: ${got.length} of ${KIT.sights.length} · Puzzles solved: ${PUZZLES.filter(p=>SAVE.flags['pz '+p.id]).length} of ${PUZZLES.length}`;
  $('foundList').textContent=got.length?got.map(s=>s.name).join(' · '):'Nothing yet. Go have a look around!';
@@ -10661,6 +11091,50 @@ buildWorld();buildPaintList();stats();refill();spawnMonsters();resetBoss();
 P.x=TREEHOUSE.x+90;P.y=TREEHOUSE.y+100;loadGame();
 window.gameEval=code=>eval(code);   // lets a test script peek inside the game
 requestAnimationFrame(loop);
+
+/* ================================================================
+   THE BIG MAP: tap the map on the pause screen and it fills the whole screen. Drag it around.
+   It shows exactly what the small one shows, only big enough to read.
+   Don't want it? Set on to false.
+   ================================================================ */
+const BIGMAP={on:true,wide:2240,shown:1500};   // wide = how sharp it is, in dots. shown = how wide the whole map is on the screen
+let bigMap=null;                       // {cv,x,y}: the canvas and where its corner is. Only there while it's open, because it needs a lot of memory
+const mapOpen=()=>!!bigMap;
+function placeBigMap(){
+ const m=bigMap,w=BIGMAP.shown,h=w*m.cv.height/m.cv.width,fit=(v,size,room)=>size<room?(room-size)/2:clamp(v,room-size,0);
+ m.x=fit(m.x,w,W);m.y=fit(m.y,h,H);m.cv.style.transform=`translate(${m.x}px,${m.y}px) scale(${w/m.cv.width})`;
+}
+function openBigMap(){
+ if(!BIGMAP.on||phase!=='pause'||bigMap)return;
+ const small=$('map'),c=document.createElement('canvas');c.width=BIGMAP.wide;c.height=Math.round(BIGMAP.wide*small.height/small.width);
+ drawMap(c);const k=BIGMAP.shown/WORLD.w,at=homeIn?TREEHOUSE:P;
+ bigMap={cv:c,x:W/2-(at.x-WORLD.x)*k,y:H/2-(at.y-WORLD.y)*k,id:null};$('ovMap').prepend(c);show('ovMap');placeBigMap();   // Eli in the middle
+}
+function closeBigMap(){
+ if(!bigMap)return;bigMap.cv.width=bigMap.cv.height=0;bigMap.cv.remove();bigMap=null;if(phase==='pause')show('ovPause');
+}
+$('map').addEventListener('click',openBigMap);
+if(!BIGMAP.on){document.querySelector('.bigTip').remove();$('map').style.cursor='default';$('map').removeAttribute('tabindex');}
+$('map').addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();openBigMap();}});
+$('mapClose').addEventListener('click',closeBigMap);
+$('ovMap').addEventListener('pointerdown',e=>{if(!bigMap||e.target.closest('button'))return;const p=at(e);Object.assign(bigMap,{id:e.pointerId,px:p.x,py:p.y});});
+addEventListener('pointermove',e=>{const m=bigMap;if(!m||m.id!==e.pointerId)return;const p=at(e);m.x+=p.x-m.px;m.y+=p.y-m.py;m.px=p.x;m.py=p.y;placeBigMap();});
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(bigMap&&bigMap.id===e.pointerId)bigMap.id=null;});
+addEventListener('resize',()=>{if(bigMap)placeBigMap();});
+
+/* ================================================================
+   SHORTCUTS IN THE CAMPFIRE MENU: the menu got long, and Travel is all the way at the bottom.
+   A row of buttons at the top scrolls straight to each part.
+   Don't want it? Set showJumps to false.
+   ================================================================ */
+const showJumps=true,JUMPS=[['wupsH','Weapons'],['gunH','Gun'],['badgesH','Badges'],['carryH','Carry'],['hatH','Hats'],['travelH','Travel']];
+function renderJumps(){
+ if(!showJumps)return;
+ $('jumps').innerHTML=JUMPS.map(([id,name])=>`<button data-jump="${id}">${name}</button>`).join('');
+ // a part that isn't there yet gets no button. renderRest() decides that a moment later, so look when it's done
+ queueMicrotask(()=>{for(const b of $('jumps').children)b.style.display=$(b.dataset.jump).style.display==='none'?'none':'';});
+}
+$('jumps').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b)$(b.dataset.jump).scrollIntoView({block:'start',behavior:'smooth'});});
 
 /* ================================================================
    HERO ELI: the big drawing of Eli for the big moments: the title screen,
@@ -11303,6 +11777,7 @@ const SOUNDS={
  felled: [['triangle',392,392,1.3,.3],['triangle',494,494,1.3,.26,.12],['triangle',587,587,1.3,.26,.24],['triangle',784,784,1.7,.34,.36],['sine',98,96,1.6,.5]],
  fall:   [['triangle',440,415,.22,.32],['triangle',370,349,.22,.32,.22],['triangle',311,233,.6,.32,.44]],
  crawl:  [['triangle',330,220,.3,.3],['sine',90,70,.12,.6,.35],['sine',90,70,.12,.5,.55]],
+ radio:  [['hiss',2600,1500,.13,.16],['hiss',1200,2400,.07,.12,.15],['square',1250,1250,.05,.035,.2]],   // the walkie-talkie
  tap:    [['triangle',660,880,.05,.3]],
 };
 const LOUD={effects:1.5,clips:.8,music:.35,paused:.35};   // paused = how much of the music is left on the pause screen
@@ -11480,6 +11955,7 @@ const RELEASES=[
  {n:2,items:['Every region has its own boss now','There is a seaside, if you walk far enough','The Goozooka is out there somewhere','Somebody is hunting you. Got a hall pass?','Sneak past monsters that can\'t see you','Weapons go up to +3 at a campfire']},
  {n:3,items:['Climb up into your treehouse and build','Friends are out there, stuck in vines','Sound! And every boss has its own song','Gold sparkles float to unlit campfires','Beat Glord? Somebody wants a rematch','Save a copy of your game with Backup']},
  {n:4,items:['The game tells you what\'s new, like this']},
+ {n:5,items:['Kssht! Somebody is on your walkie-talkie','Shh. Monsters talk when nobody is looking','Some monsters go for walks now','The town remembers what you did','Glord has a surprise for round two','Tap the map to make it big']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows
@@ -11515,7 +11991,7 @@ $('start').addEventListener('click',()=>{
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='bbcccd2ad0',CHECK_EVERY=5*60;   // seconds between checks
+const VERSION='92721c762d',CHECK_EVERY=5*60;   // seconds between checks
 let newer='',newerRead=0,checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){

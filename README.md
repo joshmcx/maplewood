@@ -29,6 +29,13 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `motion.js` | what makes moving and hitting feel good |
 | `kit.js` | building blocks for places: rooms, notes, animals, cats, saving |
 | `monsters.js`, `packs.js`, `badges.js` | tricky monsters, groups of monsters, badges |
+| `radio.js` | the walkie-talkie: what Maya, Jun and Dev say after a campfire. Add your own talks |
+| `gossip.js` | what monsters say to each other when they haven't seen Eli. Add your own jokes |
+| `thanks.js` | what stays different after a boss is beaten: drawings from the kids, and flowers |
+| `roam.js` | groups of monsters that go for walks |
+| `lights.js` | the lights in the school gym, and who turns them off |
+| `fallcard.js` | who got Eli, and how close it was |
+| `bigmap.js`, `jumps.js` | the big map on the pause screen, and the shortcuts in the campfire menu |
 | `sash.js` | the hidden third badge slot |
 | `gun.js` | guns: the Goozooka, the parts that change how it shoots, and the hidden jars. Change the numbers at the top |
 | `mama.js` | Mama Wobble, the boss of Whisper Woods. Change her numbers at the top |

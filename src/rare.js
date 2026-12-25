@@ -19,7 +19,7 @@ const RARE={
  dash:{from:300,near:105,wind:.7,lock:.16,far:250,time:.34,rest:.95,every:[3.4,5.2],power:1.15},   // from, near = how far away Eli is when it dashes. lock = it stops turning this long before it goes
  eye:'#ffe14a', halo:'#ff4a1c', smoke:['#2b0b47','#a63dff'],   // burning eyes, and the dark smoke with purple light around it
 };
-const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx)+','+Math.round(e.hy);
+const rareDay=()=>Math.floor(SAVE.time/RARE.day),rareAt=e=>Math.round(e.hx0??e.hx)+','+Math.round(e.hy0??e.hy);
 const rareName=e=>'Gloom-Eyed '+ETYPES[e.type].name;
 // always the same number from 0 to 1 for the same spot on the same day
 function rareLuck(e){

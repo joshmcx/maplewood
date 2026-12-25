@@ -134,6 +134,15 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
 .newBox{flex-wrap:wrap}.newBox>div{flex:1}.newBox .newsList{flex:0 0 100%;margin:0 0 6px;font-size:15px;line-height:1.3}.newBox .newsList:empty{display:none}
 .newsList{margin:10px 0;padding-left:22px;text-align:left;font-size:18px;line-height:1.35}.newsList li{margin:0 0 7px}.newsList li::marker{color:#b6ff3b}.newBox .newsList li{margin:0 0 2px}
 #ovNews .card{max-width:440px}
+/* the big map (bigmap.js), the row of shortcuts at a campfire (jumps.js), and who got Eli (fallcard.js) */
+#map{cursor:zoom-in}#map:focus-visible{outline:3px solid #fff}
+#ovMap{padding:0;overflow:hidden;background:#120b1f;touch-action:none;cursor:grab}#ovMap canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#mapClose{position:absolute;right:calc(10px + var(--sr));top:calc(6px + var(--st));z-index:1;box-shadow:0 3px 0 #0007}#mapClose small{font-size:13px;opacity:.7}#touch.on~#ovMap #mapClose small{display:none}
+#radio{position:fixed;left:50%;top:calc(118px + var(--st));transform:translateX(-50%);max-width:min(440px,calc(100% - 40px));width:max-content;background:rgba(18,8,32,.88);color:#fff;border:2px solid #7d3cff;border-radius:14px;padding:7px 14px 7px 8px;pointer-events:none;opacity:0;transition:opacity .25s;font-size:15px;line-height:1.3}
+#radio.on{opacity:1}#radio.wait{opacity:0}#radio b{display:inline-block;margin-right:8px;padding:1px 9px;border-radius:9px;color:#1d0f33;font-size:14px}
+.roomy #radio{top:auto;bottom:calc(24px + var(--sb));font-size:17px}.short #radio{top:calc(58px + var(--st));max-width:min(420px,calc(100% - 40px));font-size:14px}
+#jumps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}#jumps button{margin:0;padding:6px 12px;font-size:14px;background:#3a2558;color:#fff;border:2px solid #5a3a8a}
+#deadWho b{color:#ffcf3b}#deadSkip{margin:8px 0 0}
 /* backups (backup.js) */
 #ovBackup{z-index:5;background:rgba(18,8,32,.92)}#ovBackup .card>button{display:block;width:100%;max-width:340px;margin:10px auto}#ovBackup p{margin:10px 0}
 #ovBackup textarea{display:block;width:100%;height:92px;margin:10px 0;padding:10px;border-radius:12px;border:2px solid #5a3a8a;background:#1a0e2e;color:#f4ecff;font:600 16px/1.3 Nunito,sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}

@@ -241,17 +241,17 @@ function hurtEli(dmg,from){
  float(P.x,P.y-30,'-'+dmg,'#ff4d6d');if(saved)float(P.x,P.y-62,'Second chance!',GOLD,1.5);
  if(from){const dx=P.x-from.x,dy=P.y-from.y,d=Math.hypot(dx,dy)||1;push(dx/d,dy/d,20);kick(dx/d,dy/d,8);}
  stop=Math.max(stop,.06);P.jog=P.jogT=0;A.hurt=.35;A.sqv+=9;if(P.swing&&!MELEE[P.melee].commit)P.swing=null;P.wantSwing=0;
- if(P.hp<=0)die();
+ if(P.hp<=0){fellTo(from);die();}
 }
 const chestGoo=c=>Math.round(c.goo*TUNE.chestGoo*(1+TUNE.monsterGooPerLevel*(dangerAt(c.x,c.y)-1)));
 const mercy=()=>1+Math.min(TUNE.mercyMax,TUNE.mercyGoo*Math.max(0,(SAVE.flags.falls||0)-TUNE.mercyAfter+1));
 function die(){
  if(startCrawl())return;   // close to a campfire he gets one chance to crawl there: crawl.js
  SAVE.flags.falls=(SAVE.flags.falls||0)+1;
- P.hp=0;phase='dead';sfx('fall');deadT=2.4;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
+ P.hp=0;phase='dead';sfx('fall');deadT=FALLCARD.time;SAVE.deaths++;poof(P.x,P.y,'#35bdf2',20);
  $('deadTxt').textContent=P.goo>0?'Your goo is still where you fell. Go back and grab it before you fall again.':pile?'The goo you left behind is gone.':'You had no goo to lose.';
  if(mercy()>1)$('deadTxt').textContent+=' Monsters are carrying extra goo until your next upgrade.';
- pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;show('ovDead');saveGame();
+ pile=P.goo>0?{x:P.x,y:P.y,amt:P.goo}:null;P.goo=0;fallCard();show('ovDead');saveGame();
 }
 function respawn(){
  const c=CAMPS[P.camp];P.x=c.x+(c.tree?90:0);P.y=c.y+(c.tree?100:50);P.rollT=P.swingT=P.healT=P.vx=P.vy=P.kx=P.ky=P.wantSwing=P.wantRoll=P.wantJuice=0;P.swing=null;P.iT=1;P.charging=false;
@@ -274,7 +274,7 @@ function makeMonster(type,x,y,minion){
  return {type,x,y,level,hx:x,hy:y,r:s.r,hp,maxHp:hp,dmg:s.dmg*(1+TUNE.monsterPowerPerLevel*up),armor:s.armor||0,maxArmor:s.armor||0,goo:minion?0:s.goo*(1+TUNE.monsterGooPerLevel*up),state:'idle',t:0,vx:0,vy:0,flash:0,stun:0,
   wob:Math.random()*6,dir:{x:1,y:0},cd:1+Math.random(),minion:!!minion,dead:false};
 }
-function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();}
+function spawnMonsters(){streak=0;settlePacks();enemies=giveRoom(SPAWNS.concat(PACKS).map(s=>Object.assign(makeMonster(s[0],s[1],s[2]),{group:s[3]}))).concat(champsLeft().map(makeChamp));pickRares();startRoam();}
 function updMonsters(dt){
  const nt=night(),real=dt;countAttackers();
  for(const e of enemies){const dt=real*coldK(e);   // a cold monster does everything slower: gun.js
@@ -389,7 +389,7 @@ function updBoss(dt){
   B.x+=B.dir.x*520*dt;B.y+=B.dir.y*520*dt;
   if(!B.hitP&&d<B.r+P.r){B.hitP=true;hurtEli(25*TUNE.glordPower,B);}
   const ox=B.x,oy=B.y;B.x=clamp(B.x,ARENA.x+B.r,ARENA.x+ARENA.w-B.r);B.y=clamp(B.y,ARENA.y+B.r,ARENA.y+ARENA.h-B.r);
-  if(ox!==B.x||oy!==B.y){B.stun=1.6;shake=14;float(B.x,B.y-B.r-20,'BONK!','#ffcf3b');B.state='rec';B.t=.6;}
+  if(ox!==B.x||oy!==B.y){B.stun=1.6;shake=14;gymLights(LIGHTSOUT.back);float(B.x,B.y-B.r-20,'BONK!','#ffcf3b');B.state='rec';B.t=.6;}
   else if(B.t<=0){B.state='rec';B.t=.8/sp;}
  }
  else if(B.state==='spin'){B.spinA+=dt*1.6;B.shotT-=dt;if(B.shotT<=0){B.shotT=.13;const arms=B.phase2?3:2;for(let k=0;k<arms;k++)bossShot(B.spinA+k*6.283/arms);}if(B.t<=0){B.state='rec';B.t=1/sp;}}
@@ -430,7 +430,7 @@ let hintI=-1,hintT=0;
 function nearCamp(){return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
- const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();radioSoon();
 }
 // the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
@@ -444,7 +444,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
  updClock(dt);updJar();updRunners(dt);
- updEli(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);
+ updEli(dt);updRoam(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updGossip(dt);
  if(act.rest&&!B.active&&atLadder())enterHome();
  else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}
@@ -469,7 +469,7 @@ function loop(now){
  else animate(dt);
  if(phase==='crawl')updCrawl(dt);
  if(phase==='dead'){deadT-=dt;if(deadT<=0)respawn();}
- updFx(dt);updSound();
+ updFx(dt);updSound();hushRadio();
  if(!frozen)for(const k in act)act[k]=false;   // a tap during a hit freeze still counts
  updButtons();draw();updTada(dt);if(phase==='title')drawTitleEli();requestAnimationFrame(loop);
 }

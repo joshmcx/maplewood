@@ -24,6 +24,7 @@
 <!-- an invisible button that sits on top of the health bar, so tapping the bar drinks a juice box -->
 <button id="juice" aria-label="Drink a juice box"></button><button id="juiceRow" aria-label="Drink a juice box"></button>
 <button id="pauseBtn" aria-label="Pause and map"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></button>
+<div id="radio" aria-live="polite"><b></b><span></span></div>
 <div id="note" aria-live="polite"><b></b><p></p></div>
 <div id="safe"></div>
 
@@ -55,28 +56,31 @@
  <div class="scr logRow" role="group" aria-label="Play log"><b>Play log</b><button data-log="on">On</button><button data-log="off">Off</button><button data-log="see">See it</button></div>
  <p class="tip">Counts how you play. It stays on this device unless you share it.</p>
  </div><div>
- <canvas id="map" width="1120" height="1073"></canvas>
- <p class="tip">Triangles are campfires, gold dots are places you found.<span id="mapGoo"></span></p>
+ <canvas id="map" width="1120" height="1073" role="button" tabindex="0" aria-label="Open the big map"></canvas>
+ <p class="tip">Triangles are campfires, gold dots are places you found. <b class="bigTip">Tap the map to make it big.</b><span id="mapGoo"></span></p>
  </div></div>
  <details><summary id="foundN">Places found</summary><p id="foundList"></p></details>
  <div class="ctl" id="howTo2"></div>
 </div></div>
+
+<div class="ov" id="ovMap" role="dialog" aria-label="Map"><button id="mapClose">Close<small> (Esc)</small></button></div>
 
 <div class="ov" id="ovRest"><div class="card">
  <h2 id="restName">Campfire</h2>
  <p>Health, juice boxes and ammo are full. The monsters came back too.</p>
  <button id="sleep" class="alt">Sleep until morning</button>
  <p>You have <span class="goo" id="gooNow">0</span> goo.</p>
+ <div id="jumps" role="group" aria-label="Go to"></div>
  <div id="ups"></div>
- <h3>Weapons <small>(the ones you carry)</small></h3>
+ <h3 id="wupsH">Weapons <small>(the ones you carry)</small></h3>
  <div id="wups"></div>
  <h3 id="gunH">Gun <small>(one part fits at a time)</small></h3>
  <div id="gunUps"></div>
  <div id="gunParts" class="lo"></div>
- <h3>Badges <small id="slotsTxt"></small></h3>
+ <h3 id="badgesH">Badges <small id="slotsTxt"></small></h3>
  <div id="slots"></div>
  <div id="badges" class="lo"></div>
- <h3>Carry</h3>
+ <h3 id="carryH">Carry</h3>
  <div id="loadout"></div>
  <h3 id="hatH">Hats</h3>
  <div id="hats" class="lo"></div>
@@ -107,7 +111,9 @@
 
 <div class="ov" id="ovDead" style="background:rgba(60,0,30,.55);align-items:center"><div class="card">
  <h2>You got gooed!</h2>
+ <p id="deadWho"></p>
  <p id="deadTxt">Your goo is still where you fell. Go back and grab it before you fall again.</p>
+ <p class="tip" id="deadSkip"></p>
 </div></div>
 
 <div class="ov" id="ovWin"><div class="card">

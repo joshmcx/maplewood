@@ -97,7 +97,7 @@
 #bookInvite::before{content:"";position:absolute;right:17px;top:-10px;width:14px;height:14px;background:var(--cream);border:3px solid var(--ink);border-right:0;border-bottom:0;transform:rotate(45deg)}
 .paneled #bookInvite{display:none}@keyframes bookPop{from{opacity:0;transform:translateY(-8px)}}@media (prefers-reduced-motion:reduce){#bookInvite{animation:none}}
 #logPeek{position:absolute;inset:0;z-index:30;background:var(--cream);padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}#logPeek h2{font:600 27px/1.1 Fredoka,sans-serif;margin:0}#logPeek p{margin:0;font-size:16px;line-height:1.35}#logPeek pre{flex:1;overflow:auto;margin:0;padding:12px;border-radius:14px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.45 Nunito,sans-serif}#logPeek .btn{text-align:center;flex:none}
-.foldx #logPeek{right:auto;width:var(--fa)}
+.foldx #logPeek{right:auto;width:var(--fa)}#logPeek .acts{display:flex;gap:9px;flex:none}#logPeek .acts .btn{flex:1;margin:0;width:auto;padding-left:8px;padding-right:8px}#logPeek pre{user-select:text;-webkit-user-select:text}
 .info .peek{border:0;background:none;padding:0;min-height:44px;margin:-4px 0 -8px;font-weight:800;font-size:15px;color:var(--teal);text-decoration:underline;text-align:left}
 
 /* ---------- title: the name of the game is a painted sign, the button a plank ---------- */
@@ -189,6 +189,18 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 #panel.news{overflow:hidden}#panel.news>.newsList{flex:0 1 auto;min-height:0;overflow:auto}#panel.news>*{flex-shrink:0}#panel.news>.newsList{flex-shrink:1}
 @media (max-height:420px){#panel.news{padding:14px 18px}#panel.news .newsList{margin:8px 0;font-size:16px;line-height:1.3}#panel.news .newsList li{margin:0 0 4px}}
 
+#cam{position:absolute;top:calc(184px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:50px;height:50px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);padding:8px;z-index:3;color:inherit}#cam svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round}#cam:active{background:#ffd466}
+.short #cam{top:calc(76px + env(safe-area-inset-top));right:calc(76px + env(safe-area-inset-right))}
+.paneled #cam,.gaming #cam,#stage:has(#home.on) #cam,#stage:has(#title.on) #cam{display:none}
+#camFrame,#camBar{position:absolute;display:none;z-index:4}.snapping :is(#camFrame){display:block}.snapping #camBar{display:flex}
+#camFrame{pointer-events:none;border:5px solid #fffdf6;border-radius:14px;box-shadow:0 0 0 3px var(--ink),0 0 0 2000px rgba(74,47,69,.34)}#camFrame.flash::after{content:"";position:absolute;inset:0;background:#fffdf6;animation:camflash .5s forwards}@keyframes camflash{to{opacity:0}}
+#camBar{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));gap:10px;width:max-content;max-width:calc(100% - 20px)}#camBar .btn{margin:0;width:auto;white-space:nowrap;padding-left:20px;padding-right:20px}.foldx #camBar{left:calc(var(--fa)/2)}
+.snapping :is(#book,#zoom,#guide,#act,#roll,#snack,#snackPick,#banner,#bookInvite,#newer,#note,#cam){display:none!important}.snapping #toast{bottom:auto;top:calc(16px + env(safe-area-inset-top));z-index:5}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.snapshot{border:2px solid var(--ink);background:#fffdf6;padding:6px 6px 5px;border-radius:5px;color:inherit;font:600 14px/1.2 Nunito,sans-serif;min-width:0}.snapshot:nth-child(odd){transform:rotate(-1.5deg)}.snapshot:nth-child(even){transform:rotate(1.2deg)}.snapshot img{display:block;width:100%;aspect-ratio:1;margin-bottom:4px}
+.snapBig{display:block;width:min(100%,300px);aspect-ratio:1;align-self:center;border:8px solid #fffdf6;box-shadow:0 0 0 2px var(--ink);border-radius:4px;flex:none}.snapText{margin:0;text-align:center}.b-photos .acts,.b-photos2 .acts{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}.b-photos .acts .btn,.b-photos2 .acts .btn{width:auto;margin:0}
+.low .snapBig{width:210px}
+@media (max-height:420px){.album{grid-template-columns:repeat(6,1fr);gap:7px}.snapshot{font-size:12px}.low .snapBig{width:128px}:is(.b-photos,.b-photos2):has(.snapBig){flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:10px 16px!important}.snapText{flex:0 1 110px}:is(.b-photos,.b-photos2):has(.snapBig) .acts{flex:1 1 200px}}
+
 /* the sketchbook page and the medals next to it */
 .b-finds{gap:10px!important}.fhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex:none}.fhead b{font:600 19px/1 Fredoka,sans-serif;color:var(--teal);white-space:nowrap}
 .fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;flex:none}
@@ -248,6 +260,12 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 @media (max-height:600px){.gameEnd .gRow{margin:6px 0 4px}.gPhoto{flex-basis:138px!important}.gMedal canvas{width:72px!important;height:87px!important}.gameEnd .gSay{font-size:17px;line-height:23px}.gameEnd .gNext{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){.gMedal.gNew{animation:none}}
 
+#panel.plant h2{font:600 25px/1.1 Fredoka,sans-serif;margin:0}#panel.plant .soft{margin:6px 0 10px;font-size:16px;line-height:1.3;color:#6f5268}
+.plants{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:9px;overflow:auto;flex:0 1 auto;min-height:0;padding:3px;margin:0 -3px 12px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#panel.plant{overflow:hidden}#panel.plant>*{flex-shrink:0}#panel.plant>.plants{flex-shrink:1}
+.plantIt{border:2.5px solid var(--ink);border-radius:16px;background:#fff1d6;padding:7px 4px 8px;display:flex;flex-direction:column;align-items:center;color:inherit;font:600 15px/1.15 Nunito,sans-serif}.plantIt:active{background:#ffd466}.plantIt b{font:600 16px/1.2 Fredoka,sans-serif}.plantIt span{font-size:14px;color:#6f5268}
+@media (max-height:420px){#panel.plant{padding:12px 16px}}
+
 /* ---------- the wardrobe: her on one side, the clothes on the other (w-outfits.js) ---------- */
 #homeWear{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));min-height:50px;border:3px solid var(--ink);border-radius:18px;font:600 18px/1.1 Fredoka,sans-serif;padding:8px 18px;background:#ff9fb8}
 .side #homeWear{right:calc(154px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}#home.quiet #homeWear{display:none}
@@ -271,6 +289,11 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 .narrow .dTabs{gap:4px}.narrow .dTabs button{font-size:14px;border-radius:12px}
 .short .dPanel{padding-top:8px;gap:6px;padding-bottom:8px}.short .dTabs button{min-height:44px;font-size:14px}.short .dFoot .btn{min-height:46px;padding:5px 10px}
 @media (max-width:350px){.dSay{font-size:14px;line-height:1.15;padding:3px 9px;border-width:2.5px;bottom:4px!important}.dFav,.dCol{top:7px;gap:4px}.narrow .dTabs button{font-size:12.5px}.dFoot .btn{font-size:15px}}
+
+#panel.paper{overflow:hidden;background:#fbf3df}.paper .sheet{overflow:auto;flex:0 1 auto;min-height:0;margin:0 -6px 14px;padding:0 6px;touch-action:pan-y;-webkit-overflow-scrolling:touch}#panel.paper>.btn{flex:none}
+.paper h2{font:600 27px/1.1 Fredoka,sans-serif;margin:0;text-align:center}.paper .dateline{margin:7px 0 12px;padding:5px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);text-align:center;font-size:14px;font-weight:700}
+.paper h3{font:600 22px/1.15 Fredoka,sans-serif;margin:0 0 5px}.paper h4{font:600 18px/1.2 Fredoka,sans-serif;margin:0 0 4px}.paper p{margin:0 0 12px;font-size:17px;line-height:1.4}.paper .ads{white-space:pre-line;border:2px dashed rgba(74,47,69,.4);border-radius:8px;padding:8px 10px;font-size:15px;font-weight:700}
+@media (max-height:420px){#panel.paper{padding:12px 16px}.paper h2{font-size:21px}.paper .dateline{margin:4px 0 7px;padding:2px 0;font-size:12.5px}.paper h3{font-size:19px}.paper .sheet{margin-bottom:8px}}
 
 /* the roll button: above the big one, or next to it when the screen is low. #snack (w-trees) sits one place further */
 #roll,#snack{position:absolute;right:calc(37px + env(safe-area-inset-right));width:62px;height:62px;border-radius:50%;border:3px solid var(--ink);background:var(--cream);padding:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 14px/14px Fredoka,sans-serif;touch-action:none;transition:transform .12s,background .1s,opacity .16s}
@@ -756,7 +779,7 @@ function drawGround(){
  const vw=W/zoom,vh=H/zoom;let made=0;
  for(let ty=Math.floor(camY/TILE);ty<=Math.floor((camY+vh)/TILE);ty++)for(let tx=Math.floor(camX/TILE);tx<=Math.floor((camX+vw)/TILE);tx++){
   if((tx+1)*TILE<=WORLD.x||(ty+1)*TILE<=WORLD.y||tx*TILE>=WORLD.x+WORLD.w||ty*TILE>=WORLD.y+WORLD.h)continue;
-  if(!tiles.has(tx+','+ty)&&made>=3&&camReady)continue;   // paint at most a few new tiles per frame so nothing stutters
+  if(!tiles.has(tx+','+ty)&&made>=1&&camReady)continue;   // paint at most a few new tiles per frame so nothing stutters
   if(!tiles.has(tx+','+ty))made++;
   ctx.drawImage(getTile(tx,ty).c,tx*TILE,ty*TILE,TILE+.5,TILE+.5);
  }
@@ -5302,6 +5325,62 @@ function giveaway(id,x,y,title,text){const k='find-'+id,there=()=>!SAVE.flags[k]
 giveaway('teapot',1010,1290,'Free to a good home','A teapot with a note: "Pours left. Otherwise perfect."');
 giveaway('lamp',3700,3640,'Lost property','A lamp from the drive-in, with a ticket: "Take me. I was in every film."');
 
+/* ================= THE CAMERA =================
+   A button under the zoom: she looks at us, picks a pose, and takes a picture of whoever is around. Up to 12 stay in the friend book (Finds tab).
+   They are small jpegs in this browser only (SAVEKEY-photos), never sent anywhere. Each one can be saved to the phone. They are too big for the save copy, and restoring a copy leaves them alone.
+   This file stands alone: leave it out of the build and the camera is gone, the pictures stay in the browser. */
+const CAM={on:false,n:0,flash:0,most:12,poses:[['stand','happy'],['stand','wow'],['sit','bliss'],['kneel','happy'],['stand','bliss']]};
+Object.assign(TUNES,{snap:[[1760,0,.02],[1175,.06,.03]]});
+setTimeout(()=>{BACKUP.skip.push('-photos');BACKUP.keep.push('-photos');},0);
+const camList=()=>{const l=bookStore.get('-photos',[]);return Array.isArray(l)?l:[];};
+{const el=(id,html,label)=>{const b=node('button');b.id=id;b.innerHTML=html;b.setAttribute('aria-label',label);return b;};
+ const go=el('cam','<svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.600"/></svg>','Take a picture'),bar=node('div');bar.id='camBar';
+ const frame=node('div');frame.id='camFrame';$('stage').insertBefore(frame,$('panel'));$('stage').insertBefore(go,$('panel'));
+ bar.append(button('Pose',false,()=>{CAM.n=(CAM.n+1)%CAM.poses.length;camPose();}),button('Take it',true,()=>camSnap()),button('Done',false,()=>camStop()));$('stage').insertBefore(bar,$('panel'));
+ go.addEventListener('click',()=>{if(phase==='play'&&!busy&&!(typeof game!=='undefined'&&game))camStart();});}
+function camPose(){const[p,m]=CAM.poses[CAM.n];P.pose=p;P.mood=m;P.face={x:0,y:1};}
+function camStart(){
+ if(P.mount||P.drawAs){toast('Hands are full right now');return;}
+ sfx('tap');CAM.on=true;busy++;P.goal=null;joy=null;P.vx=P.vy=0;P.moving=false;CAM.n=0;camPose();$('stage').classList.add('snapping');
+ const f=SAVE.with&&FRIENDS[SAVE.with];if(f){f.look=0;f.hop=.4;}
+}
+function camStop(){if(!CAM.on)return;CAM.on=false;busy--;P.pose=null;P.mood=null;$('stage').classList.remove('snapping');}
+// the square around her, in points on the screen: as big as fits, off the edges and the buttons
+function camBox(){
+ const x=(P.x-camX)*zoom,y=(P.y-34-camY)*zoom,right=FOLD.axis==='x'?FOLD.a:W,low=(FOLD.axis==='y'?FOLD.a:H-86)-6,s=Math.max(120,Math.min(330,2*Math.min(x-10,right-10-x),low-10));
+ return{x:x-s/2,y:clamp(y-s*.54,10,Math.max(10,low-s)),s};
+}
+const camWho=q=>ACTORS.filter(a=>!a.hidden&&a.name&&!a.low&&(a.s?a.s.met:true)&&(a.x-camX)*zoom>q.x+8&&(a.x-camX)*zoom<q.x+q.s-8&&(a.y-26-camY)*zoom>q.y&&(a.y-26-camY)*zoom<q.y+q.s).map(a=>a.name);
+function camSnap(){
+ const l=camList();if(l.length>=CAM.most){toast('The album is full. Take one out first');return;}
+ draw();const q=camBox(),c=document.createElement('canvas');c.width=c.height=480;c.getContext('2d').drawImage(cv,q.x*DPR,q.y*DPR,q.s*DPR,q.s*DPR,0,0,480,480);
+ l.push({d:Date.now(),w:[...new Set(camWho(q))].slice(0,3),i:c.toDataURL('image/jpeg',.84)});
+ sfx('snap');const f=$('camFrame');f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');
+ if(!bookStore.set('-photos',l)){toast('No room for more pictures here');return;}
+ logIt('photo');toast(l.length===1?'It\'s in your book, under Finds':'Picture '+l.length+' of '+CAM.most);
+}
+EACH.push(()=>{if(!CAM.on)return;if(phase!=='play'){camStop();return;}P.pose=CAM.poses[CAM.n][0];const q=camBox(),s=$('camFrame').style;s.left=q.x+'px';s.top=q.y+'px';s.width=s.height=q.s+'px';});
+addEventListener('keydown',e=>{if(CAM.on&&e.code==='Escape')camStop();});
+/* ---------- the album: two pages of six ---------- */
+const camText=o=>(o.w?.length?'With '+(o.w.length>1?o.w.slice(0,-1).join(', ')+' and '+o.w.at(-1):o.w[0]):'Just you');
+const camDate=o=>new Date(o.d).toLocaleDateString('en-US',{month:'long',day:'numeric'});
+function camPage(b,k){
+ const l=camList(),from=k==='photos'?0:6,own=l.slice(from,from+6);b.append(bookH(from?'More pictures':'Pictures'));
+ if(!own.length){b.append(node('p','soft',from?'Room for six more.':'Nothing here yet. The camera is under the zoom buttons.'));return;}
+ const g=node('div','album');own.forEach((o,i)=>{const e=node('button','snapshot'),m=node('img');m.src=o.i;m.alt=camText(o)+', '+camDate(o);e.append(m,node('span','',camDate(o)));e.addEventListener('click',()=>{sfx('tap');camOpen(b,k,from+i);});g.append(e);});b.append(g);
+}
+function camOpen(b,k,i){
+ const o=camList()[i];if(!o){bookRedo(k);return;}const m=node('img','snapBig');m.src=o.i;m.alt=camText(o);
+ const acts=node('div','acts'),out=button('Take it out',false,()=>{const yes=button('Really take it out',false,()=>{const l=camList();l.splice(i,1);bookStore.set('-photos',l);bookRedo('photos');bookRedo('photos2');});out.replaceWith(yes);});
+ acts.append(button('Save picture',true,()=>camSave(o)),button('Back',false,()=>bookRedo(k)),out);b.replaceChildren(m,node('p','snapText',camText(o)+', '+camDate(o)+'.'),acts);b.scrollTop=0;
+}
+async function camSave(o){
+ const d=atob(o.i.split(',')[1]),name='room-for-one-more-'+new Date(o.d).toISOString().slice(0,10)+'.jpg',blob=new Blob([Uint8Array.from(d,c=>c.charCodeAt(0))],{type:'image/jpeg'});
+ try{const f=new window.File([blob],name,{type:'image/jpeg'});if(isTouch&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e.name==='AbortError')return;}
+ const a=node('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);
+}
+setTimeout(()=>{BOOKMORE.push('photos','photos2');BOOKPAGE.photos=camPage;BOOKPAGE.photos2=camPage;},0);
+
 /* ================================================================
    MINMIN AND MOMO ARE OUT, and would like to be looked for.
    Minmin: a complaint on Elm Avenue, a tail behind a chimney, then she inspects the street from above and she is followed, home.
@@ -6072,7 +6151,7 @@ const DAILYSKY={goat:{t:'The Goat',p:[[-52,6],[-46,-22],[-10,-24],[22,-28],[30,-
 const dailyV={now:null,day:0,t:0,show:null,hold:0,done:false};   // what happens there right now
 const dailyBub={say:async(o,pages,choice)=>talk({...o,near:0},pages,choice)};
 const DAILYWHO={
- snail:{x:1060,y:1550,near:78,at:[62,8],s:1.1,tall:80,verb:'Try hats',text:'A snail is selling hats',w:190,h:130,name:'A snail',blurb:'Hats. Slow fashion.',back:'#ffe9c9',face:dailyFace(g=>dailySnail(g,{}),1.5,70),
+ snail:{x:1570,y:1620,near:78,at:[62,8],s:1.1,tall:80,verb:'Try hats',text:'A snail is selling hats',w:190,h:130,name:'A snail',blurb:'Hats. Slow fashion.',back:'#ffe9c9',face:dailyFace(g=>dailySnail(g,{}),1.5,70),
   draw(g){dailySnail(g,{});g.save();g.translate(-52,0);gOval(g,0,1,16,5,'rgba(74,47,69,.2)');placeInk(g,[0,0,0,-62],'#b9805a',4);placeInk(g,[-10,0,10,0],'#b9805a',4);for(const[x,y]of[[-16,-34],[16,-42]])placeInk(g,[0,y+8,x,y],'#b9805a',3);[[-17,-36,0],[17,-44,2],[0,-62,1]].forEach(([x,y,i])=>{if(i===dailyHat)return;g.save();g.translate(x,y);g.scale(.62,.62);DAILYHATS[i].draw(g);g.restore();});g.restore();},
   async act(f,again){const back=dailyHat>=0;const v=await talk(f,back?['It suits you. I say that to everyone, but slowly, so it means more.']:again?['The hats are still here. So am I. We travel at the same speed.']:['Good morning. I left home in October to be here today.','Take your time with the hats. I did.'],[...DAILYHATS.map((h,i)=>({t:h.name,v:i})).filter(h=>h.v!==dailyHat),{t:back?'Give it back':'Just looking',v:9}]);
    if(v===9){if(back){dailyHat=-1;await talk(f,'No hurry. There was never any hurry.');}return true;}dailyHat=v;sfx('place');poof(P.x,P.y-60,'#ffd466',8);P.mood='happy';await wait(.5);await talk(f,[DAILYHATS[v].say+' Keep it on for the day.']);P.mood=null;return true;}},
@@ -6153,6 +6232,53 @@ setTimeout(()=>{
  // w-life.js has loose envelopes at the mailbox on some days. They'd look like mail that can't be read, so the real letter takes their place
  {const i=KIT.lives.findIndex(o=>o.x===262&&o.y===1270&&o.sortY===1307);if(i>=0)KIT.lives.splice(i,1);}
  GUIDES.push({id:'daily',late:3,where(){const w=dailyV.now,s=dailyS();return w&&s&&s.v!==s.d&&dailyV.day===s.d?{x:w.x,y:w.y+6,text:w.text,up:(w.tall||60)+22}:null;}});},0);
+
+/* ================= SOMEBODY LIVES HERE =================
+   The doors on this side of town answer now. Knock: a voice through the door, depending on the time of day, and a small story that moves on by one step a game day.
+   At the end of a story there's something on the step. Saved: SAVE.flags.doors = {id:[knocks, story step, game day of the last step, 1 when the present is taken]}
+   This file stands alone: leave it out of the build and the doors are quiet again. Names must not clash with Eli's game (Pruitt, Okafor, Ines, Walt, Dot, Penny, Plum, Fennel, Henderson, Stubbs live there). */
+const DOORS=[
+ {id:'marlowe',at:[960,960],name:'The Marlowes',blurb:'Five rabbits and a drum',gift:'cherry',
+  m:['Shoes! Who has the other shoe? Hello, one moment, SHOES.','We\'re up! We\'re all up! It\'s wonderful and it\'s terrible.'],d:['They\'re all at the pool. Listen. ...You can hear the fridge. I\'d forgotten it hums.'],s:['Dinner\'s nearly ready. There\'s always too much. That\'s the recipe.'],e:['Shh. Four are asleep and the fifth is pretending.'],
+  story:['The little one hasn\'t slept in her own bed since we came home. We\'ve pushed all five together. It\'s one big bed now.','She slept in her own bed for an hour. Then she came back and brought the bed.','Last night they all slept in their own rooms. We didn\'t. We sat in the hall and listened.','She left you something on the step. She says it\'s from the bed.']},
+ {id:'odette',at:[560,640],name:'Odette',blurb:'Heron. Teaches ballet on one leg',gift:'pear',
+  m:['And one, and two. Not you, dear, the kettle.'],d:['I have a class. They\'re ducklings. We\'re working on "in a row."'],s:['Come in the spring, there\'s a recital. There\'s always a recital.','Stand up straight, I can hear it through the door.'],e:['Lights down. This is when the dust dances. It has better timing than any of us.'],
+  story:['I left my good shoes on the piano the night of the buses. When I came back they were still there, only braver.','Seven came to class today. There used to be nine. The other two moved to the coast, and they send me drawings of their feet.','The two from the coast are coming for the recital. By bus! I had to sit down. I never sit.','There were nine again today. In a row. I\'ve put a pear on the step. Every dancer should get a pear.']},
+ {id:'hobbs',at:[560,1680],name:'The Hobbs',blurb:'Two tortoises, married forever',gift:'plum',
+  m:['Coming! ...Coming! ...Nearly at the hall!'],d:['Who is it? Is it Tuesday? Is it still Tuesday?'],s:['He\'s gone to get the door. He left at lunch.'],e:['We\'ve gone to bed. We started at four.'],
+  story:['When the buses came we had only got as far as the mat. The driver carried us. Both of us, one under each arm. We talk about it still.','I said, "Did you lock up?" He\'s been thinking about it for nine weeks. He says he\'ll tell me Thursday.','It\'s Thursday. He did lock up. He\'s very pleased. The key is on the bus.','Driver Pat brought the key round and stayed to supper. We put out a plum for you. We put it out yesterday, so as to be on time.']},
+ {id:'alder',at:[1770,955],name:'Mr. Alder',blurb:'Owl. Fixes clocks',gift:'chestnut',
+  m:['Ten past. I won\'t say past what.'],d:['Mind the noise, it\'s nearly noon. All forty of them have opinions about noon.'],s:['It\'s later than it was. I can say that with confidence. That\'s the job.'],e:['Wide awake. Come in and be told the time.'],
+  story:['Every clock in this house stopped the night we left. Thirteen past six, all forty. I haven\'t dared to wind them.','I wound the small one. It ran for a bit, then looked at the others.','Thirty-nine of them going now. I kept one stopped. Somebody ought to remember what time it was.','I wound the last one this morning. It was right. It\'s been waiting there, being right, all this time. There\'s a chestnut on the step.']},
+ {id:'quill',at:[2290,955],name:'The Quill twins',blurb:'Porcupines. Ten and three quarters',gift:'orange',
+  m:['Password? ...It\'s just "please." You can say please.'],d:['We\'re building something. We can\'t say what. It has wheels, and also a sail.'],s:['Mum says we can\'t come out until it\'s tidy. It was tidy. In August.'],e:['We\'re NOT up. This is a recording.'],
+  story:['We had a clubhouse with Jun once. We kept Jun\'s screwdriver safe the whole time we were away. It slept in a sock.','Jun came and got the screwdriver. And looked at the thing with wheels and said, "Oh, THAT\'S clever." We\'re never washing the thing.','It rolled! Right down Elm! It didn\'t stop, that\'s the next part.','It stops now. Mostly by bush. There\'s an orange on the step. It\'s the winner\'s orange but we both won.']},
+ {id:'bells',at:[2010,1700],name:'Nell and Hugo Bell',blurb:'Badgers. Bakers. Up very early',gift:'apple',
+  m:['Mind, it\'s hot! Everything in here is hot! Lovely morning!'],d:['Second batch. The first batch was "for testing."'],s:['Hugo\'s asleep in the flour. I\'ve drawn round him.'],e:['Shh, we\'re up at three. Come back at three!'],
+  story:['There were pancakes on every table in this town when we got back. Nine weeks old. Hugo went round with a wheelbarrow. He took his hat off to each one.','We\'ve started baking for the whole street. Nobody asked. They just open their windows at the same time.','We make one loaf too many every day, on purpose. It\'s always gone by noon. That\'s how we know somebody new has come home.','No loaf over today, so there\'s an apple on the step. It means the town\'s nearly full.']},
+ {id:'tully',at:[1600,250],name:'Grandpa Tully',blurb:'Otter. Was a sailor, or says so',gift:'peach',
+  m:['Ahoy. Is there tea on your side of the door? There\'s none on mine.'],d:['I\'m in the bath, the tide\'s in.'],s:['Did I tell you about the whale? Sit down. ...You\'ve gone and stayed standing, haven\'t you.'],e:['That\'s my lamp in the window. Every ship should know where its street is.'],
+  story:['I was last on the bus. I counted everybody. I said, "We\'re one short." Nobody could hear me over the singing.','I counted again at every stop. Still one short. I\'ve never been so sorry to be good at sums.','Then the sky cleared, and we came round the corner, and there was the boy on the treehouse, waving a bat. I counted him first. Then I counted everybody else.','I still count at night. It comes out right every time. It came out one more this week, and I think that\'s you. Peach on the step.']},
+ {id:'moss',at:[2250,250],name:'Somebody small',blurb:'A little bit of leftover Gloom, very clean',gift:'cherry',
+  m:['...nobody is home. (it is tidying)'],d:['...hello. i have a doormat now. did you see it. it says hello so i don\'t have to.'],s:['...the light is nice at this time. i used to be against it.'],e:['...i am not scary. i checked in the mirror.'],
+  story:['...i was here when everyone was away. i watered the plants. i did not know how much. it was too much.','...the people came home and i hid in the cupboard. they said "oh!" and then they said "well, there\'s room."','...they gave me the small bedroom. it has a window. i have been purple my whole life and they painted it purple.','...i made you something. it is a cherry. i did not make it. i found it. i stood next to it for a while so it\'s from me.']},
+];
+Object.assign(TUNES,{knock:[[196,0,.03],[196,.16,.03],[185,.32,.04]]});
+const doorS=id=>{const f=SAVE.flags;if(!f.doors||typeof f.doors!=='object')f.doors={};return f.doors[id]||(f.doors[id]=[0,0,-1,0]);};
+const doorsMet=()=>Object.values(SAVE.flags.doors||{}).filter(d=>d[0]).length;
+for(const D of DOORS){
+ const h=HOUSES.find(h=>h[0]===D.at[0]&&h[1]===D.at[1]&&h[4]);if(!h)continue;   // the house moved: this one stays quiet
+ const x=h[0]+h[2]*.35,y=h[1]+h[3],who={x,y:y+2,tall:56,size:.66};D.x=x;D.y=y+16;D.who=who;
+ thing({x,y:y+16,r:46,up:70,verb:'Knock',when:()=>!garyBub||garyBub.a!==who||garyBub.t<.8,act(){
+  const s=doorS(D.id),day=pplDay(),first=!s[0]++;sfx('knock');P.face={x:0,y:-1};logIt('knocked',D.name);if(first)toast(D.name+'. '+D.blurb);
+  const l=D[pplTime()];let t=l[(s[0]+day)%l.length];
+  if(!first&&s[1]<D.story.length&&s[2]!==day){t=D.story[s[1]++];s[2]=day;}
+  saveGame();const last=s[1]===D.story.length&&!s[3];show(async()=>{await wait(.65);garySay(t,who,2.6+t.length*.052);if(last&&t===D.story.at(-1)){await wait(1.2);s[3]=1;gain(D.gift,2);poof(x+20,y+14,'#ffd466',10);}});
+ }});
+ // a doormat and a name plate, so a door that answers looks like one
+ paint('object',x-22,y,46,16,g=>{placeBox(g,x-17,y+3,34,9,['#ff9fb8','#8cc7a1','#ffd466','#a9c8ee'][DOORS.indexOf(D)%4],3,1.8);placeLine(g,[x-9,y+7.5,x+9,y+7.5],'rgba(255,255,255,.8)',2);});
+}
+setTimeout(()=>GUIDES.push({id:'doors',late:2,where(){if(!SAVE.flags.sign||!SAVE.book.length||doorsMet()>1)return null;const d=DOORS.filter(d=>d.who&&!(SAVE.flags.doors||{})[d.id]).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];return d?{x:d.x,y:d.y,up:80,text:'Somebody is home. Knock?'}:null;}}),0);
 
 /* ================= FOUR GAMES WITH MEDALS =================
    All optional. A small flag, a board and somebody next to it: she says yes, or she doesn't. Nothing here ever asks first.
@@ -6241,7 +6367,7 @@ const gameHost=(id,o)=>actor({id:'game-'+id,near:78,size:.66,flip:true,tall:62,.
 
 /* ---------- 1. falling fruit ---------- */
 const FRUITX=[1045,1328],FRUITY=[2908,2940],FRUITLEN=45;
-GAMES.fruit={name:'Falling fruit',short:'fruit',x:1350,y:2986,start:{x:1186,y:2926,face:0},zoom:1,far:330,modes:{fruit:{aim:[25,60,105,180]}},
+GAMES.fruit={name:'Falling fruit',short:'fruit',x:1350,y:2986,start:{x:1186,y:2926,face:0},zoom:1,far:330,modes:{fruit:{aim:[25,75,105,180]}},
  host:gameHost('fruit',{name:'Hazel',blurb:'Squirrel. In charge of gravity.',x:1306,y:2982,face:-1,back:'#dcefc8'}),
  intro:['I shake, it falls, you stand under it with a basket. The position has been open since March.','Forty-five seconds. Several in a row count for more. Leave the sock. It knows what it did.'],
  back:['The trees are ready. I had a word with them.','Same basket. I got most of the pear out.','You again. Good. Gravity was getting bored.'],
@@ -6282,7 +6408,7 @@ function fruitBasket(g,G){
 
 /* ---------- 2. runaway chicks ---------- */
 const CHICKBOX=[3074,3030,3334,3236],CHICKPEN={x:3132,y:3222,w:96,h:46},CHICKLEN=50;
-GAMES.chick={name:'Runaway chicks',short:'chicks',x:3296,y:3024,start:{x:3182,y:3060,face:0},zoom:1,far:420,modes:{chick:{aim:[8,70,160,270]}},
+GAMES.chick={name:'Runaway chicks',short:'chicks',x:3296,y:3024,start:{x:3182,y:3060,face:0},zoom:1,far:420,modes:{chick:{aim:[8,95,160,270]}},
  host:gameHost('chick',{name:'Doreen',blurb:'Hen. Mabel\'s sister. Babysitting.',x:3252,y:3018,face:-1,tall:46,back:'#ffe9b8',pt:[26,90],ps:[1.45,1.45]}),
  intro:['Mabel said, watch the children. I am watching them. That one\'s airborne. I\'m still watching.','They run from you and stick together. Push them down to the pen. A roll is rude, but it works.'],
  back:['They got out. All of them. Again. I had one job and nine beaks.','I counted eleven. There are nine. Help.','Mabel must not know. She does know. Quick.'],
@@ -6332,7 +6458,7 @@ const WHEELGATES={
  wheel:[[700,3622],[290,3650],[262,3860],[300,4076],[560,4050],[660,4200],[760,4350],[1040,4470],[1330,4440],[1590,4320],[1590,3980],[1560,3660],[1190,3640],[1040,3860],[900,4160],[680,3990],[660,3700],[884,3620]],
  tour:[[700,3622],[290,3650],[262,3860],[300,4076],[560,4050],[650,4320],[700,4560],[880,4696],[1300,4706],[1790,4706],[2330,4706],[2560,4600],[2700,4345],[2610,4050],[2610,3650],[2520,3450],[2000,3450],[1510,3400],[1500,3060],[1080,3020],[660,3050],[640,3380],[860,3452],[884,3640]]};
 const WHEELMAX=150;
-GAMES.wheel={name:'Cartwheel course',short:'course',x:752,y:3626,start:{x:884,y:3600,face:-1},zoom:.86,far:9e9,modes:{wheel:{name:'Once around',aim:[28,20,15.5,13.8],low:1},tour:{name:'The grand tour',aim:[46,31,23.1,20.8],low:1},ride:{name:'Around, on Bruce',aim:[30,22,19,17.5],low:1,when:()=>P.mount==='bruce'}},
+GAMES.wheel={name:'Cartwheel course',short:'course',x:752,y:3626,start:{x:884,y:3600,face:-1},zoom:.86,far:9e9,modes:{wheel:{name:'Once around',aim:[28,17.5,15.5,13.8],low:1},tour:{name:'The grand tour',aim:[46,27,23.1,20.8],low:1},ride:{name:'Around, on Bruce',aim:[30,22,19,17.5],low:1,when:()=>P.mount==='bruce'}},
  host:gameHost('wheel',{name:'Coach Percy',blurb:'Tortoise. He trains Dash.',x:800,y:3606,face:1,tall:56,back:'#ffe0d0',pt:[24,96],ps:[1.2,1.2]}),
  intro:['I coach Dash, the snail. We\'re ahead of schedule. The schedule is from 1987. You look quicker, no offense to anybody.','Through the flags, in order. Rolling is faster, if you keep the rhythm going. I have a watch. It\'s mostly for show.'],
  back:['Stretch first. Or don\'t. I\'ve been stretching since Tuesday.','Dash is watching. He\'ll be here by Thursday.','On your marks. Take your time. Then don\'t.'],
@@ -6361,7 +6487,7 @@ addEventListener('rolled',()=>{if(game&&game.st==='play')game.def.roll?.(game);}
 
 /* ---------- 4. skipping stones ---------- */
 const STONEAT={x:3668,y:628},STONEY=668,STONES=3,stoneM=y=>Math.max(0,Math.round((y-STONEY)/10)),stoneX=y=>creekX(y)+Math.sin(y/90)*7;
-GAMES.stone={name:'Skipping stones',short:'stones',x:3772,y:640,start:{x:STONEAT.x,y:STONEAT.y,face:-1},zoom:.92,far:120,press(G){stonePress(G);},modes:{stone:{unit:'m',aim:[35,90,145,205]}},
+GAMES.stone={name:'Skipping stones',short:'stones',x:3772,y:640,start:{x:STONEAT.x,y:STONEAT.y,face:-1},zoom:.92,far:120,press(G){stonePress(G);},modes:{stone:{unit:'m',aim:[35,110,145,205]}},
  host:gameHost('stone',{name:'Skip',blurb:'Otter. It\'s short for something.',x:3726,y:612,face:-1,tall:66,back:'#d3ebf5',pt:[40,98]}),
  intro:['See this stone? Flat, smooth, four summers in my armpit. You may throw the other ones.','Press when the needle is in the middle. Then press each time the stone touches water, right on the ring. Three stones.'],
  back:['Water\'s flat. Stones are flat. It\'s a good day to be round about it.','I found three more. This one has a face.','The far bank says hello. Aim past it.'],
@@ -6505,6 +6631,75 @@ function gameBook(b){
   for(const k of gameKeys(id)){const r=gameRec(k),m=D.modes[k];if(k==='ride'&&!r[0])continue;t.append(node('span','',(m.name?m.name+': ':'')+(r[0]?gameSay(m,r[0]):m.name?'not yet':{fruit:'Hazel, in the orchard',chick:'Doreen, east of the barn',stone:'Skip, at the creek up north'}[id])));}
   if(id==='wheel'&&!gameRec('wheel')[0]&&!gameRec('tour')[0]){t.lastChild.remove();t.lastChild.textContent='Coach Percy, at the fair';}e.append(c,t);l.append(e);}b.append(l);
 }
+
+/* ================= THE GARDEN =================
+   Six beds on the grass behind Maple Street. Plant a fruit from the bag, or flower seeds (there are always some), and water it once a day.
+   It grows by the phone's own date: a night is one step and so is every watering, from the next day on. Flowers need 2 steps, fruit needs 3. Nothing ever wilts.
+   Fruit gives back three or more of its kind, flowers go to the treehouse in a jar.
+   Saved: SAVE.flags.garden = {n: how many she has picked, b:{bed:{k: kind, d: the day it was planted, w: waterings, l: the day of the last one}}}
+   This file stands alone: leave it out of the build and the garden is gone, saves still load. */
+const GARDEN={x:1070,y:1540,beds:[[1004,1516],[1070,1516],[1136,1516],[1004,1572],[1070,1572],[1136,1572]]};
+const GARDENFLOWERS={tulip:{name:'Tulips',c:'#ff8d7a'},daisy:{name:'Daisies',c:'#fffdf6'},sunflower:{name:'Sunflowers',c:'#ffcf5a'}};
+Object.assign(TUNES,{water:[[880,0,.03],[740,.07,.03],[988,.14,.03],[831,.21,.04]],dig:[[165,0,.05],[147,.12,.05]]});
+function gardenBloom(g,k,x,y,s){
+ g.save();g.translate(x,y);g.scale(s,s);
+ if(k==='tulip'){M.P(g,'M-8 -10 L-4 -5 L0 -12 L4 -5 L8 -10 C10 2 6 8 0 8 C-6 8 -10 2 -8 -10Z','#ff8d7a',2.2);M.line(g,'M-4 -1 Q-4 3 -2 5','rgba(255,255,255,.7)',2);}
+ else{const n=k==='daisy'?8:12,c=k==='daisy'?'#fffdf6':'#ffcf5a',r=k==='daisy'?7:9;for(let i=0;i<n;i++){const a=i/n*6.283;M.elI(g,Math.cos(a)*r,Math.sin(a)*r,4.4,3,c,a,1.6);}M.elI(g,0,0,k==='daisy'?4.4:6.4,k==='daisy'?4.4:6.4,k==='daisy'?'#ffd466':'#9a6540',0,1.8);}
+ g.restore();
+}
+for(const[k,story]of[['tulip','You grew these. They lean toward whoever is talking.'],['daisy','You grew these. He loves me, he loves me not, the goat ate the rest.'],['sunflower','You grew these. They turn to the window, then to the biscuits.']])
+ THINGS['garden'+k]={name:GARDENFLOWERS[k].name+' in a jar',story,on:['table','shelf','floor'],box:[-28,-74,56,78],draw(g){
+  homeShadow(g,15);M.line(g,'M-3 -16 Q-6 -34 -14 -48 M1 -16 Q1 -38 1 -58 M4 -16 Q9 -30 16 -44','#7cc163',2.8);M.P(g,'M-6 -30 C-12 -36 -18 -32 -19 -28 C-14 -25 -9 -26 -6 -30Z','#8ccf6a',1.6);
+  M.P(g,'M-12 -24 H12 Q15 -20 14 -12 L13 -2 Q0 3 -13 -2 L-14 -12 Q-15 -20 -12 -24Z','rgba(212,238,248,.85)',2.4);M.line(g,'M-8 -18 V-7','rgba(255,255,255,.9)',2.6);M.P(g,'M-13 -27 H13 V-22 H-13Z','#bfa3ec',2);
+  gardenBloom(g,k,-15,-51,.8);gardenBloom(g,k,17,-47,.8);gardenBloom(g,k,1,-61,.95);}};
+
+const gardenS=()=>{const f=SAVE.flags;if(!f.garden||typeof f.garden!=='object')f.garden={n:0,b:{}};if(!f.garden.b)f.garden.b={};return f.garden;};
+const gardenBed=i=>SAVE.flags.garden?.b?.[i];
+const gardenSteps=b=>Math.max(0,dailyDay()-b.d)+b.w-(b.l===dailyDay()?1:0);
+const gardenReady=b=>gardenSteps(b)>=(GARDENFLOWERS[b.k]?2:3);
+const gardenWet=b=>b.l===dailyDay();
+const gardenVerb=a=>{if(typeof game!=='undefined'&&game)return null;const b=gardenBed(a.bed);return!b?'Plant':gardenReady(b)?'Pick':gardenWet(b)?null:'Water';};
+/* ---------- drawing ---------- */
+live({x:GARDEN.x,y:GARDEN.y,w:260,h:190,z:'under',draw(g){
+ for(const[i,[x,y]]of GARDEN.beds.entries()){const b=gardenBed(i);g.save();g.translate(x,y);
+  M.el(g,1,4,29,15,'rgba(74,47,69,.16)');M.P(g,'M-27 -4 C-27 -13 -14 -14 0 -14 C14 -14 27 -13 27 -4 C28 8 16 13 0 13 C-16 13 -28 8 -27 -4Z',b&&gardenWet(b)?'#8a5f49':'#b98762',2.6);
+  M.line(g,'M-18 -5 Q0 -9 18 -5 M-20 3 Q0 0 20 3',b&&gardenWet(b)?'rgba(60,35,30,.35)':'rgba(110,70,45,.35)',2);g.restore();}
+}});
+live({x:GARDEN.x,y:1484,w:120,h:80,z:'sort',draw(g){g.save();g.translate(GARDEN.x,1484);M.el(g,0,2,14,4,'rgba(74,47,69,.18)');M.P(g,'M-3 0 V-26 H3 V0Z','#b9784a',2);M.P(g,'M-34 -46 H34 Q37 -34 34 -22 H-34 Q-37 -34 -34 -46Z','#fff6e4',2.4);g.font='600 13px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='#24726f';g.fillText('GARDEN',0,-29.5);g.restore();}});
+function gardenPlant(g,b){
+ const p=gardenSteps(b),wet=gardenWet(b),fl=GARDENFLOWERS[b.k],sway=Math.sin(T*1.6+b.d)*1.2;
+ if(!p&&!wet){M.P(g,'M-7 0 Q0 -9 7 0Z','#9a6d4d',1.8);return;}
+ if(!gardenReady(b)&&!p){M.line(g,`M0 0 Q0 -7 ${sway} -11`,'#6fb457',3);M.P(g,`M${sway} -11 C-4 -18 -10 -16 -11 -12 C-7 -9 -3 -9 ${sway} -11Z`,'#8ccf6a',1.6);M.P(g,`M${sway} -11 C4 -18 10 -16 11 -12 C7 -9 3 -9 ${sway} -11Z`,'#a5dc80',1.6);return;}
+ if(fl){const up=gardenReady(b);for(const[x,h]of[[-10,24],[10,27],[0,36]]){M.line(g,`M${x*.5} 0 Q${x} ${-h/2} ${x+sway} ${-h}`,'#6fb457',3);if(up)gardenBloom(g,b.k,x+sway,-h-3,.85);else M.P(g,`M${x+sway-4} ${-h+2} Q${x+sway} ${-h-11} ${x+sway+4} ${-h+2} Q${x+sway} ${-h+5} ${x+sway-4} ${-h+2}Z`,'#a5dc80',1.6);}
+  M.P(g,'M0 -6 C-8 -14 -16 -10 -18 -6 C-12 -1 -5 -1 0 -6Z','#8ccf6a',1.7);M.P(g,'M0 -6 C8 -14 16 -10 18 -6 C12 -1 5 -1 0 -6Z','#8ccf6a',1.7);return;}
+ const big=gardenReady(b)?1:p>1?.86:.66;g.save();g.scale(big,big);g.rotate(sway*.012);M.P(g,'M-3 0 V-12 H3 V0Z','#a5744a',2);M.P(g,'M-20 -14 C-27 -26 -17 -36 -9 -35 C-5 -45 9 -45 12 -35 C22 -35 26 -22 19 -14 C12 -6 -12 -6 -20 -14Z','#86c765',2.4);M.line(g,'M-13 -26 Q-10 -31 -5 -31','rgba(255,255,255,.5)',2.4);
+ if(gardenReady(b))for(const[x,y]of[[-11,-18],[11,-20],[1,-32]]){g.save();g.translate(x,y);g.scale(.72,.72);ITEMS[b.k].draw(g);g.restore();}g.restore();
+}
+/* ---------- planting, watering, picking ---------- */
+const gardenSay={gary:['Is it ready? How about now?','I will guard it. From other goats.'],pip:['I know the worms down there. They\'re pleased.','You can do it slowly. That\'s how it does it.'],dot:['Grow! Grow! ...It heard me.','I\'m also good at being damp.'],bruce:['A disciplined row. Good.','I shall not eat it. I want that noted.'],barry:['More water? I know a guy. It\'s me.','Rubber ducks need no soil. Just saying.']};
+function gardenChat(){const f=SAVE.with&&FRIENDS[SAVE.with],l=f&&gardenSay[f.id];if(l&&Math.random()<.5)garySay(l[Math.random()*2|0],f,2.8);}
+const gardenKneel=(a,name)=>show(async()=>{P.face={x:a.x<P.x?-1:1,y:0};P.pose='kneel';sfx(name);for(let i=0;i<3;i++){poof(a.x,a.y-6,name==='water'?'#92d4f2':'#b98762',4);await wait(.2);}P.pose=null;});
+function gardenChoose(a){
+ const own=FRUITS.filter(k=>has(k)&&ITEMS[k]),p=openPanel('plant');phase='panel';p.setAttribute('aria-label','What to plant');const l=node('div','plants');
+ const add=(k,name,sub,draw)=>{const b=button('',false,()=>{closePanel();gardenPut(a,k);}),c=node('canvas');b.className='plantIt';picture(c,48,48,g=>{g.translate(24,24);draw(g);});b.append(c,node('b','',name),node('span','',sub));l.append(b);};
+ for(const k in GARDENFLOWERS)add(k,GARDENFLOWERS[k].name,'Seeds',g=>gardenBloom(g,k,0,0,1.35));
+ for(const k of own)add(k,ITEMS[k].name,'You have '+SAVE.bag[k],g=>{g.scale(1.4,1.4);ITEMS[k].draw(g);});
+ p.append(node('h2','','What goes in here?'),node('p','soft',own.length?'One fruit in, three or more out.':'The seeds are free. You can also plant fruit you shake from a tree.'),l,button('Not now',false,closePanel));
+}
+function gardenPut(a,k){if(gardenBed(a.bed)||!GARDENFLOWERS[k]&&!use(k))return;gardenS().b[a.bed]={k,d:dailyDay(),w:0,l:0};logIt('garden','plant');saveGame();gardenKneel(a,'dig').then(gardenChat);}
+function gardenAct(a){
+ const b=gardenBed(a.bed);if(!b)return gardenChoose(a);
+ if(!gardenReady(b)){if(gardenWet(b))return;b.w++;b.l=dailyDay();logIt('garden','water');saveGame();gardenKneel(a,'water').then(()=>{const s=gardenS();if(!s.told){s.told=1;toast('It grows overnight. Water helps');}else gardenChat();});return;}
+ const s=gardenS();delete s.b[a.bed];s.n=(s.n||0)+1;logIt('garden','pick');P.pose=null;poof(a.x,a.y-26,'#8ccf6a',12);
+ if(GARDENFLOWERS[b.k])giveThing('garden'+b.k);
+ else{const n=b.w>1?4:3;gain(b.k,n,true);toast(ITEMS[b.k].name+' x '+n,b.k);if(Math.random()<.17){gain('goldfruit',1,true);setTimeout(()=>toast('And a golden one!','goldfruit'),1900);}}
+}
+for(const[i,[x,y]]of GARDEN.beds.entries())actor({id:'bed'+i,bed:i,x,y:y+2,near:50,size:1,low:true,tall:46,verb:gardenVerb,act:gardenAct,draw(g,a){const b=gardenBed(a.bed);if(b)gardenPlant(g,b);}});
+setTimeout(()=>{
+ const spot=f=>{const i=GARDEN.beds.findIndex((q,i)=>f(gardenBed(i)));return i<0?null:{x:GARDEN.beds[i][0],y:GARDEN.beds[i][1]+4,up:60};};
+ GUIDES.push({id:'gardenpick',late:1,where(){const q=SAVE.flags.garden&&spot(b=>b&&gardenReady(b));return q?{...q,text:'Something grew in the garden'}:null;}});
+ GUIDES.push({id:'garden',late:2,where(){return SAVE.flags.garden||!SAVE.book.length?null:{...spot(b=>!b),text:'Six empty garden beds'};}});
+},0);
 
 /* ================= SIGNS OF LIFE =================
    Smoke, lit windows, laundry, a kettle, a radio, chalk, checkers, footprints. All small, drawn only when on screen,
@@ -6683,6 +6878,44 @@ document.addEventListener('visibilitychange',()=>{
 setInterval(musicTick,200);
 addEventListener('befriend',()=>setTimeout(()=>musicPhrase('friend'),950));   // after the little sound of the heart
 if(navigator.audioSession)try{navigator.audioSession.type='ambient';}catch(e){}   // never stops a podcast she has on, and stays quiet with the ring switch
+
+/* ================= THE OLD DAYS =================
+   Eight small things left from the night the buses drove everybody out, and from the nine weeks since they came home.
+   Finding one also gives a neighbor something new to say (their line waits in OLDSAY). All eight: the town photo for the treehouse.
+   Has to agree with Eli's game: an autumn evening, purple fog, Driver Pat's promise on the bus timetable, Eli, Maya, Jun and Dev left behind, nobody hurt.
+   Saved: SAVE.flags.old = {id:1}. This file stands alone. */
+const OLDDAYS=[
+ {id:'bus',x:1360,y:1050,title:'The old bus stop',text:'A new timetable. Under it, the old one, with pencil on it: "We will come back for you. Promise. Driver Pat." Somebody has added a tick, very neatly.',
+  draw(g){placeInk(g,[0,0,0,-48],'#8d86a8',3.4);placeBox(g,-13,-62,26,20,'#ffd466',4,2.2);placeBox(g,-8,-57,16,8,'#fff6e4',2,1.4);placeEgg(g,-5,-47,2,2,OUT);placeEgg(g,5,-47,2,2,OUT);placeBox(g,-8,-36,16,14,'#fffaf0',1,1.6);placeLine(g,[-5,-32,5,-32],'#a79bb0',1.4);placeLine(g,[-5,-28,-1,-25,6,-34],'#24a06f',2.2);}},
+ {id:'case',x:1690,y:1110,title:'A suitcase',text:'Packed in four minutes, it says on the label. Inside: one boot, a trumpet, a framed photo of a dog, and the dog\'s own pillow. Never unpacked. "In case."',
+  draw(g){placeBox(g,-18,-24,36,24,'#ff9f7a',5,2.4);placeInk(g,[-6,-24,-6,-30,6,-30,6,-24],'#b9784a',2.6);placeLine(g,[-9,-23,-9,-1],'#b9784a',3);placeLine(g,[9,-23,9,-1],'#b9784a',3);placeBox(g,-5,-16,11,8,'#fff6e4',1,1.4);}},
+ {id:'post',x:700,y:1890,title:'How tall we were',text:'Pencil lines on a post, one every birthday. Then a gap, with "away" written very small. The next line is a whole hand higher. Somebody drew a star on it.',
+  draw(g){placeBox(g,-7,-54,14,54,'#dcae7c',2,2.4);for(const y of[-10,-16,-22,-27])placeLine(g,[-4,y,4,y],'#6b4426',1.6);placeLine(g,[-4,-42,4,-42],'#ff7e67',2.4);placeText(g,'★',0,-44,10,'#ffcf3b');}},
+ {id:'mittens',x:2590,y:1350,title:'Left on bus 5',text:'A box of thirty-one mittens. None of them match. A note: "Please don\'t sort these. We like how they all came home together."',
+  draw(g){placeBox(g,-18,-18,36,18,'#e0b88a',2,2.4);['#ff9fb8','#8fc7e6','#ffd466','#8cc7a1'].forEach((c,i)=>{placeEgg(g,-12+i*8,-21-(i%2)*3,4.6,6,c,1.7);placeEgg(g,-7.5+i*8,-18-(i%2)*3,2,2.6,c,1.3);});placeText(g,'BUS 5',0,-5,9,OUT);}},
+ {id:'jars',x:1420,y:2100,title:'Candle jars',text:'Nobody had power the first night back. So everybody put a candle in a jar, and one jar led to the next, all the way down the street. They still light them. They say it\'s for the moths.',
+  draw(g){for(const[x,y,c]of[[-16,-2,'#ffb8cd'],[-1,2,'#ffe08f'],[14,-3,'#b9dff5']]){if(SAVE.clock>.78||SAVE.clock<.03){g.globalAlpha=.35+.08*Math.sin(T*5+x);gOval(g,x,y-8,17,14,'#ffe9a0');g.globalAlpha=1;}placeBox(g,x-6,y-15,12,15,c,3,1.8);placeEgg(g,x,y-7+Math.sin(T*6+x)*.4,2.2,3.6,'#ff9440',1);}}},
+ {id:'map',x:3640,y:1290,title:'A map on a board',text:'"MAPLEWOOD, by Maya." Every street, every shortcut, and a dotted line where four kids walked. In a corner, in different ink: "Thank you for minding the place while we were out."',
+  draw(g){placeInk(g,[-18,0,-18,-20],'#b9784a',3.4);placeInk(g,[18,0,18,-20],'#b9784a',3.4);placeBox(g,-25,-50,50,32,'#fff6e4',3,2.4);placeLine(g,[-19,-28,-8,-40,3,-30,17,-43],'#92c8e8',3);g.setLineDash([3,3]);placeLine(g,[-18,-42,-4,-26,18,-28],'#ff7e67',2);g.setLineDash([]);placeText(g,'x',17,-24,10,'#ff7e67');}},
+ {id:'gloom',x:2530,y:2040,title:'The last of the Gloom',text:'A jam jar with a bit of purple fog in it. The label says "Do not open." Under that: "It\'s fine, it only wanted a flower." There is a daisy in it.',
+  draw(g){placeBox(g,-14,-6,28,8,'#dcae7c',2,2);placeBox(g,-10,-28,20,23,'#d9c6f5',5,2.2);for(let i=0;i<3;i++){g.globalAlpha=.55;gOval(g,Math.sin(T*.8+i*2)*4,-12-i*4,5.5,3.6,'#a47be0');}g.globalAlpha=1;placeLine(g,[0,-24,2,-38],'#6db457',2.4);for(let i=0;i<7;i++){const a=i*.898;placeEgg(g,2+Math.cos(a)*4.6,-42+Math.sin(a)*4.6,2.7,2.7,'#fff',1.2);}placeEgg(g,2,-42,2.8,2.8,'#ffcf5a',1.1);}},
+ {id:'photo',x:1300,y:810,title:'Everybody, the day after',text:'The whole town in one photo, squinting. Half of them have their eyes shut. In the front row somebody has left a gap, about one person wide, and nobody has ever said who it\'s for.',
+  draw(g){placeInk(g,[0,0,0,-24],'#b9784a',4);placeBox(g,-27,-54,54,34,'#b9784a',3,2.4);placeBox(g,-22,-50,44,26,'#cdeaf6',1,1.4);['#ff9fb8','#ffd466','#8cc7a1','#bfa3ec','#ff9f7a','#8fc7e6'].forEach((c,i)=>placeEgg(g,-17+i*7,-38+(i%2)*2,3.6,4.4,c,1.2));for(const x of[-15,-7,9,16])placeEgg(g,x,-28,3.8,4,'#fff6e4',1.2);}},
+];
+const OLDSAY={bus:['morton','You read the bus stop? I posted something there once. It left at 3:15. I still think it was a good system.'],case:['rozbert','That suitcase by the road? Bert keeps one by our door. There\'s a sandwich in it. A new one every day, so I\'m not worried.'],post:['basil','The height marks. I measured myself after. There isn\'t a post.'],mittens:['brenda','I was on bus 5. Somebody\'s child held my wing the whole way. I still have the mitten. Don\'t write that down.'],
+ jars:['vesper','The night of the jars. I flew over a line of light, with everybody standing next to it. That\'s when I thought: a kiosk.'],map:['lou','The four kids crossed here. Not on the ferry. On Harold. I gave them a wave each, and they were very polite about the ferry.'],gloom:['wendell','There\'s a jar with some old fog in it. The bees visit. I asked them why. They said it hums back.'],photo:['gus','I\'m in the photo. I\'m the one who isn\'t. I got there just as they were folding up the chairs.']};
+const oldHas=id=>!!SAVE.flags.old?.[id],oldCount=()=>OLDDAYS.filter(o=>oldHas(o.id)).length;
+for(const o of OLDDAYS){
+ live({x:o.x,y:o.y-26,w:80,h:90,z:'sort',sortY:o.y,draw(g){g.save();g.translate(o.x,o.y);gShadow(g,2,1,17,5);o.draw(g);if(!oldHas(o.id)&&(T*.6+o.x)%3<.7){const k=Math.sin(((T*.6+o.x)%3)/.7*3.14);placeText(g,'✦',18,-38,8+k*7,'#fff6e4');}g.restore();}});
+ thing({x:o.x,y:o.y+12,r:50,up:66,verb:'Look',title:o.title,text:o.text,act(){if(oldHas(o.id))return;const f=SAVE.flags;if(!f.old||typeof f.old!=='object')f.old={};f.old[o.id]=1;logIt('found old',o.id);sfx('find');poof(o.x,o.y-28,'#ffd466',8);const n=oldCount();
+  if(n<OLDDAYS.length)toast('Old days: '+n+' of '+OLDDAYS.length);else{giveThing('oldphoto',true);toast('A photo with you in it, for the treehouse');}saveGame();}});
+}
+THINGS.oldphoto={name:'Everybody, again',story:'They took it again. Same day of the week, same squinting. The gap in the front row is you.',on:['wall'],box:[-44,-34,88,66],draw(g){
+ M.P(g,'M-42 -32 H42 V30 H-42Z','#b9784a',2.8);M.P(g,'M-35 -25 H35 V23 H-35Z','#cdeaf6',1.8);M.P(g,'M-35 10 Q0 4 35 10 V23 H-35Z','#a9d77a',0);
+ ['#ff9fb8','#ffd466','#8cc7a1','#bfa3ec','#ff9f7a','#8fc7e6','#e8c194'].forEach((c,i)=>{M.elI(g,-27+i*9,-6+(i%2)*3,5,6.4,c,0,1.5);});for(const x of[-25,-14,14,25])M.elI(g,x,9,5,6,'#fff6e4',0,1.5);
+ M.elI(g,0,12,5.4,8,'#24726f',0,1.6);M.elI(g,0,2,5.6,5.4,'#3a2a3c',0,1.6);M.elI(g,0,4,4.2,3.6,'#ffdcc0',0,0.01);M.heart(g,0,-18,.5,'#ff7e67',1.2);}};
+setTimeout(()=>{for(const id in OLDSAY)PPLP[OLDSAY[id][0]].talk.push(['old:'+id,OLDSAY[id][1]]);},0);   // the neighbors load after this file
+setTimeout(()=>GUIDES.push({id:'olddays',late:2,where(){if(!SAVE.book.length||oldCount())return null;const o=[...OLDDAYS].sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];return{x:o.x,y:o.y+12,up:76,text:'Something left from the old days'};}}),0);
 
 /* ================= CLOTHES: HOW THEY LOOK =================
    WEAR.hat.beret = {name, line (what she thinks of it), cols:[...], ...how it's drawn}. Five kinds: hat, top, bot (bottoms), face and acc (both in the tab Extras), full.
@@ -7137,6 +7370,53 @@ function wearFrame(){
 }
 addEventListener('shape',()=>{DRESSUI.key='';if(DRESSUI.on)wearGrid();});
 
+/* ================= THE MAPLEWOOD MUMBLER =================
+   The town notices by the lemonade stand become a daily paper. One issue for every real day: up to two pieces about what the player has done, news about the neighbors, the weather, small ads.
+   Saved: SAVE.flags.paper = {d: the day of this issue, n: issues read, p:[deeds in this issue], h:{deed:1 once it has been in}}
+   No names of the player: the paper says "our neighbor in the treehouse". This file stands alone: without it the board has its old notice. */
+const PAPERDEEDS=[
+ ['sign',()=>SAVE.flags.sign,'SIGN GOES UP ON TREEHOUSE','It says there is room for one more. Our reporter counted the rooms. There is one. "It\'s the thought," said a mole, to a lamppost.'],
+ ['gary',()=>isFriend('gary'),'GOAT HAS FRIEND','A goat at Honeydew Farm confirms he has a friend. He confirmed it to everyone, twice, and then to a fence. The oranges are safe, he adds. Do not ask about the oranges.'],
+ ['minmin',()=>SAVE.friends.minmin?.home,'SMALL TABBY MOVES INTO TREEHOUSE','She inspected every shelf and pushed one thing off each. This is understood to mean yes.'],
+ ['momo',()=>SAVE.friends.momo?.home,'ROUND CAT FOUND, STILL ROUND','He was not lost, his office says. He was "between lunches." The treehouse has reinforced one cushion.'],
+ ['pip',()=>isFriend('pip'),'BUSH ON ELM TURNS OUT TO BE HEDGEHOG','Neighbors who have been saying good morning to it for weeks feel they were right all along.'],
+ ['dot',()=>isFriend('dot'),'SPEAKER AT DRIVE-IN BLINKS','Investigators found a small green slime and lost to it at hide and seek. Four times.'],
+ ['bruce',()=>isFriend('bruce'),'PONY REPORTS FOR DUTY','He is very small and very serious, and has inspected the parade. The parade is standing up straighter.'],
+ ['barry',()=>isFriend('barry'),'BUBBLES SEEN OVER CREEK','Residents are asked not to worry. It is a monster, but it\'s bath night.'],
+ ['chair',()=>SAVE.things.armchair,'ARMCHAIR LEAVES BUSH','It was carried up a ladder by one person. The ladder has asked for a day off.'],
+ ['ferry',()=>pplData().lou?.f>=2,'FERRY FULL','For the first time in thirty-nine years the ferry carried a passenger. The captain has asked us to print the word again. Passenger.'],
+ ['mail',()=>pplData().morton?.f>=5,'LETTER FROM 1987 DELIVERED','"The service is very fast lately," says a frog. The mole responsible would like to thank whoever has the feet.'],
+ ['page',()=>pplData().gus?.f>=3,'TUBA FINDS PAGE TWO','It was in the corn. Page two is four bars of rest. Critics call it his best work.'],
+ ['honey',()=>pplData().vesper?.f>=3,'KIOSK COCOA IMPROVES, NOBODY SLEEPS','A shy source supplied the honey. He has asked not to be named, looked at, or thanked too loudly.'],
+ ['garden',()=>SAVE.flags.garden?.n,'SOMETHING GREW BEHIND MAPLE STREET','Six beds, one watering can and a great deal of patience. Mr. Alder set a clock by it. It was late.'],
+ ['tree',()=>SAVE.flags.shakes>=10,'TREES REPORT BEING SHAKEN','"It was firm but friendly," said a pear tree. Fruit has since been turning up in people\'s hands, along with a smile.'],
+ ['game',()=>Object.values(SAVE.flags.games||{}).some(g=>Array.isArray(g)&&g[1]>0),'MEDAL WON, RIBBON IRONED','The squirrel with the basket says it was close. The squirrel says that to everybody.'],
+ ['finds',()=>typeof findsHave==='function'&&findsHave()>=5,'SOMEBODY IS DRAWING THE BEETLES','Five small residents have now had their portrait done. One has asked for a copy, "but bigger."'],
+ ['doors',()=>Object.keys(SAVE.flags.doors||{}).length>=4,'KNOCKING REPORTED, WELCOMED','Four households confirm that somebody came to the door just to say hello. Doormats have sold out.'],
+ ['old',()=>Object.keys(SAVE.flags.old||{}).length>=4,'WHO REMEMBERS THE NIGHT OF THE BUSES?','Somebody has been reading the old notes around town, slowly, all the way to the end. It has started people talking. Mostly to each other.'],
+ ['photo',()=>(bookStore.get('-photos',[])||[]).length,'TOWN PHOTOGRAPHED','The town would like to say it had its eyes closed and could we go again.'],
+];
+const PAPERNEWS=[()=>pplData().dash?.st>=4&&['Sport','The Saturday race was won by everybody, after stopping to look at a boat.'],()=>pplData().rozbert?.st>=5&&['Property','Two raccoons have a house. They can be found outside it, on the sofa.'],()=>pplData().crumb?.st>=4&&['Business','Crumb\'s has a second shelf. The plant on it is not for sale. The plant is thriving.'],
+ ()=>['Property','A sofa was seen going west on Maple Street. It was seen again going east. It is looking for somewhere with a view.'],()=>['Parade','The ducks have set a date for setting the date.'],()=>['Sport','A snail has passed the second umbrella. Crowds are gathering, in case it is the third by the weekend.'],()=>['Lost and found','Still at the hall: forty casserole dishes. Nobody is saying whose. One of them is warm.'],
+ ()=>['Music','Tonight at eight: the tuba. Bring a cushion. Bring a book. Bring a friend for when it starts.'],()=>['Traffic','The hole on Elm has been moved again. Drivers liked it better by the tree.'],()=>['School','The children have voted to keep the clock in the gym as it is. It is always nearly home time.'],()=>['Farm','The pumpkins Gerald and Linda send each other their regards. They are said to be very well rounded.']];
+const PAPERSKY=['Sun, with a cloud that only wants to look.','Warm. The shade is taken until three.','A light wind, going the same way as you.','Clear. You will be able to see the hill, and it will see you.','Soft, with spells of cat.','Bright, then golden, then somebody turns on the porch lights.','No fog. We still print that every day. We like printing it.'];
+const PAPERADS=['WANTED: a second mitten. Any.','FOR SALE: umbrella. Sold once. Came back.','FREE: advice. Ask the clam.','FOUND: one roller skate, going fast.','LESSONS: how to wave. Beginners welcome. See the frog.','SWAP: my pie for your pie.','TO THE PERSON who swept my step: I know it was you, Basil. Thank you.','ROOM TO LET. Ask at the treehouse. We hear there\'s one more.','LOST: my train of thought. It was blue.','THANK YOU to everyone who came home.'];
+const paperS=()=>{const f=SAVE.flags;if(!f.paper||typeof f.paper!=='object')f.paper={d:-1,n:0,p:[],h:{}};return f.paper;};
+const paperNew=()=>(SAVE.flags.paper?.d??-1)!==dailyDay();
+function paperIssue(){const s=paperS(),day=dailyDay();if(s.d!==day){s.d=day;s.n++;s.p=PAPERDEEDS.filter(d=>!s.h[d[0]]&&d[1]()).slice(-2).reverse().map(d=>d[0]);for(const k of s.p)s.h[k]=1;saveGame();}return s;}
+function paperOpen(){
+ const s=paperIssue(),day=s.d,p=openPanel('paper');phase='panel';p.setAttribute('aria-label','The Maplewood Mumbler');logIt('read','the paper');sfx('place');
+ const b=node('div','sheet'),lead=s.p.map(k=>PAPERDEEDS.find(d=>d[0]===k)).filter(Boolean),pick=(l,n)=>l[((day*7+n)%l.length+l.length)%l.length];
+ b.append(node('h2','','The Maplewood Mumbler'),node('p','dateline',bookDay(Date.now())+'. Price: one kind word.'));
+ if(!lead.length)lead.push(s.n<2?[0,0,'WELCOME BACK','Nine weeks since the buses brought us home. Please collect your casserole dishes from the hall.']:[0,0,['NOTHING HAPPENED YESTERDAY','ALL QUIET, SAY ALL','DAY GOES WELL'][day%3],['It was lovely. We may do it again tomorrow.','Our reporter walked the whole town and was given a biscuit at every stop. There was no time for news.','Nobody can say exactly why. Several people blame the light.'][day%3]]);
+ for(const[i,d]of lead.entries())b.append(node(i?'h4':'h3','',d[2]),node('p','',d[3]));
+ const done=PAPERNEWS.map(f=>f()).filter(Boolean),a=pick(done,0),c=pick(done,3);for(const n of a===c?[a]:[a,c]){const q=node('p');q.append(node('b','',n[0]+'. '),n[1]);b.append(q);}
+ const w=node('p');w.append(node('b','','Weather. '),pick(PAPERSKY,1));b.append(w,node('p','ads',pick(PAPERADS,0)+'  '+pick(PAPERADS,4)));p.append(b,button('Fold it up',true,closePanel));
+}
+{const t=KIT.things.find(o=>o.title==='Town notices');if(t){t.verb=undefined;Object.defineProperty(t,'verb',{get:()=>paperNew()?'Read paper':'Read again'});t.text=null;t.act=paperOpen;
+ live({x:t.x,y:t.y-60,w:60,h:60,z:'over',draw(g){if(!paperNew()||phase==='title')return;const y=t.y-104+Math.sin(T*2.4)*2.5;g.save();g.translate(t.x,y);g.rotate(-.12);placeBox(g,-12,-9,24,18,'#fffaf0',2,2);placeLine(g,[-8,-4,8,-4],OUT,2);placeLine(g,[-8,1,2,1],'#a79bb0',1.4);placeLine(g,[-8,5,6,5],'#a79bb0',1.4);g.restore();}});
+ setTimeout(()=>GUIDES.push({id:'paper',late:2,where(){return SAVE.flags.sign&&!SAVE.flags.paper?{x:t.x,y:t.y,up:100,text:'The town has a newspaper'}:null;}}),0);}}
+
 /* ================= THE NEIGHBORS: DRAWINGS =================
    PPLART.morton(g,o) and nine more. Feet at 0,0, facing right, 60 to 120 units tall like the friends in m-art.js.
    o is the neighbor (or a small object): walk, moving, mood, look, face, id, and o.doing: 'nap','sit','read','water','fish','sweep','eat','look','play','hang','work' */
@@ -7553,7 +7833,7 @@ EACH.push(dt=>{
 function pplChatEnd(){pplTalkers.clear();pplChat=null;}
 /* ================= TALKING ================= */
 const pplTime=()=>{const t=SAVE.clock;return t<.24||t>.965?'m':t<.68?'d':t<.82?'s':'e';};
-function pplIf(a,w){if(!w)return true;if(w[0]==='@')return pplMet(w.slice(1));const asleep=a.id==='vesper'&&a.doing==='hang';
+function pplIf(a,w){if(!w)return true;if(w.startsWith('old:'))return !!SAVE.flags.old?.[w.slice(4)]&&!(a.id==='vesper'&&a.doing==='hang');if(w[0]==='@')return pplMet(w.slice(1));const asleep=a.id==='vesper'&&a.doing==='hang';
  if(w==='sleep')return asleep;if(/^[mdse]$/.test(w))return !asleep&&w===pplTime();if(asleep)return false;
  if(w==='sign')return !!SAVE.flags.sign;if(w==='cats')return !!SAVE.flags.sign||pplS(a.id).n>2;if(w==='chair')return !!SAVE.things.armchair;if(w==='garymet')return !!SAVE.friends.gary?.met&&!isFriend('gary');if(w==='fav')return pplS(a.id).f>=(PPLFAVORS[a.id]?.done||99);if(w==='often')return pplS(a.id).n>=9;
  if(w==='letter')return pplData().morton?.f>{basil:1,lou:2,vesper:3}[a.id];if(w==='guard')return a.st===PPLGUARD;if(w==='running')return P.jog>.2||pplS(a.id).n>3;return isFriend(w);}
@@ -8172,6 +8452,7 @@ const RELEASES=[
  {n:2,items:['Zoom in and out: the + and - buttons, or two fingers','A little compass in the corner knows where to go next. Tap it and follow the paw prints','The game tells you when there\'s something new']},
  {n:3,items:['Roll! Tap again as you land','Shake trees and share the fruit','Minmin and Momo went out. Find them?','Ten new neighbors to meet','Music, daily mail and a stamp card','Save a copy of your game in Settings']},
  {n:4,items:['36 things to wear. Try the wardrobe','Someone round lives in a bush. Sit down','Play hide and seek at the drive-in','Ride a very small, very serious pony','Cross the water in a big soap bubble','Four small games, and 30 rare finds']},
+ {n:5,items:['Six garden beds. Plant something','A camera, and an album in your book','Knock on doors. Somebody is home','The town has a daily newspaper','Eight things left from the old days','Neighbors remember more']},
 ];
 const RELEASE=RELEASES[RELEASES.length-1].n;
 let newsUsed=0;try{newsUsed=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
@@ -8187,13 +8468,14 @@ function newsStart(){const from=newsUsed||(hasSave?1:RELEASE);const items=newsSi
    What's in it: minutes per place, places never seen, walking around without finding anything ("lost"), taps on things that don't answer,
    hints used, and where each visit ended. Nothing about the person or the phone apart from the screen size.
    Other files can add: logIt('kind','what') counts it. */
-const LOGKEY=SAVEKEY+'-log',LOG={visits:0,sec:0,zones:{},dead:{},lost:[],ends:[],count:{},since:''};
+const LOGKEY=SAVEKEY+'-log',LOG={visits:0,sec:0,zones:{},dead:{},lost:[],ends:[],count:{},since:'',goal:{},step:{},slow:[0,0]};
 try{Object.assign(LOG,JSON.parse(localStorage.getItem(LOGKEY))||{});}catch(e){}
 let logOn=0,logTrack=[],logActs=0,logLostAt=-1e9,logMiss=null,logT=0;
 const logBump=(o,k,n=1)=>{o[k]=Math.round(((o[k]||0)+n)*10)/10;};
-function logIt(kind,what){logBump(LOG.count,kind+(what?':'+what:''));}
+let logLast='';
+function logIt(kind,what){if(!/^hint/.test(kind))logLast=(kind+' '+(what||'')).trim();const e=logOn&&LOG.ends[LOG.ends.length-1];if(e&&!/^hint/.test(kind))e.did=(e.did||0)+1;logBump(LOG.count,kind+(what?':'+what:''));}
 function logPlace(x=P.x,y=P.y){if(SAVE.home.in&&phase==='home')return'Inside the treehouse';if(Math.hypot(x-TREEHOUSE.x,y-TREEHOUSE.y)<320)return'Treehouse';let n=null,d=420;for(const s of KIT.sights){const q=Math.hypot(x-s.x,y-s.y);if(q<d){d=q;n=s;}}return n?n.name:'around '+(AREAS[areaAt(x,y)]?.name||'the edge');}
-function logKeep(){const e=LOG.ends[LOG.ends.length-1];if(logOn&&e)Object.assign(e,{at:logPlace(),min:Math.round((LOG.sec-e.s0)/6)/10,goal:guideNow()?.id||''});try{localStorage.setItem(LOGKEY,JSON.stringify(LOG));}catch(e){}}
+function logKeep(){const e=LOG.ends[LOG.ends.length-1];if(logOn&&e)Object.assign(e,{at:logPlace(),min:Math.round((LOG.sec-e.s0)/6)/10,goal:guideNow()?.id||'',last:logLast});try{localStorage.setItem(LOGKEY,JSON.stringify(LOG));}catch(e){}}
 function logDead(what,x,y){const k=what+' @'+Math.round(x/40)*40+','+Math.round(y/40)*40;logBump(LOG.dead,k);const all=Object.entries(LOG.dead);if(all.length>60)LOG.dead=Object.fromEntries(all.sort((a,b)=>b[1]-a[1]).slice(0,40));}
 // a tap that found nothing to do. Walking works that way too, so it only counts on somebody who has nothing to say, or again and again on one spot
 function logTap(p){
@@ -8203,23 +8485,46 @@ function logTap(p){
 function logUpdate(dt){
  if(document.hidden||phase==='title')return;
  if(!logOn){logOn=1;LOG.visits++;LOG.since=LOG.since||new Date().toISOString().slice(0,10);LOG.ends.push({s0:LOG.sec,day:new Date().toISOString().slice(0,10)});LOG.ends=LOG.ends.slice(-6);}
- LOG.sec+=dt;logT+=dt;if(logT<2)return;const step=logT;logT=0;logBump(LOG.zones,logPlace(),step);
+ LOG.sec+=dt;logT+=dt;LOG.slow[0]++;if(dt>=.045)LOG.slow[1]++;if(logT<2)return;const step=logT;logT=0;logBump(LOG.zones,logPlace(),step);logSteps();
+ if(phase==='play'&&!busy){const g=guideNow();if(g)logBump(LOG.goal,g.id,step);}
  if(phase!=='play'||busy){logTrack=[];logActs=0;return;}
  // lost: two minutes of walking, never far, and nothing found
  logTrack.push([P.x,P.y]);if(logTrack.length>60)logTrack.shift();if(logActs){logActs=0;logTrack=[];}
  if(logTrack.length>=60&&T-logLostAt>180){let l=0;for(let i=1;i<logTrack.length;i++)l+=Math.hypot(logTrack[i][0]-logTrack[i-1][0],logTrack[i][1]-logTrack[i-1][1]);
   const a=logTrack[0];if(l>2200&&Math.hypot(P.x-a[0],P.y-a[1])<l*.4){logLostAt=T;LOG.lost.push([logPlace(),guideNow()?.id||'-']);LOG.lost=LOG.lost.slice(-12);dispatchEvent(new CustomEvent('lost'));}}
 }
-function logText(){
+// how long each step with a friend took: a step that takes far longer than the others is where people get stuck
+const logWas={};
+function logSteps(){for(const f of Object.values(FRIENDS)){const s=SAVE.friends[f.id];if(!s||!s.met)continue;const k=f.id+' '+(s.home?'home':s.friend?'friend':s.step),w=logWas[f.id];if(!w)logWas[f.id]={k,t:LOG.sec};else if(w.k!==k){LOG.step[w.k]=Math.round((LOG.step[w.k]||0)+LOG.sec-w.t);w.k=k;w.t=LOG.sec;}}}
+// everything there is to do, and whether it has ever been tried
+const LOGTRY={roll:'the roll',shook:'shaking a tree',snack:'sharing fruit','talked to':'talking to a neighbor',favor:'a favor',mail:'the mail',visitor:'the visitor of the day',finds:'rare finds',game:'the games','opened:wardrobe':'the wardrobe',pet:'petting a friend',garden:'the garden',photo:'the camera',knocked:'knocking on doors','found old':'the old days',read:'the newspaper'};
+const logTried=k=>Object.keys(LOG.count).some(c=>c===k||c.startsWith(k+':')||c.startsWith(k+' '));
+// the short version: what somebody who makes the game should look at first
+function logWorth(){
+ const out=[],g=guideNow(),t=g&&LOG.goal[g.id]||0,min=s=>Math.round(s/60)+' minutes';
+ if(t>480)out.push('Stuck? "'+g.text+'" has been the next thing for '+min(t));
+ const slow=Object.entries(LOG.step).filter(([k,v])=>v>600&&!/home|friend/.test(k)).sort((a,b)=>b[1]-a[1])[0];if(slow)out.push('Slowest step: '+slow[0]+', '+min(slow[1]));
+ if(LOG.lost.length>1)out.push('Wandered without finding anything '+LOG.lost.length+' times, last near '+LOG.lost.at(-1)[0]);
+ const d=Object.entries(LOG.dead).sort((a,b)=>b[1]-a[1])[0];if(d&&d[1]>2)out.push('Keeps tapping '+d[0]+' and nothing happens');
+ const e=LOG.ends.filter(e=>e.min!==undefined&&e.min<4);if(LOG.ends.length>2&&e.length>LOG.ends.length/2)out.push('Most visits are under 4 minutes');
+ if(LOG.sec>1800){const n=Object.keys(LOGTRY).filter(k=>!logTried(k)).map(k=>LOGTRY[k]);if(n.length)out.push('Never tried, after '+min(LOG.sec)+': '+n.join(', '));}
+ if(LOG.slow[0]>2000&&LOG.slow[1]/LOG.slow[0]>.08)out.push('The game stutters here: '+Math.round(LOG.slow[1]/LOG.slow[0]*100)+'% slow frames');
+ return out;
+}
+function logText(all){
  logKeep();const m=s=>s<90?Math.round(s)+'s':Math.round(s/60)+'m',z=Object.entries(LOG.zones).sort((a,b)=>b[1]-a[1]),never=['Treehouse',...KIT.sights.filter(s=>s.x<4560&&s.y>0&&s.y<4800).map(s=>s.name)].filter(n=>!LOG.zones[n]);
  const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>k+(v>1?' x'+v:'')).join('; ');
- return[`Played: ${LOG.visits} visit${LOG.visits===1?'':'s'}, ${m(LOG.sec)}, since ${LOG.since||'today'}. Release ${RELEASE}.`,
+ const worth=logWorth(),cut=all?99:9;return[worth.length&&'Worth a look: '+worth.join('. ')+'.',`Played: ${LOG.visits} visit${LOG.visits===1?'':'s'}, ${m(LOG.sec)}, since ${LOG.since||'today'}. Release ${RELEASE}.`,
   `Next up: ${guideNow()?.id||'nothing'}. Friends: ${Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.id+(f.s.friend?' yes':' '+f.s.step)).join(', ')||'none yet'}.`,
-  z.length&&'Time: '+z.slice(0,9).map(([k,v])=>k+' '+m(v)).join(', ')+'.',never.length&&'Never been: '+never.slice(0,14).join(', ')+(never.length>14?' and '+(never.length-14)+' more':'')+'.',
-  LOG.lost.length&&'Wandering: '+LOG.lost.slice(-5).map(l=>l[0]+' ('+l[1]+')').join('; ')+'.',Object.keys(LOG.dead).length&&'No answer from: '+top(LOG.dead,7)+'.',
-  Object.keys(LOG.count).length&&'Did: '+top(LOG.count,10)+'.',LOG.ends.length&&'Stopped at: '+LOG.ends.slice(-4).map(e=>(e.at||'?')+' after '+(e.min||0)+'m').join('; ')+'.'].filter(Boolean).join('\n').slice(0,1500);
+  z.length&&'Time: '+z.slice(0,cut).map(([k,v])=>k+' '+m(v)).join(', ')+'.',never.length&&'Never been: '+never.slice(0,all?99:14).join(', ')+(!all&&never.length>14?' and '+(never.length-14)+' more':'')+'.',
+  LOG.lost.length&&'Wandering: '+LOG.lost.slice(-5).map(l=>l[0]+' ('+l[1]+')').join('; ')+'.',Object.keys(LOG.dead).length&&'No answer from: '+top(LOG.dead,all?40:7)+'.',
+  Object.keys(LOG.count).length&&'Did: '+top(LOG.count,all?200:10)+'.',LOG.ends.length&&'Stopped at: '+LOG.ends.slice(all?-6:-4).map(e=>(e.at||'?')+' after '+(e.min||0)+'m'+(all?' ('+(e.day||'')+', '+(e.did||0)+' things done, last: '+(e.last||'nothing')+', next was: '+(e.goal||'nothing')+')':'')).join('; ')+'.',all&&Object.keys(LOG.step).length&&'Time per step: '+Object.entries(LOG.step).map(([k,v])=>k+' '+m(v)).join(', ')+'.',all&&Object.keys(LOG.goal).length&&'Time with each hint up: '+Object.entries(LOG.goal).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+m(v)).join(', ')+'.',all&&`Screen ${W}x${H}, ${Math.round(LOG.slow[1]/Math.max(1,LOG.slow[0])*100)}% slow frames.`].filter(Boolean).join('\n').slice(0,all?12000:1500);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)logKeep();});addEventListener('pagehide',logKeep);setInterval(()=>{if(logOn)logKeep();},20000);
+// Settings > Play log: read all of it, copy it, or wipe it
+function logPage(){const o=node('div');o.id='logPeek';const pre=node('pre','',logText(true)),said=node('p','soft','It stays on this phone until you copy it and send it to somebody. It shows what works in the game and what doesn\'t.'),acts=node('div','acts');
+ acts.append(button('Copy',true,async()=>{let ok=false;try{await navigator.clipboard.writeText('Room for One More: a play log\n'+pre.textContent);ok=true;}catch(e){}if(!ok){const r=document.createRange();r.selectNodeContents(pre);const s=window.getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy');}catch(e){}}said.textContent=ok?'Copied. Paste it into a message.':'Hold a finger on the text to copy it.';}),
+  button('Wipe it',false,()=>{Object.assign(LOG,{visits:1,sec:0,zones:{},dead:{},lost:[],ends:[{s0:0,day:new Date().toISOString().slice(0,10)}],count:{},since:new Date().toISOString().slice(0,10),goal:{},step:{},slow:[0,0]});for(const k in logWas)delete logWas[k];logKeep();pre.textContent=logText(true);said.textContent='Wiped. It starts again from here.';}),button('Close',false,()=>o.remove()));o.append(node('h2','','The play log'),said,pre,acts);$('stage').append(o);}
 for(const n of['befriend','movein'])addEventListener(n,e=>logIt(n,e.detail));
 
 /* ================= WHERE TO NEXT =================
@@ -8263,13 +8568,14 @@ const bookStore={get(k,d){try{const v=JSON.parse(localStorage.getItem(SAVEKEY+k)
 const bookDay=d=>new Date(d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
 
 /* ---------- which pages there are ---------- */
+const BOOKMORE=[];   // more pages after the medals, always two at a time (the album in w-camera)
 function bookPages(two){
  const met=Object.values(FRIENDS).filter(f=>f.s.met),out=met.map(f=>f.id);
  if(met.length<Object.keys(FRIENDS).length)out.push('unknown');
  if(two&&out.length%2)out.push('endpaper');
- return[...out,'finds','medals','note','yours','things','settings'];
+ return[...out,'finds','medals',...BOOKMORE,'note','yours','things','settings'];
 }
-const bookSection=k=>k==='finds'||k==='medals'?'finds':k==='note'||k==='yours'?'note':k==='things'||k==='settings'?k:'friends';
+const bookSection=k=>k==='finds'||k==='medals'||BOOKMORE.includes(k)?'finds':k==='note'||k==='yours'?'note':k==='things'||k==='settings'?k:'friends';
 
 /* ---------- open, turn, close ---------- */
 function openBook(page){
@@ -8398,9 +8704,9 @@ const BOOKPAGE={
   const hints=bookSwitch('Show where to go next',()=>!guideOff,v=>guideSet(!v));
   const home=button('Go home',false,bookGoHome);home.append(node('span','','Straight back to the treehouse'));
   const over=button('Start over',false,()=>{const q=node('div','sure');q.append(node('p','','Start over? Everybody in this book forgets you, and you them.'));
-   const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();q.scrollIntoView({block:'nearest'});});
+   const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();plog.remove();q.scrollIntoView({block:'nearest'});});
   over.append(node('span','','A blank book and an empty treehouse'));
-  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);b.append(backupRow(),over,node('p','soft ver','Release '+RELEASE+', version e0786c60ab'));
+  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version c0d0163c3c'));
  },
  finds:findBookPage,medals:gameBook,note:bookNote,yours:bookYours
 };
@@ -8434,7 +8740,7 @@ const noteKeep=()=>bookStore.set('-draft',noteDraft);
 function noteInfo(){
  let near=null,d=700;for(const s of KIT.sights){const q=Math.hypot(P.x-s.x,P.y-s.y);if(q<d){d=q;near=s;}}if(Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<Math.min(d,400))near={name:'The treehouse'+(SAVE.home.in?', inside':'')};
  const w=SAVE.with&&FRIENDS[SAVE.with],st=Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.name+(f.s.friend?'':' (step '+f.s.step+')')).join(', ');
- return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version e0786c60ab.`;
+ return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version c0d0163c3c.`;
 }
 const noteText=n=>[n.pick,n.t,n.info&&'--\n'+n.info].filter(Boolean).join('\n\n');
 function noteMail(n){
@@ -8510,7 +8816,7 @@ setTimeout(()=>{if(SAVE.book.length)bookAsk();},0);   // she closed the game bef
    build.py gives every build its own code: it goes in here and in version.txt, next to index.html on the website. If the website's code is
    a different one, a newer game is out and a small card says so. Without a version.txt (a file on disk, the Claude copy) this stays quiet.
    Her save is in the browser, so an update never touches it. The # part of the address (where notes go) comes along. */
-const VERSION='e0786c60ab';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
+const VERSION='c0d0163c3c';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
 const newerPage=()=>location.href.split(/[?#]/)[0];
 async function newerCheck(){
  if(newer||performance.now()-newerAsked<60000||!/^http/.test(location.protocol))return;newerAsked=performance.now();
@@ -8636,7 +8942,7 @@ async function garyPrincessTalk(a){await wait(.1);await garyStand(a.x+66,a.y+3);
  await talk(a,[L[(n-1)%L.length]]);}
 /* ---------- signs that lead to the farm, with bites taken out ---------- */
 for(const[x,y,l]of[[566,1296,0],[1412,1286,1]]){prop({x,y,w:120,h:88,r:9,paint(g){M.el(g,2,2,14,5,'rgba(74,47,69,.2)');M.P(g,'M-4 0 L-4 -50 L4 -50 L4 0Z','#b9784a',2.2);M.P(g,l?'M-46 -78 L30 -78 Q31 -70 40 -72 Q38 -63 47 -62 L47 -44 L-46 -44Z':'M-46 -78 L20 -78 Q21 -69 31 -71 Q30 -62 41 -62 L56 -55 L44 -44 L-46 -44Z','#fff6e4',2.4);
-  g.font='600 13px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='#24726f';g.fillText('HONEYDEW',-7,-64);g.fillText('FARM',-10,-50);if(l)M.line(g,'M22 -60 V-50 M17.500 -54 L22 -49 L26.500 -54','#ff7e67',3);else M.line(g,'M22 -54 H38 M33 -59 L39 -54 L33 -49','#ff7e67',3);}});
+  g.font='600 11.5px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='#24726f';g.fillText('HONEYDEW',l?-7:-12,l?-64:-65);g.fillText('FARM',-10,-50);if(l)M.line(g,'M22 -60 V-50 M17.500 -54 L22 -49 L26.500 -54','#ff7e67',3);else M.line(g,'M22 -54 H38 M33 -59 L39 -54 L33 -49','#ff7e67',3);}});
  thing({x,y:y+12,r:62,up:92,verb:'Read sign',title:'Chewed sign',text:l?['Honeydew Farm, straight down the lane. There\'s a bite out of the corner. Somebody added: "sorry. it was orange."']:['Honeydew Farm: along the road, then down the lane. "Mind the g..." The rest has been eaten.']});}
 /* ================= GARY ================= */
 const GARYFOOD={
@@ -9060,7 +9366,7 @@ friend({id:'pip',name:'Pip',blurb:'Hedgehog. Mostly in private.',x:PIPAT[0].x,y:
  snack:{fav:'chestnut',when:f=>f.s.step>3,yes:['For me? I\'ll eat it facing the other way.','I\'ll have half. The other half is for later-me.'],love:['A chestnut. It\'s me, but food. I\'m honored and a little worried.']},
  notes(f){const n=f.s.step;return n>3?['Comes to people now. One person. It took him all day.','Has a best pebble. Will talk about it when he\'s ready.',pipDug()<PIPDIGS.length?`Digs up lost things. ${pipDug()} of ${PIPDIGS.length} so far.`:'Dug up everything there was. The museum is full.']
   :[['Something round lives in a bush. Sit down near it and take your time.','He looked at you with both eyes.'][Math.min(1,n)],n===1?'He counts daisies by the path to the Secret Club. Walk while he looks away.':n===2?'He has a stump, west of Gnome Town\'s path. He mentioned strawberries.':n===3?'Sit on the log below the treehouse. See who comes.':''];},
- where(f){const s=f.s,n=s.step;if(n===0&&!(s.t>0)&&!(isFriend('gary')&&catLives('minmin')))return null;
+ where(f){const s=f.s,n=s.step;if(n===0&&!(s.t>0)&&!isFriend('gary'))return null;
   if(n===0)return{x:f.x,y:f.y,up:70,text:'Something round is in this bush'};if(n===1)return{x:f.x,y:f.y,up:70,text:'Walk only while Pip looks away'};
   if(n===2)return s.gift===2?{x:PIPSTUMP.x,y:PIPSTUMP.y,up:52,text:'Something is on the stump'}:s.gift===1?{x:PIPSTUMP.x-240,y:PIPSTUMP.y-70,up:30,text:'Leave him alone with it. Kindly'}:has('pipberry')?{x:PIPSTUMP.x,y:PIPSTUMP.y,up:52,text:'Leave the berries on the stump'}:{x:PIPBERRY.x,y:PIPBERRY.y,up:40,text:'Wild strawberries for Pip'};
   if(n===3)return{x:PIPLOG.x,y:PIPLOG.y+8,up:60,text:'Sit a while by the treehouse'};return null;},

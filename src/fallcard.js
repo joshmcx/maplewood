@@ -8,13 +8,13 @@ const FALLCARD={
  skip:.7,        // ...or sooner: after this many seconds a tap or a key does it
 };
 let fellWho=null;
-const fallName=e=>e===B?'Glord':e.champ?e.champ.name:e.R?e.R.name:e.baby?'One of Mama Wobble\'s babies':(e.rare?'Gloom-Eyed ':'')+(ETYPES[e.type]||{name:'monster'}).name;
+const fallName=e=>e.trap?e.trap:e===B?'Glord':e.champ?e.champ.name:e.R?e.R.name:e.baby?'One of Mama Wobble\'s babies':(e.rare?'Gloom-Eyed ':'')+(ETYPES[e.type]||{name:'monster'}).name;
 const fallAwake=e=>!e.dead&&!['idle','home','search'].includes(e.state)&&Math.hypot(e.x-P.x,e.y-P.y)<900;
 // hurtEli() calls this with whoever did it, before anything resets. A ball of goo doesn't say who threw it, so then it's the boss who is awake, or nobody
 function fellTo(from){
- const boss=B.active&&!B.dead?B:enemies.find(e=>(e.champ||e.R)&&fallAwake(e)),who=from&&(from===B||from.type&&from.maxHp)?from:boss||null;
+ const boss=B.active&&!B.dead?B:enemies.find(e=>(e.champ||e.R)&&fallAwake(e)),who=from&&(from===B||from.trap||from.type&&from.maxHp)?from:boss||null;
  fellWho=null;if(!who&&!boss)return;
- fellWho={name:who?fallName(who):'',level:who&&who!==B&&!who.champ&&!who.brain&&!who.baby?who.level:0};
+ fellWho={name:who?fallName(who):'',level:who&&who!==B&&!who.trap&&!who.champ&&!who.brain&&!who.baby?who.level:0};
  if(!boss)return;
  // a boss with two halves only has one health bar, so this is simply what's left of it
  const left=clamp(Math.ceil(boss.hp/boss.maxHp*100),1,100),key='best '+(boss===B?'glord':boss.champ?boss.champ.id:''),best=SAVE.flags[key];

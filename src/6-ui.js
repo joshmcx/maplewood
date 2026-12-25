@@ -162,7 +162,7 @@ function draw(){
  world();
  drawGround();camReady=true;
  const L=camX-80,Rr=camX+vw+80,U=camY-120,D=camY+vh+120,on=(x,y)=>x>L&&x<Rr&&y>U&&y<D;
- drawKit('under',L,Rr,U,D);drawGates();drawSplats();
+ drawKit('under',L,Rr,U,D);drawGates();drawSplats();drawTraps(on);
  for(const c of CAMPS)if(!c.tree&&on(c.x,c.y))drawCampSpot(c,CAMPS.indexOf(c));
  for(const ch of CHESTS)if(on(ch.x,ch.y)&&!ch.inside)drawChest(ch,SAVE.chests[ch.id]);
  if(on(GYM.x,GYM.y)||on(GYM.x+GYM.w,GYM.y+GYM.h))drawGymLive();
@@ -176,9 +176,9 @@ function draw(){
  if(!B.dead&&on(B.x,B.y))list.push([B.y+B.r*.5,()=>{drawGlord(B);drawCold(B);}]);
  if(phase!=='title')list.push([P.y,()=>{drawEli();}]);
  for(const t of trees)if(on(t.x,t.y))list.push([t.y+t.r*.4,()=>drawTree(t)]);
- sortKit(list,L,Rr,U,D,on);
+ sortKit(list,L,Rr,U,D,on);sortTraps(list,on);
  list.sort((a,b)=>a[0]-b[0]);for(const a of list)a[1]();
- drawBullets();drawParts();drawBigOver();
+ drawTrapStars(on);drawBullets();drawParts();drawBigOver();
  // Eli gets drawn in front of the treehouse, so he can't vanish behind it
  if(on(TREEHOUSE.x,TREEHOUSE.y)){drawTreehouseTop();if(phase!=='title'&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y+25)<(builtRooms().length>1?190:100))drawEli();}
  drawKit('over',L,Rr,U,D);drawGloomWall(L,Rr,U,D);
@@ -342,7 +342,7 @@ function drawNight(){
  for(const ch of CHESTS)if(!SAVE.chests[ch.id])hole(ch.x,ch.y,70,.6);
  for(const l of KIT.lights)hole(l.x,l.y,l.r,l.a);
  for(const b of bullets)hole(b.x,b.y,40,.6);
- if(pile)hole(pile.x,pile.y,80,.7);
+ if(pile)hole(pile.x,pile.y,80,.7);trapGlow(hole);
  hole(ARENA.x+ARENA.w/2,ARENA.y-112,220,.8);
  for(const e of enemies)if(e.rare&&!e.dead)hole(e.x,e.y-8,125,.6);   // its own light, so Eli can see what it is
  if(B.active){hole(B.x,B.y,140,.5);gymGlow(hole);}

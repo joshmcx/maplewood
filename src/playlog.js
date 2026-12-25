@@ -17,11 +17,11 @@ const logCount=(k,n)=>{if(logging)logAdd(LOG.count,k,n);};
 function saveLog(){if(!logging||!logVisit)return;try{localStorage.setItem(LOGKEY,JSON.stringify(LOG));}catch(e){}}
 // how a monster's level compares with Eli's, in the same steps as the colors over their heads (skull, red, yellow, green), and green cut in two
 const logGap=n=>n>=TUNE.levelSkull?'skull':n>=TUNE.levelHard?'red':n>=TUNE.levelMedium?'yellow':n>=-7?'green':'far below';
-const logName=e=>e===B?'Glord':e.champ?e.champ.name:(e.rare?'Glowing ':'')+(e.baby?'Mama Wobble\'s baby':(ETYPES[e.type]||{name:'?'}).name);
+const logName=e=>e.trap?e.trap:e===B?'Glord':e.champ?e.champ.name:(e.rare?'Glowing ':'')+(e.baby?'Mama Wobble\'s baby':(ETYPES[e.type]||{name:'?'}).name);
 const logArea=()=>homeIn?'Treehouse':AREAS[areaAt(P.x,P.y)]?.name||'The edge';
 // who did that? A shot or a flame doesn't say whose it is. Then it's the boss that is awake, or else a Spitter
 function logWho(from){
- if(from&&(from===B||from.type&&from.maxHp))return from;
+ if(from&&(from===B||from.trap||from.type&&from.maxHp))return from;
  if(B.active&&!B.dead)return B;
  return enemies.find(e=>e.champ&&!e.dead&&logAwake(e))||enemies.filter(e=>e.type==='spit'&&!e.dead).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;
 }
@@ -108,7 +108,7 @@ hurtEli=watch(hurtEli,(dmg,from)=>{
  return logHit={hp:P.hp,e,who:e?logName(e):'?',level:e&&e!==B?e.level:0,warn:e&&e.logSeen!==undefined?Math.round((LOG.sec+logT-e.logSeen)*10)/10:0};
 },was=>{
  if(!was)return;const took=was.took??was.hp-P.hp;if(!(took>0))return;const share=Math.min(1,took/P.maxHp),lv=eliLevel();
- const rows=[logRow(LOG.foes,was.who),logRow(LOG.levels,lv),logRow(LOG.places,logArea())];if(was.e&&!was.e.champ&&was.e!==B)rows.push(logRow(LOG.fights,logGap(was.level-lv)));
+ const rows=[logRow(LOG.foes,was.who),logRow(LOG.levels,lv),logRow(LOG.places,logArea())];if(was.e&&!was.e.champ&&!was.e.trap&&was.e!==B)rows.push(logRow(LOG.fights,logGap(was.level-lv)));
  for(const o of rows){logAdd(o,'hurt');logAdd(o,'lost',share);if(share>=.5)logAdd(o,'big');}   // lost: in full health bars. big: half of it or more in one hit
  logCell()[2]++;
 });
@@ -117,7 +117,7 @@ backUp=watch(backUp,null,()=>logCount('crawls that made it'));
 die=watch(die,()=>({n:SAVE.deaths,goo:P.goo,juice:P.juice}),was=>{
  if(SAVE.deaths===was.n)return;const h=logHit||{who:'?',level:0,warn:0,hp:0,took:0},lv=eliLevel();
  LOG.fallN++;LOG.falls.push({min:Math.round(LOG.sec/6)/10,by:h.who,level:h.level,eli:lv,x:Math.round(P.x),y:Math.round(P.y),had:Math.round(h.hp/P.maxHp*100),took:Math.round((h.took||0)/P.maxHp*100),warn:h.warn,juice:was.juice,goo:was.goo,night:night()?1:0});LOG.falls=LOG.falls.slice(-40);
- const rows=[logRow(LOG.foes,h.who),logRow(LOG.levels,lv),logRow(LOG.places,logArea())];if(h.e&&!h.e.champ&&h.e!==B)rows.push(logRow(LOG.fights,logGap(h.level-lv)));for(const o of rows)logAdd(o,'falls');
+ const rows=[logRow(LOG.foes,h.who),logRow(LOG.levels,lv),logRow(LOG.places,logArea())];if(h.e&&!h.e.champ&&!h.e.trap&&h.e!==B)rows.push(logRow(LOG.fights,logGap(h.level-lv)));for(const o of rows)logAdd(o,'falls');
  LOG.goo.lost+=was.goo;logGoo-=was.goo;logCell()[3]++;if(logVisit){logVisit.falls++;logFell=logVisit.sec;}
 });
 addGoo=watch(addGoo,n=>{const back=pile&&n===pile.amt&&Math.hypot(pile.x-P.x,pile.y-P.y)<30;logGot+=n;LOG.goo[back?'back':'got']+=n;});

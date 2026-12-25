@@ -168,7 +168,7 @@ function updSwing(dt){
   const slack=.35,rel=(((S.dir*(Math.atan2(dy,dx)-S.a0)+slack)%6.283)+6.283)%6.283;
   if(rel<=S.arc*e+slack*(1+e)||(pr>.3&&d<o.r+P.r+4)||o===S.foe){S.hits.add(o);hit(o,S.dmg,S.kb,S.crack);}
  }
- if(pr>=.5&&!S.chests){S.chests=true;hitCages(S);for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
+ if(pr>=.5&&!S.chests){S.chests=true;hitCages(S);hitTraps(S);for(const ch of CHESTS)if(!SAVE.chests[ch.id]&&!ch.cost&&Math.hypot(ch.x-P.x,ch.y-P.y)<S.range+20)openChest(ch);}
  if(S.t>S.act+.3)P.swing=null;
 }
 // the sledgehammer comes down
@@ -189,15 +189,16 @@ function slurp(e,dmg){
 }
 // a monster (or Glord) gets hit
 function hit(e,dmg,kb,crack,fromBullet){
+ const trapped=fromBullet&&fromBullet.trap;   // a trap got it, not Eli: traps.js
  if(fromBullet&&(e===B||e.brain))dmg*=shotOn(e);
- if(fromBullet&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
- if(!(fromBullet&&fromBullet.cat)){P.foe=e;P.foeT=T;}
+ if(fromBullet&&!trapped&&!fromBullet.golf&&!fromBullet.echo&&!fromBullet.cat&&!fromBullet.splash&&!e.dead)trickShot(e);
+ if(!(fromBullet&&(fromBullet.cat||trapped))){P.foe=e;P.foeT=T;}
  if(e===B){hitBoss(dmg,fromBullet);return;}
  if(e.dead)return;
  if(inBones(e)){hitPile(e,e.x-P.x,e.y-P.y,fromBullet);return;}
- const sneak=ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
+ const sneak=trapped?0:ambush(e,fromBullet);if(sneak)dmg*=sneak;   // it hadn't seen him coming: sight.js
  const poke=fromBullet&&fromBullet.part==='straw';   // the Pointy Straw goes through lids and helmets
- if(!sneak&&!poke&&blockHit(e,crack||1,fromBullet))return;
+ if(!sneak&&!poke&&!trapped&&blockHit(e,crack||1,fromBullet))return;
  const stopped=!fromBullet&&bigStop(e);
  if(e.type==='mow'){const from=fromBullet||P;dmg=mowGuard(e,dmg,crack||1,from.x,from.y);}
  if(e.armor>0){
@@ -444,7 +445,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
  updClock(dt);updJar();updRunners(dt);
- updEli(dt);updRoam(dt);updMonsters(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updGossip(dt);
+ updEli(dt);updRoam(dt);updMonsters(dt);updTraps(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updGossip(dt);
  if(act.rest&&!B.active&&atLadder())enterHome();
  else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}

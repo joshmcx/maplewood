@@ -12,6 +12,7 @@ const RELEASES=[
  {n:4,items:['The game tells you what\'s new, like this']},
  {n:5,items:['Kssht! Somebody is on your walkie-talkie','Shh. Monsters talk when nobody is looking','Some monsters go for walks now','The town remembers what you did','Glord has a surprise for round two','Tap the map to make it big']},
  {n:6,items:['Glord\'s health bar is out of the way']},
+ {n:7,items:['Watch your step out there','Monsters never watch theirs']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows

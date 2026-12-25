@@ -1,6 +1,14 @@
-# Where the recorded sounds come from
+# Where the fighting sounds come from
 
-The fighting sounds in `clips.txt` are mixed from these recordings. All of them are CC0 (public domain): free to use, change and share, no credit needed. Here it is anyway, with thanks.
+The fighting sounds are all in `clips.txt`, and they come from two places.
+
+## Made with AI
+
+Swings, hits, big hits, critical hits, stance breaks, rolls, blaster shots, shots landing, metal clangs, Eli getting hurt and monsters bursting were generated with ChatGPT's sound tool (OpenAI Codex, December 2026), then trimmed, set to matching loudness and, for the big hits, layered.
+
+## Recorded by people
+
+The rest (each weapon's own sound, heavy landings, the soda blast, the ready glint, the perfect dodge, spitters and golf balls) are mixed from these recordings. All of them are CC0 (public domain): free to use, change and share, no credit needed. Here it is anyway, with thanks.
 
 | Recordings | Made by | Found at |
 |---|---|---|

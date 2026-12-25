@@ -131,6 +131,9 @@ body.playing #keys.on{display:block}
 .newBox{display:none;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#1a0e2e;border:2px solid #ffcf3b;border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:12px}
 body.newer .newBox{display:flex}.newBox b{color:#ffcf3b}.newBox small{display:block;color:#c9b6ef;line-height:1.25}.newBox button{background:#ffcf3b;margin:0;flex:none}
 body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#ffcf3b;border:2px solid #1a0d2b}
+.newBox{flex-wrap:wrap}.newBox>div{flex:1}.newBox .newsList{flex:0 0 100%;margin:0 0 6px;font-size:15px;line-height:1.3}.newBox .newsList:empty{display:none}
+.newsList{margin:10px 0;padding-left:22px;text-align:left;font-size:18px;line-height:1.35}.newsList li{margin:0 0 7px}.newsList li::marker{color:#b6ff3b}.newBox .newsList li{margin:0 0 2px}
+#ovNews .card{max-width:440px}
 /* backups (backup.js) */
 #ovBackup{z-index:5;background:rgba(18,8,32,.92)}#ovBackup .card>button{display:block;width:100%;max-width:340px;margin:10px auto}#ovBackup p{margin:10px 0}
 #ovBackup textarea{display:block;width:100%;height:92px;margin:10px 0;padding:10px;border-radius:12px;border:2px solid #5a3a8a;background:#1a0e2e;color:#f4ecff;font:600 16px/1.3 Nunito,sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -235,6 +238,12 @@ body.newer #pauseBtn::after{content:'';position:absolute;top:-6px;right:-6px;wid
  <h3 id="homeLostH">Still out there</h3>
  <div id="homeLost" class="lo"></div>
  <div class="foot"><button id="homeBack">Done<small> (Esc)</small></button></div>
+</div></div>
+
+<div class="ov" id="ovNews" role="dialog" aria-label="What's new"><div class="card">
+ <h2>What's new</h2>
+ <ul id="newsList" class="newsList"></ul>
+ <div class="foot"><button id="newsOk">Let's go</button></div>
 </div></div>
 
 <div class="ov" id="ovDead" style="background:rgba(60,0,30,.55);align-items:center"><div class="card">
@@ -10242,7 +10251,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ================================================================
    SCREENS
    ================================================================ */
-const OVS=['ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
+const OVS=['ovNews','ovHome','ovTitle','ovRest','ovDead','ovWin','ovPause'];
 function show(id){document.activeElement?.blur?.();document.body.classList.toggle('playing',!id&&phase==='play');OVS.forEach(o=>$(o).classList.toggle('on',o===id));}
 function pause(on){
  if(on&&phase==='play'){phase='pause';joy=null;for(const k in hold)hold[k]=false;askRestart(false);drawMap();show('ovPause');}
@@ -11459,23 +11468,69 @@ document.addEventListener('click',e=>{if(e.target.closest('.ov button'))sfx('tap
 document.querySelectorAll('[data-snd]').forEach(b=>b.addEventListener('click',()=>{setSound(b.dataset.snd);setTimeout(()=>sfx('hit'),150);}));
 showSoundMode();
 
+/* ================================================================
+   WHAT'S NEW: a few light notes about what changed in the game
+   ================================================================ */
+// EVERY update that goes live gets a line here: n goes up by one, and 1 to 6 things of about 36 letters.
+// Say what to look for, never where it is or how to beat it: finding out is the game. No names of real people, besides Eli.
+// Two places show them. The "new version" box (update.js) reads news.json from the website, which build.py writes from this list.
+// And when Eli starts the new version, a card shows whatever he hasn't read, counted from the last release he played (SAVEKEY-rel).
+const RELEASES=[
+ {n:1,items:['The very first version']},
+ {n:2,items:['Every region has its own boss now','There is a seaside, if you walk far enough','The Goozooka is out there somewhere','Somebody is hunting you. Got a hall pass?','Sneak past monsters that can\'t see you','Weapons go up to +3 at a campfire']},
+ {n:3,items:['Climb up into your treehouse and build','Friends are out there, stuck in vines','Sound! And every boss has its own song','Gold sparkles float to unlit campfires','Beat Glord? Somebody wants a rematch','Save a copy of your game with Backup']},
+ {n:4,items:['The game tells you what\'s new, like this']},
+];
+const NEWS={
+ box:4,        // how many the "new version" box shows
+ card:8,       // how many the card shows
+ firstSeen:2,  // a save from before this list existed counts as played up to this release
+};
+const RELEASE=RELEASES[RELEASES.length-1].n;
+let newsRead=0;try{newsRead=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
+// everything after release n, the newest first
+const newsSince=(list,n)=>list.filter(r=>r.n>n).sort((a,b)=>b.n-a.n).flatMap(r=>r.items);
+function newsSeen(n=RELEASE){newsRead=Math.max(n,newsRead);try{localStorage.setItem(SAVEKEY+'-rel',String(newsRead));}catch(e){}}
+function newsFill(ul,items,most){
+ const li=t=>{const e=document.createElement('li');e.textContent=t;return e;},more=items.length-most;
+ ul.replaceChildren(...items.slice(0,most).map(li),...(more>0?[li(`And ${more} more`)]:[]));
+}
+// the card. The game waits behind it (phase 'news')
+function openNews(items){phase='news';joy=null;newsFill($('newsList'),items,NEWS.card);show('ovNews');$('ovNews').scrollTop=0;}
+function closeNews(){
+ if(phase!=='news')return;
+ newsSeen();phase='play';show(null);P.iT=Math.max(P.iT,.8);for(const k in hold)hold[k]=false;for(const k in act)act[k]=false;
+}
+$('newsOk').addEventListener('click',closeNews);
+addEventListener('keydown',e=>{if(phase==='news'&&!e.repeat&&['Escape','Enter','Space'].includes(e.code)){e.preventDefault();closeNews();}});
+// runs after the Start button's own work in 6-ui.js. Somebody new has nothing to catch up on
+$('start').addEventListener('click',()=>{
+ const items=hasSave?newsSince(RELEASES,newsRead||NEWS.firstSeen):[];
+ if(items.length)openNews(items);else newsSeen();
+});
+
 
 /* ================================================================
    NEW VERSION: tells Eli when a newer game is out
    ================================================================ */
 // build.py gives every build its own code: it goes in here and in version.txt, which sits next to index.html on the website.
 // If the version.txt on the website has a different code, a newer game is out. Without a version.txt this stays quiet.
-const VERSION='3dce0039ab',CHECK_EVERY=5*60;   // seconds between checks
-let newer='',checkedAt=-1e9,toldNewer=false;
+const VERSION='bbcccd2ad0',CHECK_EVERY=5*60;   // seconds between checks
+let newer='',newerRead=0,checkedAt=-1e9,toldNewer=false;
 const page=()=>location.href.split(/[?#]/)[0];
 async function checkVersion(){
  if(newer||performance.now()-checkedAt<60000)return;checkedAt=performance.now();
  try{const r=await fetch(new URL('version.txt?t='+Date.now(),page()),{cache:'no-store'}),v=r.ok?(await r.text()).trim():'';
-  if(/^[0-9a-f]{10}$/.test(v)&&v!==VERSION){newer=v;document.body.classList.add('newer');}}catch(e){}   // offline: try again later
+  if(/^[0-9a-f]{10}$/.test(v)&&v!==VERSION){
+   const list=await fetch(new URL('news.json?t='+Date.now(),page()),{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]),items=newsSince(list,RELEASE);
+   document.querySelectorAll('.newBox ul').forEach(ul=>newsFill(ul,items,NEWS.box));
+   if(items.length&&items.length<=NEWS.box&&newsRead>=RELEASE)newerRead=Math.max(...list.map(r=>r.n));   // the box shows all of it, so the card needn't say it again
+   newer=v;document.body.classList.add('newer');
+  }}catch(e){}   // offline: try again later
 }
 // the box with the button, at the top of the title, pause and campfire screens
 for(const card of document.querySelectorAll('#ovTitle .card,#ovPause .card,#ovRest .card')){
- const d=document.createElement('div');d.className='newBox';d.innerHTML='<div><b>A new version is out!</b><small>You keep everything, even goo on the ground.</small></div><button>Update</button>';
+ const d=document.createElement('div');d.className='newBox';d.innerHTML='<div><b>A new version is out!</b><small>You keep everything, even goo on the ground.</small></div><button>Update</button><ul class="newsList"></ul>';
  card.prepend(d);d.querySelector('button').addEventListener('click',getNewer);
 }
 async function getNewer(){
@@ -11483,7 +11538,7 @@ async function getNewer(){
  set('Updating...',true);saveGame();
  // download it first, so a bad connection can't leave Eli on an empty page. cache:'reload' also replaces the browser's old copy
  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000);
- try{const r=await fetch(page(),{cache:'reload',signal:stop.signal});if(!r.ok)throw 0;await r.text();location.replace(page()+'?v='+newer);}   // a new address is never an old copy
+ try{const r=await fetch(page(),{cache:'reload',signal:stop.signal});if(!r.ok)throw 0;await r.text();if(newerRead)newsSeen(newerRead);location.replace(page()+'?v='+newer);}   // a new address is never an old copy
  catch(e){set('Try again',false);}
  clearTimeout(t);
 }

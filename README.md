@@ -20,6 +20,7 @@ It is plain JavaScript drawn on a canvas, with no libraries.
 | `hero.js` | the big drawing of Eli for the title screen and the big moments |
 | `tada.js` | the big moment when Eli finds a weapon or wins a badge, the small pop for a campfire upgrade, and the "Upgrade ready" sign |
 | `update.js` | the "new version" box: checks the website for a newer game and loads it |
+| `news.js` | the What's new card and the list of what changed. Every update gets a line in `RELEASES` |
 | `songs.js` | the music for each boss: speed, chords, bass, drums and tune. Change the notes and listen |
 | `sound.js` | every sound effect, how each weapon sounds (`WEAPONSOUND`), the Sound switch, and which song plays when |
 | `clips.js`, `clips.txt` | the sounds for fighting, all in one mp3 (saved as text), and where each one sits in it. `CREDITS.md` says which were made with AI and who recorded the others |

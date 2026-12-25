@@ -5,7 +5,8 @@
      sfx('hit',1,.7)   the same, slower and deeper
    Fighting uses real recordings: clips.js says what there is. Every sound has a few versions that take turns.
    Everything else (goo, chests, winning) is made out of plain waves, in the list below.
-   The songs are in songs.js. Which one plays is decided by songNow(), further down.
+   The music and the background sounds are in music.js. The songs in songs.js only play for a boss whose music can't be fetched.
+   Which boss Eli is fighting is decided by songNow(), further down.
    ================================================================ */
 /* Each sound is a list of parts that play together:
      [wave, from, to, seconds, loud, wait]
@@ -67,10 +68,10 @@ function setSound(m){
 let SND=null,playing=0,tapped={real:0,heard:-1};const lastAt={};
 // builds it: effects and music each have their own volume, and a limiter keeps a big fight from getting too loud
 function makeSound(ac){
- const lim=ac.createDynamicsCompressor(),all=ac.createGain(),fx=ac.createGain(),music=ac.createGain(),hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=hiss.getChannelData(0);
+ const lim=ac.createDynamicsCompressor(),all=ac.createGain(),fx=ac.createGain(),music=ac.createGain(),tapes=ac.createGain(),hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=hiss.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- lim.threshold.value=-9;lim.ratio.value=10;lim.attack.value=.004;lim.release.value=.12;fx.gain.value=LOUD.effects;music.gain.value=LOUD.music;fx.connect(lim);music.connect(lim);all.gain.value=.68;lim.connect(all);all.connect(ac.destination);
- return {ac,fx,music,hiss};
+ lim.threshold.value=-9;lim.ratio.value=10;lim.attack.value=.004;lim.release.value=.12;fx.gain.value=LOUD.effects;music.gain.value=LOUD.music;fx.connect(lim);music.connect(lim);tapes.connect(lim);all.gain.value=.68;lim.connect(all);all.connect(ac.destination);
+ return {ac,fx,music,tapes,hiss};
 }
 // unpacks the recordings. They sit in one long clip, and a click at the start shows where it really begins
 async function loadClips(S){
@@ -172,7 +173,7 @@ function playStep(S,s,at,len,mad){
 const stepTime=(Q,mad)=>30/Q.speed/(mad?1.12:1);
 // every frame: picks the song and writes the next few notes a moment ahead, so a slow frame can't make it stumble
 function updSong(){
- if(!soundOn())return;const id=soundMode==='on'?songNow():'',now=SND.ac.currentTime;
+ if(!soundOn())return;const s=soundMode==='on'?songNow():'',id=hasTape(s)?'':s,now=SND.ac.currentTime;
  if(song&&song.id!==id)stopSong(.9);if(!song&&id)startSong(id);if(!song)return;
  const Q=SONGS[song.id],mad=angry(song.id),want=LOUD.music*(phase==='pause'?LOUD.paused:1);
  if(SND.want!==want){SND.want=want;SND.music.gain.setTargetAtTime(want,now,.12);}

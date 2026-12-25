@@ -20,4 +20,6 @@ The OpenGameArt packs are: 100 CC0 SFX, 80 CC0 RPG SFX, Squish Sounds Effects, 3
 
 They were collected through the npm packages `game-sound-effects` and `media-cut-workbench-sounds-sfx`, which list the source and the CC0 license.
 
-All the music and the other sounds are made by the game's own code.
+# Where the music and background sounds come from
+
+The music and the background sounds in `music/` were generated with ChatGPT's sound tool (OpenAI Codex, December 2026), then cut so they loop and evened out in loudness. The songs in `songs.js` and all the other sounds are made by the game's own code.

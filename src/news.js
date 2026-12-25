@@ -17,6 +17,7 @@ const RELEASES=[
  {n:9,items:['Three new kinds of monster moved in','Is that mailbox looking at you?','Don\'t turn your back on the laundry','Somebody shook the soda cans']},
  {n:10,items:['Old bosses are waking up again','Each one learned something new','Follow the purple smoke, if you dare']},
  {n:11,items:['A crow with a red scarf wants company','Jun\'s meter is picking something up','The travel list tells you more now']},
+ {n:12,items:['Every part of town has its own music','The bosses sound a lot scarier now','Stand still for a second and listen']},
 ];
 const NEWS={
  box:4,        // how many the "new version" box shows

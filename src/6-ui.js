@@ -109,7 +109,7 @@ function renderRest(){
  renderHats();renderJumps();
  const lit=CAMPS.map((c,i)=>[c,i]).filter(([c,i])=>SAVE.camps[i]&&i!==P.camp);
  $('travelH').style.display=lit.length?'':'none';
- $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>Walk out of this campfire's smoke at that one</small></button>`).join('');
+ $('travel').innerHTML=lit.map(([c,i])=>`<button data-tr="${i}">${c.name}<small>${aboutCamp(c)}</small></button>`).join('');
 }
 $('ups').addEventListener('click',e=>{const k=e.target.closest('[data-up]')?.dataset.up;if(!k)return;const c=upgradeCost();if(atTop(k)||P.goo<c)return;P.goo-=c;P.lvl[k]++;SAVE.flags.falls=0;refill();renderRest();saveGame();upPop(k);upTold=true;});
 $('loadout').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b||b.disabled)return;if(b.dataset.lo==='melee')P.melee=b.dataset.k;else{P.ranged=b.dataset.k;P.ammo=maxAmmo();}renderRest();});
@@ -117,7 +117,7 @@ $('badges').addEventListener('click',e=>{const b=e.target.closest('[data-badge]'
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;P.camp=+b.dataset.tr;const c=CAMPS[P.camp];P.x=c.x;P.y=c.y+(c.tree?70:50);camReady=false;renderRest();});
 $('start').addEventListener('click',()=>{phase='play';show(null);gunNews();if(hasSave){camReady=false;say(AREAS[areaAt(P.x,P.y)].name,'Welcome back');return;}hintI=0;hintT=6;say('Maple Street','It is very quiet out here. Too quiet.');});
 $('wipe').addEventListener('click',()=>{const b=$('wipe');if(b.dataset.sure){wipeGame();location.reload();}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';}});
-$('leave').addEventListener('click',()=>{phase='play';show(null);radioSoon();});
+$('leave').addEventListener('click',()=>{phase='play';show(null);radioSoon();crowSoon();});
 // sleeping skips the rest of the night. .985 is right after sunrise
 $('sleep').addEventListener('click',()=>{SAVE.clock=.985;wasNight=wasSunset=false;phase='play';show(null);say('Good morning!','The monsters calm down');saveGame();$('stage').animate([{opacity:0},{opacity:1}],1200);});
 $('keepOn').addEventListener('click',()=>{phase='play';show(null);saveGame();});

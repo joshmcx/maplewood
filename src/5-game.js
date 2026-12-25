@@ -436,7 +436,7 @@ function nearCamp(){if(questReady('antenna')&&Math.hypot(P.x-TREEHOUSE.x,P.y-TRE
  return CAMPS.findIndex(c=>Math.hypot(P.x-c.x,P.y-c.y)<(c.tree?120:100));}
 // the first press at a new camp only lights the fire. Eli comes back here if he falls, and nothing else stops or changes
 function lightCamp(i){
- const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();radioSoon();
+ const c=CAMPS[i];SAVE.camps[i]=true;P.camp=i;sfx('fire');poof(c.x,c.y-8,'#ffb03b',14);say('Campfire lit!','Eli comes back here if he falls');saveGame();radioSoon();crowSoon();
 }
 // the next press rests: full health and juice, upgrades, and the monsters come back
 function rest(i){
@@ -450,7 +450,7 @@ function rest(i){
 function update(dt){
  SAVE.time+=dt;if(homeIn){updHome(dt);updJar();return;}   // up in the treehouse the world outside stands still: home.js
  updClock(dt);updJar();updRunners(dt);
- updEli(dt);updRoam(dt);updMonsters(dt);updTraps(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updQuests(dt);updGossip(dt);
+ updEli(dt);updRoam(dt);updMonsters(dt);updTraps(dt);updBadges(dt);updJuice(dt);updBoss(dt);updBullets(dt);updWorld(dt);updInvader(dt);updRadio(dt);updQuests(dt);updGossip(dt);updCrow(dt);crowMoved();
  if(act.rest&&!B.active&&atLadder())enterHome();
  else if(act.rest&&!B.active){const i=nearCamp();if(i>=0)SAVE.camps[i]?rest(i):lightCamp(i);else if(nearThing)useThing(nearThing);}
  if(winT>0){winT-=dt;if(winT<=0)win();}

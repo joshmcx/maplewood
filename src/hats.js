@@ -23,8 +23,9 @@ function findHat(id){
  poof(P.x,P.y-26,HATBOX[id].col,12);A.sqv+=8;say(HATBOX[id].name,HATBOX[id].line);saveGame();
 }
 // a hat lying (or hanging) somewhere. lift = how high off the ground it is, needs = when it shows up
+const HATSPOTS=[];   // for the crow (crow.js)
 function hatSpot(id,x,y,lift,needs){
- const there=()=>!P.hats.own.includes(id)&&(!needs||needs());
+ const there=()=>!P.hats.own.includes(id)&&(!needs||needs());HATSPOTS.push({id,x,y,there});
  live({x,y:y-lift,w:60,h:70,sortY:y+2,draw(){if(!there())return;if(!lift)oval(x,y+1,13,4,'rgba(10,0,25,.28)');drawHat(id,x,y-lift+4,{x:.3,y:.95});}});
  thing({x,y:y+8,r:52,up:lift+26,verb:'Take',when:there,act(){findHat(id);}});
 }

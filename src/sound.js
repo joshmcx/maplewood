@@ -27,6 +27,7 @@ const SOUNDS={
  felled: [['triangle',392,392,1.3,.3],['triangle',494,494,1.3,.26,.12],['triangle',587,587,1.3,.26,.24],['triangle',784,784,1.7,.34,.36],['sine',98,96,1.6,.5]],
  fall:   [['triangle',440,415,.22,.32],['triangle',370,349,.22,.32,.22],['triangle',311,233,.6,.32,.44]],
  crawl:  [['triangle',330,220,.3,.3],['sine',90,70,.12,.6,.35],['sine',90,70,.12,.5,.55]],
+ caw:    [['sawtooth',820,560,.13,.09],['hiss',1700,1100,.13,.1],['sawtooth',780,500,.17,.09,.2],['hiss',1600,1000,.17,.1,.2]],   // the crow with the scarf
  radio:  [['hiss',2600,1500,.13,.16],['hiss',1200,2400,.07,.12,.15],['square',1250,1250,.05,.035,.2]],   // the walkie-talkie
  boing:  [['triangle',170,520,.12,.22],['triangle',480,240,.1,.12,.12]],                 // the shambler on a spring
  squeak: [['square',900,1500,.06,.06],['square',1300,1000,.07,.06,.08]],                 // the raccoon

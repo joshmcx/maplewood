@@ -230,6 +230,10 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 .side #panel.arr:not(.shop){top:auto}
 #panel.land>.landGoods{flex:0 1 auto;min-height:44px;overflow:auto}
 
+/* the drawing in the plans colors in. How much is left stands under it */
+#panel.land .planLeft{text-align:center;font:600 18px/1.2 Fredoka,sans-serif;margin:6px 0 2px}
+.room #zoom{display:none}
+
 #cam{position:absolute;top:calc(184px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:50px;height:50px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);padding:8px;z-index:3;color:inherit}#cam svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round}#cam:active{background:#ffd466}
 .short #cam{top:calc(76px + env(safe-area-inset-top));right:calc(76px + env(safe-area-inset-right))}
 .paneled #cam,.gaming #cam,#stage:has(#home.on) #cam,#stage:has(#title.on) #cam{display:none}
@@ -330,6 +334,12 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 .narrow .dTabs{gap:4px}.narrow .dTabs button{font-size:14px;border-radius:12px}
 .short .dPanel{padding-top:8px;gap:6px;padding-bottom:8px}.short .dTabs button{min-height:44px;font-size:14px}.short .dFoot .btn{min-height:46px;padding:5px 10px}
 @media (max-width:350px){.dSay{font-size:14px;line-height:1.15;padding:3px 9px;border-width:2.5px;bottom:4px!important}.dFav,.dCol{top:7px;gap:4px}.narrow .dTabs button{font-size:12.5px}.dFoot .btn{font-size:15px}}
+
+/* new clothes: put them on where she found them. Above the round buttons, in reach of a thumb */
+#wearIt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(132px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;min-height:58px;border:3px solid var(--ink);border-radius:999px;background:#ffd466;color:var(--ink);font:600 20px/1 Fredoka,sans-serif;padding:4px 22px 4px 10px;z-index:4}
+#wearIt[hidden],.paneled #wearIt,.dressing #wearIt,.snapping #wearIt,.gaming #wearIt,#stage:has(#home.on) #wearIt{display:none}#wearIt:active{transform:translateX(-50%) scale(.95)}
+.foldx #wearIt{left:calc(var(--fa)/2);bottom:calc(64px + env(safe-area-inset-bottom))}
+.dressing :is(#act,#roll,#guide,#landChip,#landMove,#zoom){visibility:hidden}
 
 #stage.nocam #cam{display:none!important}
 
@@ -578,7 +588,7 @@ function resize(){
  Object.assign(FOLD,wide?{axis:'x',a:455.5*W/951,b:495.5*W/951}:tall?{axis:'y',a:Math.max(H*.5,455.5-(951-H)*.6),b:0}:{axis:null,a:0,b:0});if(tall)FOLD.b=FOLD.a+40;
  // side = the panel sits on the right. Otherwise it comes up from the bottom
  const side=W>=760&&W>H*1.15||W>H*1.5,shape=(FOLD.axis?'fold'+FOLD.axis+' ':'')+(side?'side':'bottom')+(H<=400?' short':'')+(W<=480?' narrow':'');
- const st=$('stage');st.className=shape+(st.classList.contains('paneled')?' paneled':'');st.style.setProperty('--fa',FOLD.a+'px');st.style.setProperty('--fb',FOLD.b+'px');
+ const st=$('stage');st.className=shape+['paneled','snapping','dressing','room','nocam'].filter(k=>st.classList.contains(k)).map(k=>' '+k).join('');st.style.setProperty('--fa',FOLD.a+'px');st.style.setProperty('--fb',FOLD.b+'px');
  DPR=Math.min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;
  zoomBase=clamp(Math.min(W/620,H/430),.98,1.55);zoom=zoomBase*zoomBy;
  // the ground is painted for the middle zoom, so zooming doesn't mean painting it all again. Keep enough tiles for the widest view
@@ -4878,7 +4888,7 @@ const walks=[];
 function walkTo(a,x,y,speed){return new Promise(done=>{const G=a.goal={x,y,done,speed:speed||90,t:0};walks.push({a,G,t:0});});}
 function updWalks(dt){for(let i=walks.length-1;i>=0;i--){const w=walks[i];w.t+=dt;if(w.a.goal===w.G&&w.t<20)continue;walks.splice(i,1);if(w.a.goal===w.G)w.a.goal=null;w.G.done(false);}}
 let busy=0;   // more than 0: she can't walk (a show is on)
-async function show(fn){busy++;P.goal=null;joy=null;try{await fn();}finally{busy--;saveGame();}}
+async function show(fn){busy++;P.goal=null;joy=null;if(phase!=='home')tapAt=null;try{await fn();}finally{busy--;saveGame();}}
 function heartFly(a,b){const n=24;for(let i=0;i<1;i++)parts.push({kind:'heart',x:a.x,y:a.y-46,x0:a.x,y0:a.y-46,to:b,t:1.1,life:1.1});for(let i=0;i<n;i++){const q=i/n*6.283;parts.push({x:b.x,y:b.y-30,vx:Math.cos(q)*90,vy:Math.sin(q)*70-30,t:.9,col:['#ff9fb8','#ffd466','#fff6e4'][i%3],r:3,wait:1});}}
 function poof(x,y,col,n){for(let i=0;i<(n||10);i++){const a=Math.random()*6.283,s=30+Math.random()*90;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-20,t:.4+Math.random()*.4,col:col||'#fff6e4',r:2+Math.random()*3});}}
 /* ---------- sounds: soft little plucks, made by the page ---------- */
@@ -4911,7 +4921,7 @@ cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;finger
 for(const n of['pointerup','pointercancel','lostpointercapture'])addEventListener(n,e=>{fingers.delete(e.pointerId);if(!fingers.size)pinch=null;});
 cv.addEventListener('wheel',e=>{if(phase!=='play')return;e.preventDefault();setZoom(zoomBy*Math.exp(-e.deltaY*.0015),true);},{passive:false});
 cv.addEventListener('pointerdown',e=>{const p=at(e);if(pinch){joy=null;tapAt=null;if(!busy)P.goal=null;return;}if(phase==='home'){HOME.down?.(p,e);tapAt={id:e.pointerId,...p,t:performance.now()};return;}if(phase!=='play')return;
- tapAt={id:e.pointerId,...p,t:performance.now()};joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,on:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+ tapAt=busy?null:{id:e.pointerId,...p,t:performance.now()};joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y,on:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{const p=at(e);if(phase==='home'){HOME.move?.(p,e);return;}if(joy&&e.pointerId===joy.id){joy.x=p.x;joy.y=p.y;if(!joy.on&&Math.hypot(p.x-joy.ox,p.y-joy.oy)>(performance.now()-(tapAt?.t||0)<220?24:14)){joy.on=true;if(!busy)P.goal=null;}}});
 const lift=(e,ok)=>{const p=at(e),t=tapAt;tapAt=null;if(phase==='home'){HOME.up?.(p,e);if(ok&&t&&Math.hypot(p.x-t.x,p.y-t.y)<14)HOME.tap?.(p);return;}
  const j=joy;if(j&&e.pointerId===j.id)joy=null;if(ok&&phase==='play'&&!busy&&t&&t.id===e.pointerId&&!(j&&j.on))tapWorld(toWorld(p));};
@@ -5027,11 +5037,12 @@ function focus(){
  if(panel)return side?{x:W*.27,y:H*.55}:{x:W*.5,y:H*.27};
  return{x:W*.5,y:H*.5};
 }
+let roomEye=null;   // a small room stands in the middle of the screen (s6-land.js)
 let camZ=1,camOn=null;   // camOn: look at this spot instead of at Nova (for a little show)
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#9ccb6b';ctx.fillRect(0,0,W,H);
  const z0=zoom,want=phase==='talk'?Math.max(1.22,1.22/zoomBy):1;camZ+=(want-camZ)*.08;zoom=z0*camZ;
- const f=focus(),vw=W/zoom,vh=H/zoom,me=toStretched(P),you=phase==='talk'&&talkWith&&toStretched(talkWith),o=camOn?toStretched(camOn):you?{x:(me.x+you.x)/2,y:Math.max(me.y,you.y)-22}:{x:me.x+P.face.x*14,y:me.y-22};
+ const f=focus(),vw=W/zoom,vh=H/zoom,me=toStretched(P),you=phase==='talk'&&talkWith&&toStretched(talkWith),o=camOn?toStretched(camOn):you?{x:(me.x+you.x)/2,y:Math.max(me.y,you.y)-22}:roomEye||{x:me.x+P.face.x*14,y:me.y-22};
  const gx=clamp(o.x-f.x/zoom,0,WORLD.w+SPACEK.x*4560-vw),gy=clamp(o.y-f.y/zoom,0,WORLD.y+WORLD.h+(SPACEK.north+SPACEK.south)*2400-vh);
  if(!camReady){camX=gx;camY=gy;}else{camX+=(gx-camX)*.1;camY+=(gy-camY)*.1;}
  const world=()=>ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-camX*zoom*DPR,-camY*zoom*DPR);world();
@@ -5286,7 +5297,7 @@ function homeMind(f,dt){
 }
 const homeGoHome=f=>{const c=f.h.corner;return homeGo(f,c.x,c.y,{...c,k:'home'});};
 /* ---------- in and out ---------- */
-async function homeEnter(id){
+async function homeEnter(id){wearAway();
  if(homeIn)return;if(!id)id=SAVE.home.guest;if(!id&&SAVE.with&&HOMERS[SAVE.with]&&!SAVE.friends[SAVE.with]?.home&&(!HOMERS[SAVE.with].when||HOMERS[SAVE.with].when()))id=SAVE.with;
  if(id&&(!HOMERS[id]||homeIsHome(id)))id=null;
  hideNote();tipHush();banner.t=0;homeIn=true;phase='home';homeFade=1;homeKey='';homeCam=null;homeParts=[];homeFolk=[];SAVE.home.in=true;SAVE.home.guest=id||null;joy=null;P.goal=null;
@@ -6426,7 +6437,7 @@ function dailyTick(dt){
  dailyOn+=dt;dailyT-=dt;if(dailyT>0||dailyOn<1.2)return;dailyT=.3;if(phase!=='play'&&phase!=='home'||busy||!paceOn('mail'))return;
  const s=dailyS(),first=dailyTick.day===undefined;
  if(dailyDay()!==dailyTick.day){dailyTick.day=dailyDay();const fresh=dailyTurn();if(first)dailyAsk=true;else if(fresh){if(dailyAway){dailyAsk=true;}else toast('A new day. There\'s mail');}dailyAway=0;}
- dailyVisitor();if(dailyAsk&&dailyCalm()){dailyAsk=false;if(dailyS().show)dailyCardOpen();}
+ dailyVisitor();if(dailyAsk&&dailyCalm()){dailyAsk=false;if(dailyS().show){if(SAVE.flags.newsDay===dailyDay()){if(!dailyTick.said&&!homeIn)toast('Today\'s stamp is in the mailbox');dailyTick.said=1;}else dailyCardOpen();}}
 }
 EACH.push(dailyTick);{const u=HOME.update;HOME.update=dt=>{u(dt);dailyTick(dt);};}
 // she put the phone away and it's another day when she's back: that counts as coming by
@@ -7675,20 +7686,34 @@ function wearFind(id,say1){
  return show(async()=>{
   P.vx=P.vy=0;P.moving=false;P.face={x:0,y:1};hideNote();wearHold={k,id,t:T};P.drawAs=wearDraw;target=null;sfx('wearnew');poof(P.x,P.y-86,'#ffd466',10);say(p.name,say1||p.line);banner.t=3.8;
   try{await wait(2.3);}finally{if(P.drawAs===wearDraw)P.drawAs=null;wearHold=null;}
-  toast(first?'It\'s in the wardrobe, up at home':'In the wardrobe at home.'+wearColors(p));toastT=3.6;
+  wearOffer(k,id);
  });
 }
+/* ---------- "Wear it": right where she found it. Walking off keeps it for the wardrobe ---------- */
+const wearAsk=node('button');wearAsk.id='wearIt';wearAsk.type='button';wearAsk.hidden=true;$('stage').append(wearAsk);let wearAt=null;
+function wearOffer(k,id){const c=node('canvas');picture(c,44,44,g=>{g.translate(22,22);wearIcon(g,k,id,0,38,1);});wearAsk.replaceChildren(c,node('span','','Wear it'));wearAt={k,id,x:P.x,y:P.y,t:T};wearAsk.hidden=false;}
+function wearAway(said){const q=wearAt;if(!q)return;wearAt=null;wearAsk.hidden=true;if(said)toast('It\'s in your wardrobe'+wearColors(WEAR[q.k][q.id]).replace(/^ ?/,'. '));}
+wearAsk.addEventListener('click',()=>{const q=wearAt;if(!q||phase!=='play'||busy)return;wearAway();wearNow(q.k,q.id);});
+// a turn on the spot, and she has it on
+function wearNow(k,id){
+ wearPut(k,id);logIt('wear',id);sfx('wear');wearFresh=k;saveGame();return wearTwirl();
+}
+function wearTwirl(){const t0=T;
+ return show(async()=>{P.vx=P.vy=0;P.goal=null;P.moving=false;P.drawAs=wearSpin;wearSpin.t=t0;poof(P.x,P.y-40,'#ff9fb8',8);try{await wait(1.5);}finally{if(P.drawAs===wearSpin)P.drawAs=null;P.face={x:0,y:1};}});
+}
+function wearSpin(g){const u=Math.min(1,(T-wearSpin.t)/.72),e=u*u*(3-2*u),air=Math.sin(u*3.1416);g.save();g.translate(0,-air*9);M.nova(g,{pose:u<1?'walk':'wave',step:u*9,ang:6.2832*e,mood:'happy',flower:1,T,settle:-air*.35,tipx:u<1?5:0});g.restore();}
 /* ---------- every step: the tree, the petals, the thank-yous, and people who notice ---------- */
 let wearTick=0,wearShook=0,wearNote=70;
 EACH.push(dt=>{
  if(!wearTree&&trees.length){let b=1e9;for(const t of trees){const d=Math.hypot(t.x-WEARTREE.x,t.y-WEARTREE.y);if(d<b&&!t.dead){b=d;wearTree=t;}}}
  if(rolling()&&!wearHas('wreath')&&!wearLater.length)for(const o of wearPetals())if(Math.hypot(P.x-o.x,(P.y-o.y)*1.2)<48){wearLater.push(['wreath','The petals had a plan. You rolled right into it.']);break;}
  wearNote-=dt;wearTick-=dt;if(wearTick>0)return;wearTick=.15;
+ if(wearAt&&(phase!=='play'&&phase!=='panel'||Math.hypot(P.x-wearAt.x,P.y-wearAt.y)>90||T-wearAt.t>20))wearAway(1);
  if(!wearHas('scarf')&&wearTree&&treeShakes.some(s=>s.t===wearTree&&s.age<.6)&&!wearLater.some(q=>q[0]==='scarf')&&++wearShook>1)wearLater.push(['scarf','The tree gives it back. It had been cold up there.']);
  if(phase!=='play'||busy)return;
  for(const id in WEARTHANKS)if(!wearHas(id)&&!garyBub){const[who,n,line]=WEARTHANKS[id],f=ACTORS.find(a=>a.id===who);if(f&&(pplData()[who]?.f||0)>=n&&!f.hidden&&Math.hypot(f.x-P.x,f.y-P.y)<120&&!wearLater.length)wearLater.push([id,line]);}
- if(wearLater.length&&!rolling()&&!P.drawAs&&!P.mount){const q=wearLater.shift();wearFind(...q);return;}
- if(wearNote<0)wearNotice();
+ if(wearLater.length&&!wearAt&&!rolling()&&!P.drawAs&&!P.mount){const q=wearLater.shift();wearFind(...q);return;}
+ if(!wearAt)if(wearNote<0||wearFresh&&wearFreshT<T)wearNotice();
 });
 /* ---------- people notice. Now and then, never twice in a row ---------- */
 const WEARSEEN=[   // [who, what she wears, what they say]
@@ -7698,12 +7723,17 @@ const WEARSEEN=[   // [who, what she wears, what they say]
  ['dash','cape','That\'s cheating. You\'ve got wind.'],['minmin','ears','No.'],['momo','ears','They\'re fine. They need to point at dinner.'],['princess','tutu','We had one like it. It was us.'],['rozbert','denim','Bert has that jacket. Bert HAD that jacket.'],['gus','beret','Are you with the band? You look with a band.'],['pip','mushroom','I could live under that. I\'m only saying.'],['bruce','cape','I\'d like one too. In horse.'],['dot','disguise','Oh, that\'s good. I can\'t find you at all.'],['barry','rain','You came prepared. I respect that in a guest.'],
 ];
 const WEARSAY={hat:['Nice hat. It has a lot of hat in it.','That\'s a good hat. I\'d follow it.'],top:['Is that new? It suits the whole street.','You look like a good idea today.'],bot:['Good swish on that.','Very fine legs on those. The clothes, I mean.'],full:['Now that\'s an outfit. I only have the one.','I had to look twice. Both times were nice.'],face:['Something\'s different. No. Don\'t say. New nose?','You look like you know something.'],acc:['Oh, that\'s a good touch.','I\'d wear that. I\'d need shoulders.']};
-let wearWho='',wearN=0;
+let wearWho='',wearN=0,wearFresh=0,wearFreshT=0;   // fresh: she just changed. The first one she comes near looks, hops and says so
+const wearId=a=>a.who||a.id;   // the friend who is over at the island house
+// what can be seen of what she wears, and what somebody has to say about just that (piece: the one that just went on)
+const wearSeen=()=>{const l=SAVE.look||{},full=l.full&&l.full!=='none';return['full','hat','top','bot','face','acc'].filter(k=>l[k]&&l[k]!=='none'&&!(full&&(k==='top'||k==='bot')));};
+const wearLine=(id,on,piece)=>WEARSEEN.find(q=>q[0]===id&&(on.includes(piece)?[piece]:on).some(k=>wearCut(SAVE.look[k])[0]===q[1]));
 function wearNotice(){
- wearNote=6;if(garyBub||P.moving&&P.speed>150)return;const l=SAVE.look,on=['full','hat','top','bot','face','acc'].filter(k=>l[k]&&l[k]!=='none');if(!on.length)return;
- const a=ACTORS.find(a=>a.name&&!a.hidden&&a.id&&a.id!==wearWho&&(a.near||0)<130&&Math.hypot(a.x-P.x,a.y-P.y)<125);if(!a||a.id==='garypig'||a.sleep)return;
- const own=WEARSEEN.find(q=>q[0]===a.id&&wearing(q[1])),k=on[wearN%on.length];if(!own&&Math.random()<.5){wearNote=40;return;}
- if(!own&&(FRIENDS[a.id]&&!isFriend(a.id)))return;wearWho=a.id;wearNote=170+Math.random()*120;garySay(own?own[2]:WEARSAY[k][wearN++%WEARSAY[k].length],a);
+ if(wearFresh)wearFreshT=T+.5;else wearNote=6;if(garyBub||P.moving&&P.speed>150)return;const on=wearSeen();if(!on.includes(wearFresh))wearFresh=0;if(!on.length)return;
+ const line=a=>wearLine(wearId(a),on,wearFresh),who=a=>FRIENDS[wearId(a)]||PPL.includes(a)||WEARSEEN.some(q=>q[0]===a.id),l1=ACTORS.filter(a=>a.name&&!a.hidden&&a.id&&who(a)&&(wearFresh||wearId(a)!==wearWho)&&a.id!=='garypig'&&!a.sleep&&(a.near||0)<130&&Math.hypot(a.x-P.x,a.y-P.y)<125&&(line(a)||!FRIENDS[wearId(a)]||isFriend(wearId(a))));
+ const a=l1.find(line)||l1[0];if(!a)return;const own=line(a),k=on.includes(wearFresh)?wearFresh:on[wearN%on.length];if(!wearFresh&&!own&&Math.random()<.5){wearNote=40;return;}
+ if(wearFresh){wearFresh=0;a.hop=.7;a.happyT=2;if(!a.moving)a.face=P.x<a.x?-1:1;poof(a.x,a.y-(a.tall||50),'#ff9fb8',5);sfx('hum',.5);}
+ wearWho=wearId(a);wearNote=170+Math.random()*120;garySay(own?own[2]:WEARSAY[k][wearN++%WEARSAY[k].length],a);
 }
 /* ---------- the compass: the very last thing it suggests, one at a time ---------- */
 let wearGoal=null;
@@ -7738,28 +7768,35 @@ const wearEls={};
  addEventListener('keydown',e=>{if(DRESSUI.on&&e.code==='Escape')wearClose();});}
 function wearSay(t){wearEls.say.textContent=t;}
 function wearOpen(){
- if(DRESSUI.on||homeBusy||homeDeco||phase!=='home')return;homeHush();homeBusy++;busy++;homeUi();sfx('wear');Object.assign(DRESSUI,{on:true,ang:0,v:0,spin:0,mood:0,wave:0,sel:null,was:JSON.stringify(SAVE.look),t:performance.now(),draw:HOME.draw});HOME.draw=()=>{};$('book').style.visibility='hidden';
+ const out=phase==='play';if(DRESSUI.on||(out?busy:homeBusy||homeDeco||phase!=='home'))return;   // out: at the mirror in the island house
+ if(out){joy=null;P.vx=P.vy=0;P.moving=false;P.goal=null;hideNote();phase='dress';}else{homeHush();homeBusy++;}busy++;if(!out)homeUi();sfx('wear');const has=t=>wearOf(t).some(([k,id])=>wearOwns(k,id));if(!has(DRESSUI.tab))DRESSUI.tab=WEARTABS.map(t=>t[0]).find(has)||DRESSUI.tab;Object.assign(DRESSUI,{on:true,out,ang:0,v:0,spin:0,mood:0,wave:0,sel:null,was:JSON.stringify(SAVE.look),t:performance.now(),draw:HOME.draw});if(!out)HOME.draw=()=>{};$('stage').classList.add('dressing');$('book').style.visibility='hidden';
  wearEls.d.classList.add('on');const n=Object.keys(SAVE.wear).length;wearSay(n?n>=WEARALL.length?'Every single piece. You\'re the best dressed person in Maplewood.':'What\'s it going to be today?':'Things to wear turn up all over town. Look for little sparkles.');wearGrid();wearFavs();requestAnimationFrame(wearFrame);logIt('opened','wardrobe');
 }
 function wearClose(){
- if(!DRESSUI.on)return;DRESSUI.on=false;HOME.draw=DRESSUI.draw;wearEls.d.classList.remove('on');homeBusy--;busy--;homeSprites.delete('me');homeUi();saveGame();
- if(DRESSUI.was!==JSON.stringify(SAVE.look)){homeMe.mood='happy';wait(3).then(()=>{homeMe.mood=null;});homeMe.path=[];homeHeart(homeMe);const f=homeFolk.filter(f=>!f.sleep);if(f.length&&Math.random()<.6){const w=f[Math.random()*f.length|0],own=WEARSEEN.find(q=>q[0]===w.id&&wearing(q[1]));wait(.5).then(()=>{if(homeIn&&!homeBusy&&!homeSpeech)homeSay(w,own?own[2]:['Good. Very you. More you, even.','Will there be a show? I have a seat.','I looked. I approve. I\'m done looking.'][Math.random()*3|0]);});}}
+ if(!DRESSUI.on)return;DRESSUI.on=false;$('stage').classList.remove('dressing');const w=JSON.parse(DRESSUI.was)||{},l=SAVE.look||{},n=wearSeen().find(k=>l[k]!==w[k]);if(n)wearFresh=n;   // only what went on. Taking off gets no comment
+ if(DRESSUI.out){wearEls.d.classList.remove('on');busy--;phase='play';$('book').style.visibility='';P.face={x:0,y:1};saveGame();if(n)wearTwirl();return;}
+ HOME.draw=DRESSUI.draw;wearEls.d.classList.remove('on');homeBusy--;busy--;homeSprites.delete('me');homeUi();saveGame();
+ if(DRESSUI.was!==JSON.stringify(SAVE.look)){homeMe.mood='happy';wait(3).then(()=>{homeMe.mood=null;});homeMe.path=[];homeHeart(homeMe);const f=homeFolk.filter(f=>!f.sleep);if(n&&f.length){wearFresh=0;const w=f[Math.random()*f.length|0],own=wearLine(w.id,wearSeen(),n);wait(.5).then(()=>{if(homeIn&&!homeBusy&&!homeSpeech)homeSay(w,own?own[2]:['Good. Very you. More you, even.','Will there be a show? I have a seat.','I looked. I approve. I\'m done looking.'][Math.random()*3|0]);});}}
 }
 /* ---------- putting on and taking off ---------- */
 function wearSet(k,v){const l=SAVE.look;if(v===undefined)delete l[k];else l[k]=v;}
 function wearTurn(line){DRESSUI.spin=1;DRESSUI.v=0;DRESSUI.mood=1.8;if(Math.random()<.3)DRESSUI.wave=1.6;if(line)wearSay(line);wearMarks();wearSwatches();wearFavs();saveGame();}
+function wearPut(k,id){
+ const p=WEAR[k][id],l=SAVE.look;
+ if(k==='full'){const old=l.full&&WEAR.full[wearCut(l.full)[0]];if(old&&old.hat&&wearCut(l.hat)[0]===old.hat)wearSet('hat');wearSet('full',id);if(p.hat)wearSet('hat',p.hat);}
+ else{if(k==='top'||k==='bot'){const f=l.full&&WEAR.full[wearCut(l.full)[0]];if(f&&f.hat&&wearCut(l.hat)[0]===f.hat)wearSet('hat');wearSet('full');}wearSet(k,p.own?undefined:id);}
+ const key=p.of||id;if(SAVE.wear[key]===1&&!p.of)SAVE.wear[key]=2;
+}
 function wearTap(k,id){
  const p=WEAR[k][id],l=SAVE.look;if(!wearOwns(k,id)){sfx('no',.5);wearSay(p.of?'It comes with a whole outfit. Still out there.':p.hint);DRESSUI.sel=null;wearSwatches();return;}
  const on=wearOn(k,id);DRESSUI.sel=on?null:[k,id];sfx('wear');
  if(on){if(k==='full'){if(p.hat&&wearCut(l.hat)[0]===p.hat)wearSet('hat');wearSet('full');}else if(k==='top'||k==='bot'){if(p.own){DRESSUI.sel=[k,id];wearSay('That one stays on. House rule.');wearSwatches();return;}wearSet(k);}else wearSet(k,k==='hat'?undefined:'none');wearTurn(k==='top'||k==='bot'||k==='full'?'Back in your own.':'Off it goes.');return;}
- if(k==='full'){const old=l.full&&WEAR.full[wearCut(l.full)[0]];if(old&&old.hat&&wearCut(l.hat)[0]===old.hat)wearSet('hat');wearSet('full',id);if(p.hat)wearSet('hat',p.hat);}
- else{if(k==='top'||k==='bot'){const f=l.full&&WEAR.full[wearCut(l.full)[0]];if(f&&f.hat&&wearCut(l.hat)[0]===f.hat)wearSet('hat');wearSet('full');}wearSet(k,p.own?undefined:id);}
- const key=p.of||id;if(SAVE.wear[key]===1&&!p.of)SAVE.wear[key]=2;logIt('wear',id);wearTurn(p.line);
+ wearPut(k,id);logIt('wear',id);wearTurn(p.line);
 }
 const wearOn=(k,id)=>{const l=SAVE.look;if(k==='full')return wearCut(l.full)[0]===id;if((k==='top'||k==='bot')&&l.full)return false;const v=wearCut(l[k])[0];return v?v===id:!!WEAR[k][id].own;};
 function wearColor(k,id,n){wearSet(k,id+(n?':'+n:''));if(k==='full'&&WEAR.full[id].hat&&wearCut(SAVE.look.hat)[0]===WEAR.full[id].hat)wearSet('hat',WEAR.full[id].hat+(n?':'+n:''));sfx('wear');wearTurn(WEAR[k][id].cols[n].n+'.');wearGrid();}
 function wearSurprise(){
- const l=SAVE.look,was=JSON.stringify(l),pick=(k,none)=>{const o=Object.keys(WEAR[k]).filter(id=>wearOwns(k,id)&&!WEAR[k][id].of);if(none&&Math.random()<none)return'none';const id=o[Math.random()*o.length|0],p=WEAR[k][id];return p.own?undefined:id+(p.cols.length>1&&Math.random()<.6?':'+(1+Math.random()*(p.cols.length-1)|0):'');};
+ const l=SAVE.look,was=JSON.stringify(l),pick=(k,none)=>{const o=Object.keys(WEAR[k]).filter(id=>wearOwns(k,id)&&!WEAR[k][id].of);if(!o.length||none&&Math.random()<none)return'none';const id=o[Math.random()*o.length|0],p=WEAR[k][id];return p.own?undefined:id+(p.cols.length>1&&Math.random()<.6?':'+(1+Math.random()*(p.cols.length-1)|0):'');};
  for(let i=0;i<12;i++){for(const k of WEARKINDS)delete l[k];const f=Object.keys(WEAR.full).filter(id=>wearOwns('full',id));if(f.length&&Math.random()<.22){const id=f[Math.random()*f.length|0],n=Math.random()*WEAR.full[id].cols.length|0;wearSet('full',id+(n?':'+n:''));if(WEAR.full[id].hat)wearSet('hat',WEAR.full[id].hat+(n?':'+n:''));}else{wearSet('top',pick('top'));wearSet('bot',pick('bot'));const h=pick('hat',.35);wearSet('hat',h==='none'?undefined:h);}wearSet('face',pick('face',.15));wearSet('acc',pick('acc',.15));for(const k in l)if(l[k]===undefined)delete l[k];if(JSON.stringify(l)!==was)break;}
  DRESSUI.sel=null;logIt('wear','surprise');sfx('wearnew',.6);wearTurn(Object.keys(SAVE.wear).length?['The wardrobe insisted.','Bold. The mirror is thinking about it.','That goes together. It does now.','Nobody else is wearing this. Anywhere.'][Math.random()*4|0]:'The wardrobe did its best. It needs more clothes.');
 }
@@ -7823,7 +7860,7 @@ const PACE=[
  {id:'wear',n:1,hint:'wear',used:()=>Object.keys(SAVE.wear||{}).length>0,say:['Lost and found','People left clothes all over town. Finders keepers.']},
  {id:'mail',n:1,hint:'mail',used:()=>(SAVE.flags.daily?.c||0)>0,say:['You\'ve got mail','Somebody worked out where you live.']},
  {id:'games',n:2,hint:'games',used:()=>{const d=SAVE.flags.games;return!!d&&(Object.keys(d.met||{}).length>0||GAMEORDER.some(k=>d[k]));},say:['Fancy a game?','A squirrel with a basket is looking for somebody.']},
- {id:'isle',n:2,hint:'landnew',late:1,used:()=>!!SAVE.isle?.on,ok:()=>typeof landOpen==='function'&&landOpen(),say:['A balloon','It landed by the treehouse. There\'s a letter on it.']},
+ {id:'isle',n:2,hint:'landnew',late:1,used:()=>!!SAVE.isle?.on,ok:()=>typeof landOpen==='function'&&landOpen(),say:['Room for a house','A balloon landed by the treehouse. There\'s a letter on it.']},
  {id:'hanami',n:2,hint:'hanami',late:1,used:()=>!!SAVE.flags.hanami?.met,say:['Pink trees','Down by the creek. In autumn. Somebody is sitting there.']},
  {id:'camera',n:2,used:()=>typeof camList==='function'&&camList().length>0,say:['A camera','It was in the treehouse all along. The button is on the right.']},
  {id:'paper',n:2,hint:'paper',used:()=>!!SAVE.flags.paper,say:['The paper is back','First issue since the buses. It\'s on the notice board.']},
@@ -7848,18 +7885,23 @@ function paceTick(dt){
  if(PACEALL||(paceT-=dt)>0)return;paceT=.5;$('stage').classList.toggle('nocam',!paceOn('camera'));
  const s=paceS();if(!s||phase!=='play')return;
  if(s.day!==dailyDay()){s.day=dailyDay();s.days++;}
- paceCalm=!busy&&banner.t<=0&&toastT<=0&&!(typeof game!=='undefined'&&game)&&!(typeof pocketNow==='function'&&pocketNow())&&!target?.hidden?paceCalm+.5:0;if(paceCalm<3)return;
+ paceCalm=!busy&&banner.t<=0&&toastT<=0&&!(typeof game!=='undefined'&&game)&&!(typeof pocketNow==='function'&&pocketNow())&&!target?.hidden?paceCalm+.5:0;if(paceCalm<3||typeof pplHead!=='undefined'&&pplHead)return;
  const p=paceNext();if(!p||paceFriends()<p.n)return;
  const last=PACEBY[s.last];if(last&&(SAVE.time-s.t<75||!(last.used()||SAVE.book.length>s.f||s.day!==s.d)))return;
  paceArrive(p.id);
 }
-function paceArrive(id){const p=PACEBY[id],s=paceS();if(!p||!s)return;Object.assign(s,{last:id,f:SAVE.book.length,d:dailyDay(),t:SAVE.time});s.on[id]=1;if(id==='isle')landMoor();if(p.hint)SAVE.flags.goal=p.hint;logIt('new',id);say(...p.say);banner.t=4.6;sfx('find');paceT=0;paceCalm=0;saveGame();}
+function paceArrive(id){const p=PACEBY[id],s=paceS();if(!p||!s)return;Object.assign(s,{last:id,f:SAVE.book.length,d:dailyDay(),t:SAVE.time});s.on[id]=1;if(id==='isle')landMoor();if(p.hint&&!paceOwn(guideAll()))SAVE.flags.goal=p.hint;logIt('new',id);say(...p.say);banner.t=4.6;sfx('find');paceT=0;paceCalm=0;saveGame();}
 EACH.push(paceTick);
 /* the compass: of all the things that are only there to be tried once, it names one, the first in the list. So there are a few suggestions, never ten */
+// what the compass names first: the house, until she has seen it (or said Later today). Then what arrived last. Then the list.
+// Dec 30: it only took the first untried one in the list, so with a letter in the mailbox the balloon was never named at all
+const paceOne=()=>{const open=id=>{const p=PACEBY[id];return p?.hint&&paceOn(p.id)&&!p.used()&&!(id==='isle'&&SAVE.flags.isleLater===dailyDay())?p.hint:'';};return open('isle')||open(paceS()?.last)||PACE.find(p=>open(p.id))?.hint;};
 const PACEHINTS=new Set(PACE.map(p=>p.hint).filter(Boolean));
 // A hint that has been up for three minutes without her doing it goes to the back of the line for a while (a play log, Dec 29: one hint stayed up for 6 of 16 minutes)
+const paceMine=id=>!!id&&id===SAVE.flags.goal&&id===SAVE.flags.goalOwn&&!(id==='landnew'&&SAVE.flags.isleLater===dailyDay()),paceOwn=l=>l.find(g=>paceMine(g.id));   // picked by her own hand: nothing pushes it away
 const paceBored={};let paceUp={id:'',t:0};
-{const all=guideAll;guideAll=function(){if(PACEALL)return all();const one=PACE.find(p=>p.hint&&paceOn(p.id)&&!p.used())?.hint,l=all().filter(g=>!PACEHINTS.has(g.id)||g.id===one),old=g=>paceBored[g.id+g.text]>SAVE.time?1:0;return l.sort((a,b)=>old(a)-old(b)).slice(0,4);};}
+{const all=guideAll;guideAll=function(){if(PACEALL)return all();const one=paceOne(),l=all().filter(g=>!PACEHINTS.has(g.id)||g.id===one||paceMine(g.id)),old=g=>paceBored[g.id+g.text]>SAVE.time?1:0;l.sort((a,b)=>old(a)-old(b));const h=l.findIndex(g=>g.id==='landnew'||g.id==='landbuild');if(h>0&&!old(l[h]))l.unshift(...l.splice(h,1));   // a house stands first, also when it was announced long ago
+ const o=l.slice(0,4),q=l.find(g=>g.id==='landbuild')||l.find(g=>g.id===one);if(q&&!o.includes(q))o[3]=q;const mine=paceOwn(l);if(mine&&!o.includes(mine))o[o[3]===q?2:3]=mine;return o;};}
 EACH.push(dt=>{if(PACEALL||phase!=='play'||busy||!guideHere||guideOff)return;const k=guideHere.id+guideHere.text;if(paceUp.id!==k){paceUp={id:k,t:0};return;}if((paceUp.t+=dt)>180){paceBored[k]=SAVE.time+600;if(SAVE.flags.goal===guideHere.id)delete SAVE.flags.goal;paceUp={id:'',t:0};}});
 /* not here yet = not drawn, no button */
 setTimeout(()=>setTimeout(()=>{
@@ -9212,15 +9254,17 @@ const RELEASES=[
  {n:5,items:['Six garden beds. Plant something','A camera, and an album in your book','Knock on doors. Somebody is home','The town has a daily newspaper','Eight things left from the old days','Neighbors remember more']},
  {n:5.1,items:['Fixed: Nova could get stuck and not walk']},
  {n:6,items:['A balloon, once a friend moves in','Your own island. Grow, sell, build','Six new visitors, one at a time','Cherry trees by the creek, in autumn','Two new ways to roll. Try them','More room, and easier to tap']},
+ {n:7,items:['Build your own house. Look for a balloon','Put on new clothes right where you find them','A mirror in the house, for all your outfits']},
 ];
 const RELEASE=RELEASES[RELEASES.length-1].n;
-let newsUsed=0;try{newsUsed=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
+let newsUsed=0;const newsFresh=/^\?v=/.test(location.search);   // she has had her one card for today: the stamp card waits in the mailbox (w-daily.js)
+try{newsUsed=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
 const newsSince=(list,n)=>list.filter(r=>r.n>n).sort((a,b)=>b.n-a.n).flatMap(r=>r.items);
 function newsSeen(n=RELEASE){newsUsed=Math.max(n,newsUsed);try{localStorage.setItem(SAVEKEY+'-rel',String(newsUsed));}catch(e){}}
-function newsList(items,most){const l=node('ul','newsList');for(const t of items.slice(0,most))l.append(node('li','',t));if(items.length>most)l.append(node('li','','And '+(items.length-most)+' more small things'));return l;}
-function newsOpen(items){const p=openPanel('news');phase='panel';p.replaceChildren(node('h2','','What\'s new'),newsList(items,12),...newsUsed>1?[]:[node('p','soft','Notes you send can now bring a short play log along. You can read it first, or switch it off.')],button('Lovely',true,()=>{newsSeen();if(phase==='panel')closePanel();else shutPanel();}));}
+function newsList(items,most,quiet){const l=node('ul','newsList');for(const t of items.slice(0,most))l.append(node('li','',t));if(items.length>most&&!quiet)l.append(node('li','','And '+(items.length-most)+' more small things'));return l;}
+function newsOpen(items){const p=openPanel('news');phase='panel';p.replaceChildren(node('h2','','What\'s new'),newsList(items,3,1),...newsUsed>1?[]:[node('p','soft','Notes you send can now bring a short play log along. You can read it first, or switch it off.')],button('Lovely',true,()=>{newsSeen();if(phase==='panel')closePanel();else shutPanel();}));}
 // before there was a list, a save without a number was made by release 1
-function newsStart(){const from=newsUsed||(hasSave?1:RELEASE);const items=newsSince(RELEASES,from);if(items.length)newsOpen(items);else newsSeen();}
+function newsStart(){const from=newsUsed||(hasSave?1:RELEASE);const items=newsSince(RELEASES,from);if(items.length||newsFresh)SAVE.flags.newsDay=dailyDay();if(items.length){newsOpen(items);}else newsSeen();}
 
 /* ================= THE PLAY LOG =================
    Kept in this browser only. A short summary goes along when a player sends a note (they can read it there, and leave it out).
@@ -9301,7 +9345,7 @@ let guideGone=0;   // she picked something with the small button and it's done: 
 function guideNow(){const l=guideAll();return l.find(g=>g.id===SAVE.flags.goal)||l[0]||null;}
 function guideSet(off){guideOff=off;guidePath=null;guideFor=0;try{localStorage.setItem(SAVEKEY+'-guide',off?'0':'1');}catch(e){}}
 function guideTrail(sec,why){const g=guideNow();if(!g)return;guideFor=sec;guidePath=null;logIt('hint '+why,g.id);}
-function guideNext(){const l=guideAll(),i=l.findIndex(g=>g.id===guideNow()?.id);if(l.length<2)return;SAVE.flags.goal=l[(i+1)%l.length].id;sfx('tap');guideTrail(14,'next');}
+function guideNext(){const l=guideAll(),i=l.findIndex(g=>g.id===guideNow()?.id);if(l.length<2)return;SAVE.flags.goalOwn=SAVE.flags.goal=l[(i+1)%l.length].id;sfx('tap');guideTrail(14,'next');}
 $('guideGo').addEventListener('click',()=>{if(phase!=='play'||busy)return;sfx('find',.6);guideTrail(30,'tapped');});$('guideNext').addEventListener('click',()=>{if(phase==='play'&&!busy)guideNext();});
 addEventListener('lost',()=>{if(!guideOff)guideTrail(20,'lost');});
 function guideUpdate(dt){
@@ -9469,7 +9513,7 @@ const BOOKPAGE={
   const over=button('Start over',false,()=>{const q=node('div','sure');q.append(node('p','','Start over? Everybody in this book forgets you, and you them.'));
    const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();plog.remove();q.scrollIntoView({block:'nearest'});});
   over.append(node('span','','A blank book and an empty treehouse'));
-  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version fead6fef2d'));
+  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version c5354d3f86'));
  },
  finds:findBookPage,medals:gameBook,note:bookNote,yours:bookYours
 };
@@ -9503,7 +9547,7 @@ const noteKeep=()=>bookStore.set('-draft',noteDraft);
 function noteInfo(){
  let near=null,d=700;for(const s of KIT.sights){const q=Math.hypot(P.x-s.x,P.y-s.y);if(q<d){d=q;near=s;}}if(Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<Math.min(d,400))near={name:'The treehouse'+(SAVE.home.in?', inside':'')};
  const w=SAVE.with&&FRIENDS[SAVE.with],st=Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.name+(f.s.friend?'':' (step '+f.s.step+')')).join(', ');
- return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version fead6fef2d.`;
+ return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version c5354d3f86.`;
 }
 const noteText=n=>[n.pick,n.t,n.info&&'--\n'+n.info].filter(Boolean).join('\n\n');
 function noteMail(n){
@@ -9579,7 +9623,7 @@ setTimeout(()=>{if(SAVE.book.length)bookAsk();},0);   // she closed the game bef
    build.py gives every build its own code: it goes in here and in version.txt, next to index.html on the website. If the website's code is
    a different one, a newer game is out and a small card says so. Without a version.txt (a file on disk, the Claude copy) this stays quiet.
    Her save is in the browser, so an update never touches it. The # part of the address (where notes go) comes along. */
-const VERSION='fead6fef2d';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
+const VERSION='c5354d3f86';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
 const newerPage=()=>location.href.split(/[?#]/)[0];
 async function newerCheck(){
  if(newer||performance.now()-newerAsked<60000||!/^http/.test(location.protocol))return;newerAsked=performance.now();
@@ -11131,6 +11175,7 @@ Object.assign(LANDART,{
  rlamp(g){landShade(g,11,3.6);M.line(g,'M0 0 V-50',M.L,5);M.line(g,'M0 0 V-50','#c98f5c',2.2);M.P(g,'M-9 0 Q0 -7 9 0Z','#c98f5c',2);M.P(g,'M-17 -46 L-10 -68 H10 L17 -46 Q0 -41 -17 -46Z','#ffd98a',2.4);},
  rfire(g){landShade(g,34,7);M.P(g,'M-33 -58 H33 V1 H-33Z','#d8cfe0',2.6);M.P(g,'M-38 -65 H38 V-56 H-38Z',landWood2,2.4);M.P(g,'M-19 1 V-24 Q0 -44 19 -24 V1Z','#5d3f4a',2.4);M.P(g,'M-11 -1 C-16 -14 -5 -17 -3 -27 C5 -20 14 -14 10 -1Z','#ff9d4a',1.8);M.P(g,'M-5 -1 C-7 -9 0 -10 1 -16 C6 -10 7 -6 4 -1Z','#ffe08f',0);M.line(g,'M-14 0 H14',M.L,4);for(const[x,c]of[[-24,'#ff9fb8'],[24,'#8fc7e6']])M.P(g,`M${x-5} -65 v-9 h10 v9Z`,c,1.7);},
  rpiano(g){landShade(g,38,8);M.P(g,'M-37 -58 H37 V1 H-37Z','#8a5f7a',2.6);M.P(g,'M-41 -63 H41 V-56 H-41Z','#a5789a',2.2);M.P(g,'M-40 -30 H40 V-19 H-40Z','#fffaf0',2.2);for(let x=-33;x<38;x+=8)M.line(g,`M${x} -30 V-19`,M.L,1.1),(Math.abs(x)%3)&&M.P(g,`M${x-1.5} -30 h3 v6 h-3Z`,M.L,0);M.P(g,'M-12 -51 H12 V-35 H-12Z','#fff6e4',1.8);M.line(g,'M-8 -46 H8 M-8 -42 H8',M.L,1);},
+ rmirror(g){landShade(g,17,4);for(const k of[-1,1])M.line(g,`M${k*13} 1 L${k*11} -12`,M.L,6),M.line(g,`M${k*13} 1 L${k*11} -12`,'#e5a284',3);M.elI(g,0,-38,16,31,'#e5a284',0,2.6);M.elI(g,0,-38,11.5,26,'#d9eff5',0,1.8);M.line(g,'M-6 -34 L4 -54 M-3 -24 L7 -42','rgba(255,255,255,.95)',2.6);M.heart(g,0,-70,.55,'#ff9fb8',1.6);},
  rtub(g){landShade(g,40,8);M.P(g,'M-40 -28 H40 C40 -6 28 -2 0 -2 C-28 -2 -40 -6 -40 -28Z','#fffaf0',2.6);for(const x of[-24,24])M.elI(g,x,-1,5,4,'#ffcf5a',0,1.8);M.elI(g,0,-28,40,8,'#fffaf0',0,2.4);M.el(g,0,-28,34,5.5,'#a9dff2');for(const[x,y,r]of[[-18,-31,7],[-8,-34,8],[3,-31,6],[-26,-29,5]])M.elI(g,x,y,r,r*.85,'#fffaf0',0,1.5);M.P(g,'M16 -32 q4 -11 11 -7 l5 2 l-5 3 q1 5 -5 5Z','#ffd466',1.7);},
  rtank(g){landShade(g,30,6);M.P(g,'M-27 -18 H27 V1 H-27Z',landWood,2.4);M.P(g,'M-29 -52 H29 V-18 H-29Z','#a9dff2',2.6);M.P(g,'M-28 -24 Q0 -30 28 -24 V-19 H-28Z','#ffe3b0',0);M.line(g,'M-17 -24 Q-22 -33 -16 -42 M-12 -24 Q-8 -32 -13 -37','#6fb457',2.6);const x=0;M.P(g,'M4 -37 q9 -8 16 0 q-7 8 -16 0 l-6 -5 v10Z','#ff9d4a',1.7);M.el(g,15,-38,1.3,1.3,M.L);M.line(g,'M-24 -47 H-14','rgba(255,255,255,.9)',2.6);},
  rbasket(g){landShade(g,22,5);M.P(g,'M-22 -13 Q-24 1 0 2 Q24 1 22 -13Z',landWood2,2.4);M.elI(g,0,-13,22,7,'#ffb7a8',0,2.4);M.line(g,'M-17 -5 H17','rgba(74,47,69,.3)',1.8);},
@@ -11192,11 +11237,11 @@ const landWhen=h=>h<1?Math.max(1,Math.ceil(h*60))+(h*60<=1?' minute':' minutes')
 const landTime=h=>h<1?Math.round(h*60)+' minutes':h<24?h+' hours':h===24?'one day':h<48?'most of a day':(h/24).toFixed(1).replace('.0','')+' days';
 /* the house, size by size */
 const LANDSTAGE=[{name:'Tent',cost:0},
- {name:'Cottage',cost:150,line:'Walls. A door. A room to put things in.',news:'It has an inside now. Go in.'},
- {name:'Kitchen',cost:600,line:'A stove. Three fruits go in, one jar of jam comes out.',news:'There\'s a stove. Jam sells well.'},
- {name:'Porch shop',cost:1200,line:'A counter that sells things while you\'re out.',news:'Put something on the porch. It sells by itself.'},
- {name:'Upstairs',cost:2000,line:'A guest room. Somebody will hear about it.',news:'There\'s a bed upstairs, and it\'s already booked.'},
- {name:'Lantern room',cost:3000,line:'A light for whoever is still out there.',news:'Light it at night. More washes ashore.'}];
+ {name:'Cottage',cost:150,line:'Walls. A door. A mirror with all your clothes in it.',news:'It has an inside now. Go in.'},
+ {name:'Kitchen',cost:400,line:'A stove. Three fruits go in, one jar of jam comes out.',news:'There\'s a stove. Jam sells well.'},
+ {name:'Porch shop',cost:800,line:'A counter that sells things while you\'re out.',news:'Put something on the porch. It sells by itself.'},
+ {name:'Upstairs',cost:1400,line:'A guest room. Somebody will hear about it.',news:'There\'s a bed upstairs, and it\'s already booked.'},
+ {name:'Lantern room',cost:2000,line:'A light for whoever is still out there.',news:'Light it at night. More washes ashore.'}];
 /* ---------- everything that can be placed ----------
    w,d = half its width, how deep it is on the ground. h = how tall. cat = the tab. st = needs the house to be that far. solid:0 = she walks over it, flat = lies on the floor, wall = hangs. rep = keep placing more */
 const LANDKIT={
@@ -11209,10 +11254,10 @@ const LANDKIT={
  table:{name:'Tea table',cost:70,cat:'pretty',w:29,d:14,h:33},birdbath:{name:'Birdbath',cost:90,cat:'pretty',w:18,d:9,h:42},scarecrow:{name:'Scarecrow',cost:60,cat:'pretty',w:18,d:8,h:74},snail:{name:'Stone snail',cost:80,cat:'pretty',w:20,d:9,h:32},hammock:{name:'Hammock',cost:120,cat:'pretty',w:44,d:12,h:48,sit:1},
  pond:{name:'Pond',cost:180,cat:'pretty',w:56,d:48,h:28,mid:1,st:1},arch:{name:'Flower arch',cost:140,cat:'pretty',w:33,d:8,h:74,st:1,solid:0},swing:{name:'Swing',cost:160,cat:'pretty',w:38,d:10,h:72,st:2,sit:1},fountain:{name:'Fountain',cost:400,cat:'pretty',w:44,d:32,h:60,mid:1,st:3},windmill:{name:'Small windmill',cost:320,cat:'pretty',w:19,d:14,h:80,st:3},
  house:{name:'House',cat:'',fixed:1,h:70},crate:{name:'Crumb\'s crate',cat:'',fixed:1,w:27,d:12,h:66},board:{name:'Order board',cat:'',fixed:1,w:38,d:8,h:70},plans:{name:'House plans',cat:'',fixed:1,w:19,d:8,h:48},boat:{name:'The balloon',cat:'',fixed:1,w:22,d:14,h:140},
- rbed:{name:'Your bed',cat:'',fixed:1,in:1,w:38,d:16,h:48,sit:1},rstove:{name:'Stove',cat:'',fixed:1,in:1,w:28,d:14,h:66},rladder:{name:'Ladder',cat:'',fixed:1,in:1,w:16,d:10,h:98},rhatch:{name:'Stairs down',cat:'',fixed:1,in:1,w:22,d:20,h:14,mid:1},rguest:{name:'Guest bed',cat:'',fixed:1,in:1,w:38,d:16,h:48},rscope:{name:'Telescope',cat:'',fixed:1,in:1,w:20,d:10,h:52},
+ rmirror:{name:'Mirror',cat:'',fixed:1,in:1,w:17,d:9,h:72},rbed:{name:'Your bed',cat:'',fixed:1,in:1,w:38,d:16,h:48,sit:1},rstove:{name:'Stove',cat:'',fixed:1,in:1,w:28,d:14,h:66},rladder:{name:'Ladder',cat:'',fixed:1,in:1,w:16,d:10,h:98},rhatch:{name:'Stairs down',cat:'',fixed:1,in:1,w:22,d:20,h:14,mid:1},rguest:{name:'Guest bed',cat:'',fixed:1,in:1,w:38,d:16,h:48},rscope:{name:'Telescope',cat:'',fixed:1,in:1,w:20,d:10,h:52},
  rchair:{name:'Chair',cost:35,cat:'room',in:1,w:14,d:10,h:50,sit:1},rtable:{name:'Table',cost:70,cat:'room',in:1,w:34,d:18,h:33,top:1},rsofa:{name:'Sofa',cost:140,cat:'room',in:1,w:47,d:16,h:48,sit:1},rrug:{name:'Round rug',cost:60,cat:'room',in:1,w:50,d:44,h:22,mid:1,flat:1,solid:0},rrunner:{name:'Long rug',cost:45,cat:'room',in:1,w:50,d:28,h:14,mid:1,flat:1,solid:0},
  rplant:{name:'House plant',cost:40,cat:'room',in:1,w:14,d:9,h:60},rlamp:{name:'Floor lamp',cost:55,cat:'room',in:1,w:13,d:9,h:68,glow:56},rshelf:{name:'Bookcase',cost:110,cat:'room',in:1,w:29,d:12,h:78},rdesk:{name:'Desk',cost:90,cat:'room',in:1,w:34,d:14,h:52,top:1},rbasket:{name:'Pet basket',cost:50,cat:'room',in:1,w:22,d:12,h:22},
- rwindow:{name:'Window',cost:45,cat:'room',in:1,wall:1,w:32,d:0,h:28},rgarland:{name:'Garland',cost:30,cat:'room',in:1,wall:1,w:44,d:0,h:10},rmap:{name:'Treasure map',cost:50,cat:'room',in:1,wall:1,w:31,d:0,h:20},
+ rwindow:{name:'Window',cost:45,cat:'room',in:1,wall:1,w:32,d:0,h:28,down:12},rgarland:{name:'Garland',cost:30,cat:'room',in:1,wall:1,w:44,d:0,h:10},rmap:{name:'Treasure map',cost:50,cat:'room',in:1,wall:1,w:31,d:0,h:20},
  rfire:{name:'Fireplace',cost:260,cat:'room',in:1,w:38,d:14,h:76,glow:18,st:2},rtub:{name:'Bathtub',cost:220,cat:'room',in:1,w:41,d:20,h:46,st:2,sit:1},rtank:{name:'Fish tank',cost:180,cat:'room',in:1,w:30,d:12,h:54,st:3},rpiano:{name:'Piano',cost:380,cat:'room',in:1,w:41,d:16,h:64,st:3}};
 const LANDPATHS={dirt:'Dirt path',stones:'Stone path',planks:'Planks',bricks:'Bricks'};
 const landThings={};
@@ -11313,8 +11358,8 @@ function landShopRun(){const S=landS(),now=Date.now();let any=false;for(const q 
    S.step = how many have arrived. No S.step (an island from before this list, two players, the test scripts) means everything is there: landHas(). What she has opened once: SAVE.flags.landsaw.
    put = the thing that turns up, with its place. at = where the compass points until she has looked. */
 const LANDSTEPS=[
- {id:'plans',put:['plans',132,-40],at:'plans',text:'Plans for a real house',when:S=>S.got>0,say:['House plans','Somebody put up a sign by your tent.']},
- {id:'arrange',when:()=>true,say:['Make it yours','Two flower patches for you. Tap Arrange to place them.']},
+ {id:'plans',put:['plans',132,-40],at:'plans',text:'Plans for a real house',when:()=>true,say:['House plans','Somebody put up a sign by your tent.']},
+ {id:'arrange',when:S=>S.st>0||S.day!==S.born,say:['Make it yours','Two flower patches for you. Tap Arrange to place them.']},
  {id:'board',put:['board',212,48],at:'board',text:'An order board',when:()=>true,say:['An order board','The neighbors heard you grow things.']},
  {id:'weeds',when:S=>S.day!==S.born,say:['A weed or two','They don\'t hurt anything. They do pay 3 buttons each.']},
  {id:'look',at:'plans',text:'Paint for the house',when:S=>S.st>0,say:['Free paint','Mr. Crumb found some. It\'s with the house plans, under More.']},
@@ -11329,9 +11374,9 @@ const LANDSTART=[['house',0,-100],['crate',-208,40],['board',212,48],['plans',13
 function landApply(op,who){
  const S=landS(),no=say=>({ok:0,say}),pay=n=>S.n>=n&&(S.n-=n,true),poor='Not enough buttons yet';if(!op||typeof op!=='object')return no();
  const it=op.i!==undefined?landGet(op.i):null,num=v=>Number.isFinite(v)?Math.round(clamp(v,-1000,1000)):0,o=op.o;
- if(o==='start'){if(S.on)return no();S.on=1;S.n+=30;if(landSlow()){S.step=0;S.born=dailyDay();S.stepD=S.born;}for(const[k,x,y]of LANDSTART)if(S.step===undefined||!LANDSTEPS.some(q=>q.put?.[0]===k))S.items.push({i:S.seq++,k,x,y,f:0,z:'i'});landNewDay();return{ok:1};}
+ if(o==='start'){if(S.on)return no();S.on=1;S.n+=30;S.timber=1;S.jar=LANDTIMBER;if(landSlow()){S.step=1;S.born=dailyDay();S.stepD=S.born;S.stepT=SAVE.time;}for(const[k,x,y]of LANDSTART)if(S.step===undefined||!LANDSTEPS.some((q,i)=>i>=S.step&&q.put?.[0]===k))S.items.push({i:S.seq++,k,x,y,f:0,z:'i'});landNewDay();return{ok:1};}
  if(!S.on)return no();
- if(o==='step'){const q=LANDSTEPS[S.step];if(!q||q.id!==op.id)return no();S.step++;S.stepD=S.day;
+ if(o==='step'){const q=LANDSTEPS[S.step];if(!q||q.id!==op.id)return no();S.step++;S.stepD=S.day;S.stepT=SAVE.time;
   if(q.put){const n={i:S.seq++,k:q.put[0],x:q.put[1],y:q.put[2],f:0,z:'i'};if(!landFits(n))search:for(let r=20;r<500;r+=20)for(let a=0;a<12;a++){const t={...n,x:Math.round(q.put[1]+Math.cos(a*.524)*r),y:Math.round(q.put[2]+Math.sin(a*.524)*r)};if(landFits(t)){n.x=t.x;n.y=t.y;break search;}}S.items.push(n);}
   if(q.id==='arrange')S.store.flowers=(S.store.flowers||0)+2;if(q.id==='weeds'){const r=dailyR(S.day+77);for(let i=0;i<2;i++){const w=landSpot(r);if(w)S.weeds.push({...w,v:i});}}return{ok:1};}
  if(o==='day'){const a=landNewDay(),b=landShopRun();for(let i=0;i<3;i++){const q=S.orders[i];if(q?.at&&q.at<Date.now()){S.orders[i]=landAsk(i,S.day,0,S.done||0);return{ok:1};}}return{ok:a||b?1:0};}
@@ -11350,11 +11395,11 @@ function landApply(op,who){
  if(o==='weed'){const k=S.weeds.findIndex(q=>q.x===op.x&&q.y===op.y);if(k<0)return no();S.weeds.splice(k,1);S.n+=3;S.got+=3;if(S.weeds.length||S.tidy)return{ok:1,coins:3};S.tidy=1;S.store.flowers=(S.store.flowers||0)+1;return{ok:1,coins:3,say:'All tidy. A flower patch for your shed.'};}
  if(o==='order'){const q=S.orders[op.s];if(!q||q.at||q.k!==op.k||q.n!==op.n)return no('Somebody was faster');S.n+=q.pay;S.got+=q.pay;S.done=(S.done||0)+1;q.at=Date.now()+LANDHOUR/2;return{ok:1,coins:q.pay};}
  if(o==='swap'){const q=S.orders[op.s];if(!q||q.at)return no();S.orders[op.s]=landAsk(op.s,q.d,((q.v||0)+1)%3,q.b||0);return{ok:1};}
- if(o==='jar'){const c=LANDSTAGE[S.st+1];if(!c)return no();const n=Math.min(S.n,Number.isFinite(op.n)?Math.max(0,Math.floor(op.n)):0,c.cost-S.jar);if(n<1)return no(poor);S.n-=n;S.jar+=n;return{ok:1};}
- if(o==='stage'){const c=LANDSTAGE[S.st+1];if(!c||S.jar<c.cost)return no();S.jar=0;S.st++;const add=(k,z,x,y)=>{if(!S.items.some(q=>q.k===k&&q.z===z))S.items.push({i:S.seq++,k,x,y,f:0,z});};
-  if(S.st===1)add('rbed','h',-92,46);if(S.st===2)add('rstove','h',120,24);if(S.st===4){add('rladder','h',56,16);add('rhatch','u',-116,30);add('rguest','u',86,46);S.guest=S.day;}if(S.st===5)add('rscope','u',-8,30);
+ if(o==='jar'){const c=LANDSTAGE[S.st+1];if(!c||op.st!==S.st)return no();const n=Math.min(S.n,Number.isFinite(op.n)?Math.max(0,Math.floor(op.n)):0,c.cost-S.jar);if(n<1)return no(poor);S.n-=n;S.jar+=n;return{ok:1};}
+ if(o==='stage'){const c=LANDSTAGE[S.st+1];if(op.st!==S.st)return no('It\'s already built');if(!c)return no();const left=Math.max(0,c.cost-S.jar);if(left&&!(op.pay>=left&&pay(left)))return no(poor);S.jar=0;const was=S.seq;S.st++;const add=(k,z,x,y)=>{if(!S.items.some(q=>q.k===k&&q.z===z))S.items.push({i:S.seq++,k,x,y,f:0,z});};
+  if(S.st===1){add('rbed','h',-92,46);add('rmirror','h',10,18);add('rwindow','h',-92,-54);add('rrug','h',0,112);add('rplant','h',-130,98);}if(S.st===2)add('rstove','h',120,24);if(S.st===4){add('rladder','h',56,16);add('rhatch','u',-116,30);add('rguest','u',86,46);S.guest=S.day;}if(S.st===5)add('rscope','u',-8,30);
   // whatever stands where the house grows goes into the shed. What can't goes a bit further down
-  const h=S.items.find(q=>q.k==='house');if(h)landMakeRoom(h);return{ok:1};}
+  const h=S.items.find(q=>q.k==='house');if(h)landMakeRoom(h);landRoomTidy(was);return{ok:1};}
  if(o==='land'){const c=LANDCOST[S.land];if(!c)return no();if(!pay(c))return no(poor);S.land++;return{ok:1};}
  if(o==='look'){if(LANDROOFS[op.roof])S.roof=op.roof;if(/^#[0-9a-f]{6}$/.test(op.door||''))S.door=op.door;if(typeof op.name==='string'){const n=op.name.replace(/[<>]/g,'').trim().slice(0,22);if(n)S.name=n;}return{ok:1};}
  if(o==='lamp'){if(S.st<5)return no();S.lamp=S.lamp?0:1;return{ok:1};}
@@ -11369,6 +11414,20 @@ function landApply(op,who){
 function landShed(it){const S=landS(),d=landDef(it.k);S.items.splice(S.items.indexOf(it),1);if(d.thing)return;S.store[it.k]=(S.store[it.k]||0)+1;if(d.tree||it.k==='hive')S.kept.push({i:it.i,k:it.k,hd:it.hd||0});}
 function landMakeRoom(h){const S=landS(),b=landSize(h);for(const q of S.items.slice()){if(q===h||q.z!=='i')continue;const c=landSize(q);if(c[0]>=b[2]||c[2]<=b[0]||c[1]>=b[3]||c[3]<=b[1])continue;const d=landDef(q.k);if(!d.fixed&&!q.c&&!d.flat){landShed(q);continue;}
   search:for(let r=20;r<420;r+=20)for(let a=0;a<12;a++){const t={...q,x:Math.round(q.x+Math.cos(a*.524)*r),y:Math.round(q.y+Math.sin(a*.524)*r)};if(landFits(t)){q.x=t.x;q.y=t.y;break search;}}}}
+// indoors: whatever stands where a stove, a ladder or a bed belongs goes a bit further, or into the shed
+const landOver=(q,o,all)=>{const d=landDef(q.k),e=landDef(o.k);if(!d||!e||o.z!==q.z||!!e.wall!==!!d.wall||!!e.flat!==!!d.flat||!all&&(e.small||d.small))return false;const b=landSize(q),c=landSize(o),m=3;return c[0]<b[2]-m&&c[2]>b[0]+m&&c[1]<b[3]-m&&c[3]>b[1]+m;};
+function landRoomTidy(from=1e9){   // from: furniture this new also moves the small things on its spot. Later she may put things on it
+ const S=landS();for(const h of S.items.slice().reverse())if(h.z!=='i'&&landDef(h.k)?.fixed)for(const q of S.items.slice()){if(q===h||!S.items.includes(h)||!landOver(q,h,h.i>=from))continue;let ok=false;
+  search:for(let r=16;r<340;r+=16)for(let a=0;a<12;a++){const t={...q,x:Math.round(q.x+Math.cos(a*.524)*r),y:Math.round(q.y+Math.sin(a*.524)*r)};if(landFits(t)&&!S.items.some(o=>o!==q&&landOver(t,o,true))){q.x=t.x;q.y=t.y;ok=true;break search;}}
+  if(!ok&&!landDef(q.k).fixed)landShed(q);}}
+// once for an island from before Dec 30: the town's timber, a mirror, and buttons back where a house got cheaper
+const LANDTIMBER=100;
+function landCatchUp(){
+ const S=landS();if(!S.on)return;const c=LANDSTAGE[S.st+1];let was;
+ if(!S.timber){S.timber=1;S.sent=1;if(!S.st)S.jar+=LANDTIMBER;else for(const k of['rwindow','rrug','rplant'])S.store[k]=(S.store[k]||0)+1;}
+ if(S.st&&!S.items.some(q=>q.k==='rmirror')){was=S.seq;S.items.push({i:S.seq++,k:'rmirror',x:10,y:18,f:0,z:'h'});}
+ if(c&&S.jar>c.cost){S.n+=S.jar-c.cost;S.jar=c.cost;}landRoomTidy(was);
+}
 // can it stand here?
 function landFits(q){
  const d=landTurned(landDef(q.k),q.f),b=landSize(q);
@@ -11389,11 +11448,14 @@ let landDirty=0;
 Object.assign(TUNES,{coins:[[988,0,.05],[1319,.07,.12]],knock:[[196,0,.05]],tada:[[523,0,.12],[659,.1,.12],[784,.2,.12],[1047,.3,.4]]});
 function landPaid(n){float(P.x,P.y-62,'+'+n,'#24726f',1.6);sfx('coins');landChipPop=T;}
 /* ================= PUTTING IT INTO THE WORLD ================= */
+const LANDCRATEBOX=[-30,-78,66,4];   // the sign with the name counts too
+const landWoodLeft=()=>SAVE.isle.timber&&!SAVE.isle.st?1:0;
+function landTimber(g){g.save();g.translate(-74,0);M.el(g,2,2,30,6,'rgba(74,47,69,.16)');for(const[x,y,c]of[[-18,-7,'#e9bd86'],[0,-7,'#dcae7c'],[18,-7,'#e9bd86'],[-9,-19,'#dcae7c'],[9,-19,'#f0c995'],[0,-31,'#e9bd86']]){M.elI(g,x,y,8.6,6.6,c,0,2.2);M.el(g,x,y,4,3,'rgba(150,95,55,.45)');}M.P(g,'M-7 -37 Q0 -33 7 -37 L6 -31 Q0 -28 -6 -31Z','#ff9fb8',1.6);g.restore();}
 let landMade={lives:[],actors:[],lights:[],trees:[],walls:[]},landHouseSt=null,landRaising=null,landChipPop=-9;
 const landPull=(list,own)=>{if(!own.length)return;const s=new Set(own);for(let i=list.length-1;i>=0;i--)if(s.has(list[i]))list.splice(i,1);};
 const landHeld=it=>landA?.held&&landA.held.i===it.i;
 function landSprite(k,f,it){
- const S=SAVE.isle,d=landDef(k),t=landTurned(d,f);if(k==='house'){const st=landRaising?landRaising.from:S.st,lit=night()||darkness()>.1,lamp=S.lamp&&st>4;return{s:sprite('land house'+[st,S.roof,S.door,lit?1:0,lamp?1:0,S.shop.map(q=>q.k).join()].join(),340,300,g=>{g.translate(160,284);landHouseArt(g,st,{roof:S.roof,door:S.door,lit,lamp,goods:S.shop.map(q=>q.k)});}),w:340,h:300,ox:160,oy:284};}
+ const S=SAVE.isle,d=landDef(k),t=landTurned(d,f);if(k==='house'){const st=landRaising?landRaising.from:S.st,lit=night()||darkness()>.1,lamp=S.lamp&&st>4;return{s:sprite('land house'+[st,S.roof,S.door,lit?1:0,lamp?1:0,st?0:landWoodLeft(),S.shop.map(q=>q.k).join()].join(),340,300,g=>{g.translate(160,284);if(!st&&landWoodLeft())landTimber(g);landHouseArt(g,st,{roof:S.roof,door:S.door,lit,lamp,goods:S.shop.map(q=>q.k)});}),w:340,h:300,ox:160,oy:284};}
  const w=Math.max(d.w,t.w)*2+(k==='crate'?86:34),up=d.h+26,dn=Math.max(d.down||0,(t.mid?t.d/2:0),k==='boat'?6:4)+12;return{s:sprite('land '+k+(f?1:0)+(it?.v||0),w,up+dn,g=>{g.translate(w/2,up);landArt(g,k,f,it);}),w,h:up+dn,ox:w/2,oy:up};
 }
 function landDrawItem(g,k,f,it){if(k==='boat'){landBalloon(g,0);return;}const q=landSprite(k,f,it);g.drawImage(q.s.c,-q.ox,-q.oy,q.w,q.h);}
@@ -11410,16 +11472,17 @@ function landSync(){
   const near=d.w*.6+36,id='land'+it.i;
   if(it.k==='bed')Object.defineProperty(act({id,x,y:y+2,near:46,verb:()=>{const c=it.c;return!c?'Plant':landRipe(c)>=1?'Pick':landWet(c)?'Look':S.items.filter(landDry).length>1?'Water all':'Water';},act:()=>landBed(it,{x,y}),draw(g){if(landHeld(it))return;if(it.c){if(landWet(it.c)){g.globalAlpha=.35;M.el(g,0,-2,23,9,'#5a3a34');g.globalAlpha=1;}g.translate(0,2);landCropDraw(g,it.c.k,landRipe(it.c),Math.sin(T*1.6+it.i)*1.2);if(landRipe(it.c)>=1&&Math.sin(T*1.7+it.i)>.86)M.el(g,Math.sin(it.i*7)*12,-22,2.2,2.2,'#fffaf0');}}}),'tall',{get:()=>it.c?18+34*landRipe(it.c):22});
   else if(it.k==='hive')act({id,x,y:y+6,near:near+4,tall:60,verb:()=>it.hd===S.day?'Look':'Take honey',act:()=>{if(it.hd===S.day)return toast('They\'re working on it. Tomorrow.');landDo({o:'honey',i:it.i});poof(x,y-24,'#ffcf5a',8);}});
-  else if(it.k==='crate')act({id,x,y:y+8,near:58,tall:74,verb:()=>'Sell',act:()=>landSell()});
+  else if(it.k==='crate')act({id,x,y:y+8,near:58,tall:74,box:LANDCRATEBOX,verb:()=>'Sell',act:()=>landSell()});
   else if(it.k==='board')act({id,x,y:y+8,near:58,tall:78,verb:()=>'Orders',act:()=>landBoard()});
   else if(it.k==='plans')act({id,x,y:y+8,near:50,tall:56,verb:()=>'House plans',act:()=>landPlans()});
   else if(it.k==='boat')act({id,x,y:y+8,near:52,tall:148,box:[-38,-150,38,2],verb:()=>'Fly to town',act:()=>landFly(false)});
   else if(it.k==='house'){act({id,x,y:y+10,near:44,tall:S.st>3?200:120,low:false,box:(b=>[S.st>2?-66:b[0],b[1]-10,b[0]+b[2],b[1]+b[3]-10])(LANDHOUSEBOX[S.st]),verb:()=>S.st?'Go in':'Tent',act:()=>S.st?landIndoors('h'):landTent()});if(S.st>2)act({id:id+'b',x:x-101,y:y+10,near:46,tall:88,box:[-49,-100,34,2],verb:()=>'Porch shop',act:()=>landShop()});}
+  else if(it.k==='rmirror')act({id,x:x+20,y:y+8,near:56,tall:80,verb:()=>'Get dressed',act:()=>{SAVE.flags.landmirror=1;wearOpen();}});
   else if(it.k==='rstove')act({id,x,y:y+8,near:52,tall:74,verb:()=>'Make jam',act:()=>landJam()});
   else if(it.k==='rladder')act({id,x,y:y+8,near:48,tall:100,verb:()=>'Go up',act:()=>landIndoors('u',1)});
   else if(it.k==='rhatch')act({id,x,y:y+8,near:52,tall:34,verb:()=>'Go down',act:()=>landIndoors('h',1)});
   else if(it.k==='rscope')act({id,x,y:y+8,near:50,tall:62,verb:()=>'Lantern',act:()=>landLantern()});
-  else if(it.k==='rguest')act({id,x,y:y+8,near:56,tall:78,verb:()=>S.guest?'Talk':'Look',act:a=>S.guest?landGuest(a):toast('Made up, and waiting for somebody.'),draw(g){if(!S.guest||landHeld(it))return;const w=landGuestId();g.save();g.translate(w==='rozbert'?-6:0,-14);g.scale(.62,.62);PPLART[w==='rozbert'?'raccoon':w]?.(g,{mood:'happy',cart:0,doing:'look',face:1});g.restore();}});
+  else if(it.k==='rguest')act({id,x,y:y+8,near:56,tall:78,verb:()=>S.guest?'Talk':'Look',act:a=>S.guest?landGuest(a):toast('Made up, and waiting for somebody.'),draw(g){if(!S.guest||landHeld(it)||landZone()!=='u')return;const w=landGuestId();g.save();g.translate(w==='rozbert'?-6:0,-14);g.scale(.62,.62);PPLART[w==='rozbert'?'raccoon':w]?.(g,{mood:'happy',cart:0,doing:'look',face:1});g.restore();}});
   else if(it.k==='fountain')act({id,x,y:y+12,near:62,tall:66,verb:()=>S.wish===S.day?'Look':'Make a wish',act:()=>{if(S.wish===S.day)return toast('Still looking into your last one.');S.wish=S.day;sfx('water');poof(x,y-20,'#a9dff2',14);toast(['It said "we\'ll see".','Noted. The fountain is slow but thorough.','That one was already on its way.'][S.day%3]);}});
   else if(d.sit)act({id,x,y:y+4,near:near,tall:d.h+6,verb:()=>P.pose==='sit'?null:'Sit',act:()=>{P.x=x;P.y=y+3;P.vx=P.vy=0;P.goal=null;P.face={x:0,y:1};P.pose='sit';sfx('place');}});
  }
@@ -11451,18 +11514,21 @@ async function landFly(out){
 const landHello=()=>{const S=SAVE.isle;return S.items.some(q=>q.c&&landRipe(q.c)>=1)?'Something is ready to pick.':S.till?'The porch shop had customers.':['The kettle is on somewhere.','Everything is where you left it.','The tide brought a few things.'][S.day%3];};
 const landLou={name:'A letter from the town',blurb:'It was tied to the balloon',back:'#d9ecf7',portrait(g){g.translate(42,46);g.scale(2.2,2.2);ITEMS.treeletter.draw(g);}};
 async function landFirst(){
- const c=await talk(landLou,['When the sky closed up again, there was a piece of Maplewood left over. We checked twice. It\'s an island now.','The deed has one question on it: "Who has room?" Somebody in the office wrote your name.','Captain Lou lent you the balloon. "It\'s my second boat," says the note. "It flies. Don\'t tell the first one."'],[{t:'Let\'s see it',main:true,v:1},{t:'Later',v:0}]);
- if(!c)return;await landDo({o:'start'});landTidyUp();await show(async()=>{await palFade(async()=>{const b=landItem('boat');P.x=LANDAT.x+b.x+34;P.y=LANDAT.y+b.y+22;P.face={x:0,y:1};});camOn={x:LANDAT.x-60,y:LANDAT.y-20};say(SAVE.isle.name,'It\'s yours. The tent is included.');sfx('tada');await wait(2.6);camOn=null;});
- await talk({name:'A note on the crate',blurb:'Signed: Crumb',back:'#ffe4c7',portrait:(g,m)=>ACTORS.find(a=>a.id==='crumb')?.portrait(g,'happy')},['"The money on this island is buttons. Real ones, off shirts. I had a lot of them, and it became a system. Here are 30 to start with."','"Put fruit in this crate and I\'ll pay you for it. That\'s all there is to know today."']);
- landName(true);
+ const c=await talk(landLou,['When the sky closed up again, a piece of Maplewood was left over. We checked twice. It\'s an island now, and it\'s yours.','There\'s room for a house. We sent timber, so a cottage is only 50 buttons away. Yes, buttons. The tent is yours as long as you like.'],[{t:'Let\'s see it',main:true,v:1},{t:'Later',v:0}]);
+ if(!c){SAVE.flags.isleLater=dailyDay();if(SAVE.flags.goal==='landnew')SAVE.flags.goal=SAVE.flags.goalOwn='';return;}await landDo({o:'start'});SAVE.isle.note=1;landTidyUp();await show(async()=>{await palFade(async()=>{P.x=LANDAT.x+92;P.y=LANDAT.y-8;P.face={x:0,y:1};camReady=false;});say(SAVE.isle.name,'Your tent, your timber, and plans for a house.');sfx('tada');await wait(2.2);});
+ await landNote();
+}
+// what buttons are. It waits for her if she closed the game on the way over
+async function landNote(){
+ if(landNote.on)return;landNote.on=1;try{await talk({name:'A note on the crate',blurb:'Signed: Crumb',back:'#ffe4c7',portrait:(g,m)=>ACTORS.find(a=>a.id==='crumb')?.portrait(g,'happy')},['"Here are 30 buttons. They\'re money on this island. I had a lot of them, and it became a system. Put fruit in my crate and you get more."']);delete SAVE.isle.note;saveGame();}finally{landNote.on=0;}
 }
 // it comes once a friend has moved into the treehouse: first there's a home, then there's an island
 const landOpen=()=>SAVE.isle.on||['gary','pip','dot','bruce','barry'].some(id=>SAVE.friends[id]?.home);
 let landMoored=false;function landMoor(){if(landMoored||!landOpen()||typeof paceOn==='function'&&!paceOn('isle'))return;landMoored=true;const o={x:LANDTOWN.x,y:LANDTOWN.y-6,r:17};KIT.solids.push(o);solids.push(o);buildGrid();}
 addEventListener('movein',()=>landMoor());
-actor({id:'landboat',x:LANDTOWN.x,y:LANDTOWN.y,near:60,tall:150,size:1,verb:()=>SAVE.isle.on?'Fly out':'Look',act:()=>SAVE.isle.on?landFly(true):landFirst(),draw(g){landBalloon(g,0);}});
+actor({id:'landboat',x:LANDTOWN.x,y:LANDTOWN.y,near:60,tall:150,size:1,verb:()=>SAVE.isle.on?'Fly out':'Read letter',act:()=>SAVE.isle.on?landFly(true):landFirst(),draw(g){landBalloon(g,0);}});
 Object.defineProperty(ACTORS.find(a=>a.id==='landboat'),'hidden',{get:()=>!landOpen()});keepClear(LANDTOWN.x-100,LANDTOWN.y-60,150,100);
-actor({id:'landcrate',x:LANDTOWN.x-66,y:LANDTOWN.y-18,near:50,tall:74,size:1,low:true,verb:()=>'Sell',act:()=>landSell(),draw(g){LANDART.crate(g);}});Object.defineProperty(ACTORS.find(a=>a.id==='landcrate'),'hidden',{get:()=>!SAVE.isle.on});
+actor({id:'landcrate',x:LANDTOWN.x-66,y:LANDTOWN.y-18,near:50,tall:74,size:1,low:true,box:LANDCRATEBOX,verb:()=>'Sell',act:()=>landSell(),draw(g){LANDART.crate(g);}});Object.defineProperty(ACTORS.find(a=>a.id==='landcrate'),'hidden',{get:()=>!SAVE.isle.on});
 /* ================= PANELS ================= */
 function landPanel(title,sub){const p=openPanel('land');phase='panel';p.setAttribute('aria-label',title);const h=node('div','landHead'),c=node('canvas'),n=node('span','landHas');picture(c,22,22,g=>landButton(g,11,11,9));n.append(c,node('b','',SAVE.isle.n.toLocaleString('en-US')));h.append(node('h2','',title),n);p.replaceChildren(h);if(sub)p.append(node('p','soft',sub));return p;}
 const landPic=(k,w,h,s)=>{const c=node('canvas');picture(c,w,h,g=>{g.translate(w/2,h/2);g.scale(s,s);ITEMS[k].draw(g);});return c;};
@@ -11499,20 +11565,31 @@ function landBoard(at){
 }
 /* ---------- the plans: bigger house, more land, colors ---------- */
 // the sign shows the next house and nothing else. Everything rarer is one tap further, under More
+// the next house as a drawing: pencil first, and every button colors in a bit more, from the grass up
+let landInked=null;
+function landPlanPic(to){
+ const c=node('canvas'),S=landS(),st=LANDSTAGE[S.st+1]?S.st+1:S.st,from=landInked&&landInked.st===st?Math.min(landInked.k,to):to;landInked={st,k:to};c.className='landPic planPic';c.setAttribute('role','img');c.setAttribute('aria-label',Math.round(to*100)+' percent colored in');
+ const scene=g=>{g.fillStyle='#cfeaf5';g.fillRect(0,0,300,150);g.fillStyle='#b8e294';g.fillRect(0,122,300,28);const k=st>4?.5:st>3?.66:.95;g.save();g.translate(150-(st>1?st>2?0:18:0)*k,132);g.scale(k,k);landHouseArt(g,st,{roof:S.roof,door:S.door,lamp:st>4,goods:['pear','radish','jamgood']});g.restore();};
+ const top=132-[60,118,118,118,140,140][st],paint=k=>picture(c,300,150,g=>{scene(g);if(k>=1)return;const y=k<=0?150:134-(134-top)*k;g.beginPath();g.moveTo(0,0);g.lineTo(300,0);g.lineTo(300,y);for(let x=300;x>=0;x-=12)g.lineTo(x,y+Math.sin(x*.09+2)*3.5);g.closePath();g.fillStyle='rgba(255,250,240,.64)';g.fill();});
+ paint(from);if(from<to){sfx('place');const t0=performance.now(),go=()=>{const u=Math.min(1,(performance.now()-t0)/900),e=u*(2-u);paint(from+(to-from)*e);if(u<1&&c.isConnected)requestAnimationFrame(go);};requestAnimationFrame(go);}
+ return c;
+}
 const LANDMORE=[['look','Paint the house'],['land','More island'],['pals','Who might move in']];
 function landPlans(tab){
  const S=landS(),nx=LANDSTAGE[S.st+1],p=landPanel({look:'Paint',land:'More island',pals:'Who might move in',more:'More'}[tab]||'House plans'),box=node('div','landBody'),more=LANDMORE.filter(q=>landHas(q[0]));let foot=null;tab=tab||'house';p.append(box);landSee(tab==='house'?'plans':tab);
- if(tab==='house'){const c=node('canvas');picture(c,300,150,g=>{g.fillStyle='#cfeaf5';g.fillRect(0,0,300,150);g.fillStyle='#b8e294';g.fillRect(0,122,300,28);const st=nx?S.st+1:S.st,k=st>4?.5:st>3?.66:.95;g.translate(150-(st>1?st>2?0:18:0)*k,132);g.scale(k,k);landHouseArt(g,st,{roof:S.roof,door:S.door,lamp:st>4,goods:['pear','radish','jamgood']});});c.className='landPic planPic';
+ if(tab==='house'){const c=landPlanPic(nx?S.jar/nx.cost:1);
   if(!nx)box.append(c,node('h3','','It\'s finished'),node('p','soft','Six sizes, and you started with a tent. The rest is furniture.'));
-  else{box.append(node('h3','','Next: '+nx.name),node('p','',nx.line));const bar=node('div','landBar'),f=node('i');f.style.width=Math.max(S.jar?6:0,S.jar/nx.cost*100)+'%';bar.append(f,node('span','',`${S.jar.toLocaleString('en-US')} of ${nx.cost.toLocaleString('en-US')} in the jar`));box.append(bar,c);const left=nx.cost-S.jar,put=n=>async()=>{await landDo({o:'jar',n});logIt('isle','jar');landPlans('house');};
-   if(!left)foot=(button('Build it!',true,async()=>{closePanel();logIt('isle','built '+nx.name);await landDo({o:'stage'});}));else{const f=node('div','landBtns'),all=Math.min(S.n,left);foot=f;if(all>50)f.append(button('Put in 50',false,put(50)));if(all)f.append(button(all===left?'Put in the rest':'Put in '+all,true,put(all)));else {box.append(node('p','soft','The jar takes any amount. It never minds waiting.'));foot=null;}}}}
+  else{box.append(node('h3','','Next: '+nx.name),node('p','',nx.line));const left=nx.cost-S.jar;box.append(c,node('p','planLeft',left?left.toLocaleString('en-US')+' more buttons and it\'s real':'All paid. It only needs a hammer.'));const st=S.st,put=n=>async()=>{const r=await landDo({o:'jar',n,st});if(r.ok)logIt('isle','jar');landPlans('house');};
+   let once=0;const build=async()=>{if(once++)return;if(left){for(const b of p.querySelectorAll('button'))b.disabled=true;c.replaceWith(landPlanPic(1));await new Promise(r=>setTimeout(r,950));}if(box.isConnected)closePanel();const r=await landDo({o:'stage',st,pay:left});if(r.ok)logIt('isle','built '+nx.name);};
+   if(S.n>=left)foot=button(left?'Build it for '+left.toLocaleString('en-US'):'Build it!',true,build);else{const f=node('div','landBtns'),all=S.n-10;foot=f;   // ten stay in her pocket, for seeds
+    if(all>=100)f.append(button('Put in 50',false,put(50)));if(all>0){f.append(button('Put in '+all,true,put(all)));box.append(node('p','soft','Ten stay in your pocket, for seeds.'));}else{box.append(node('p','soft','Fruit from any tree helps, the ones in town too. Mr. Crumb\'s crate buys it.'));foot=null;}}}}
  else if(tab==='more'){for(const[k,n]of more){const b=button(n,false,()=>landPlans(k));if(S.step!==undefined&&!landSaw(k))b.classList.add('fresh');box.append(b);}box.append(button('Change the name',false,()=>landName()));}
  else if(tab==='land'){const n=LANDCOST[S.land];box.append(node('h3','',n?LANDNAMES[S.land]:'That\'s all of it'),node('p','',n?['','More beach, more room for beds.','Somewhere for an orchard, or for doing nothing.','The biggest one. It floated over by itself, slowly.'][S.land]:'There\'s no more left over. You have the whole leftover.'));if(n){const b=button('Dock it for '+n.toLocaleString('en-US'),true,async()=>{closePanel();const r=await landDo({o:'land'});if(r.ok){logIt('isle','land '+S.land);const q=LANDPIECES[landS().land-1];show(async()=>{camOn={x:LANDAT.x+q.x,y:LANDAT.y+q.y};sfx('tada');for(let i=0;i<5;i++){poof(LANDAT.x+q.x+(Math.random()-.5)*q.rx,LANDAT.y+q.y+(Math.random()-.5)*q.ry,'#fff6e4',12);await wait(.3);}say('Bump','It fits. Nobody measured.');await wait(1.4);camOn=null;});}});b.classList.toggle('off',S.n<n);box.append(b);}}
  else if(tab==='pals'){   // who is here, and one wish at a time
   box.append(node('p','soft','Put the right things close together and somebody moves in. They bring you something every day.'));const rows=node('div','landRows'),ids=Object.keys(LANDPALS),one=ids.filter(id=>!S.pals[id]).sort((a,b)=>landFar(a)-landFar(b))[0];
   for(const id of[one,...ids.filter(id=>S.pals[id])]){if(!id)continue;const q=LANDPALS[id],in1=!!S.pals[id],w=node('div','landRow'),c=node('canvas'),d=node('div');picture(c,58,58,g=>{g.beginPath();g.arc(29,29,29,0,6.283);g.clip();g.fillStyle=in1?q.back:'#e9dfd2';g.fillRect(0,0,58,58);if(in1){g.scale(.69,.69);landWho('pal'+id).portrait(g,'happy');}else{g.font='600 30px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='#a79bb0';g.fillText('?',29,40);}});d.append(node('b','',in1?q.name:'Somebody would like'),node('p','',in1?q.blurb:q.hint));w.append(c,d);rows.append(w);}box.append(rows);}
  else{const row=(l,cur,fn)=>{const r=node('div','landDots');for(const[k,c]of l){const b=button('',false,()=>{fn(k);});b.style.background=c;b.setAttribute('aria-label',k);b.classList.toggle('sel',k===cur);r.append(b);}return r;};const set=o=>landDo({o:'look',...o}).then(()=>landPlans('look'));box.append(node('h3','','Roof'),row(Object.entries(LANDROOFS).map(([k,c])=>[k,c[0]]),S.roof,k=>set({roof:k})),node('h3','','Door'),row(['#2f8f8b','#ff7e67','#6f5bb0','#e0a030','#4e6f9e'].map(c=>[c,c]),S.door,k=>set({door:k})),node('p','soft','Paint is free. Mr. Crumb found it behind the buttons.'));}
- if(foot)p.append(foot);const f=node('div','landBtns');if(tab==='house'){if(more.length){const b=button('More',false,()=>landPlans('more'));if(S.step!==undefined&&more.some(q=>!landSaw(q[0])))b.classList.add('fresh');f.append(b);}}else f.append(button('Back',false,()=>landPlans(tab==='more'?'':'more')));f.append(button('Done',false,closePanel));p.append(f);
+ if(foot)p.append(foot);const f=node('div','landBtns');if(tab==='house'){if(more.length||S.st){const b=button('More',false,()=>landPlans('more'));if(S.step!==undefined&&more.some(q=>!landSaw(q[0])))b.classList.add('fresh');f.append(b);}}else f.append(button('Back',false,()=>landPlans(tab==='more'?'':'more')));f.append(button('Done',false,closePanel));p.append(f);
 }
 // how far off somebody is: the first wish shown is the one that needs the smallest house
 const landFar=id=>Math.max(...LANDPALS[id].need.map(k=>landDef(k).st||0));
@@ -11556,7 +11633,7 @@ const landGuestId=()=>{const l=Object.keys(LANDASK);return l[(landS().day*7)%l.l
 const LANDGUEST=['I slept so well I forgot where I was. Then I remembered. That was the best part.','You can hear the sea from the bed. It says "shh". I did as I was told.','I made the bed twice. Once was for practice.','I heard there was room. It\'s a very quiet sort of famous, this house.'];
 async function landGuest(){const w=landWho(landGuestId());await talk({name:w.name,blurb:w.blurb,back:w.back,portrait:w.portrait},[{t:LANDGUEST[landS().day%4],mood:'happy'},'Here. For breakfast, and the pillow, and not asking when I leave.']);const r=await landDo({o:'guest'});if(r.ok)logIt('isle','guest');}
 async function landLantern(){const S=landS(),r=await landDo({o:'lamp'});if(!r.ok)return;await wait(.05);sfx(landS().lamp?'friend':'place');logIt('isle','lantern');toast(landS().lamp?'Lit. Somebody out there just turned around.':'Lights out. The sea can manage.');}
-function landTent(){const S=landS();showNote('The tent','One person, one pillow, a zip with opinions.'+(landHas('plans')?' The sign next to it has plans for a real house.':''));}
+function landTent(){const S=landS();showNote('The tent','One person, one pillow, a zip with opinions. The sign next to it has plans for a real house.');}
 /* ================= BUILDING THE HOUSE ================= */
 function landRaiseDraw(g){const r=landRaising,k=r.hit>0?Math.sin(r.hit*40)*r.hit*6:0;g.translate(k,0);g.scale(1+Math.abs(k)*.004,1-Math.abs(k)*.006);}
 async function landRaise(from){
@@ -11642,6 +11719,13 @@ const landChipEl=node('div'),landMoveEl=node('button');landChipEl.id='landChip';
 {const c=node('canvas');picture(c,24,24,g=>landButton(g,12,12,10));landChipEl.append(c,node('b','','0'));$('stage').append(landChipEl,landMoveEl);landMoveEl.addEventListener('click',()=>{if(phase==='play'&&!busy){sfx('tap');landArrange();}});}
 let landChipN=-1;
 function landChip(){const z=landZone(),S=SAVE.isle,on=S.on&&(z||target?.id==='landcrate')&&phase==='play';landChipEl.classList.toggle('on',!!on);landMoveEl.classList.toggle('on',!!z&&!!S.on&&landHas('arrange')&&phase==='play'&&!busy);landMoveEl.classList.toggle('fresh',S.step!==undefined&&!landSaw('arrange'));if(S.n!==landChipN){landChipN=S.n;landChipEl.querySelector('b').textContent=S.n.toLocaleString('en-US');}landChipEl.classList.toggle('pop',T-landChipPop<.35);}
+// the rooms fill the screen. Her own choice of zoom comes back outside
+let landOwnZoom=null;
+function landFit(){const z=landZone(),room=z&&z!=='i';if(landA)return;if(room){if(landOwnZoom===null)landOwnZoom=zoomBy;const w=FOLD.axis==='x'?FOLD.a:W,h=FOLD.axis==='y'?FOLD.a:H,v=clamp(Math.min(w/(landRoomW(z)+34),h/400)/zoomBase,.45,2.2);if(Math.abs(v-zoomBy)>.01)landZoom(v);}else if(landOwnZoom!==null){landZoom(landOwnZoom);landOwnZoom=null;}$('stage').classList.toggle('room',!!room);
+ if(room){const o=landO(z),e=toStretched({x:o.x,y:o.y}),f=focus(),w=FOLD.axis==='x'?FOLD.a:W,h=FOLD.axis==='y'?FOLD.a:H;roomEye={x:e.x-(w/2-f.x)/zoom,y:e.y+50-(h/2+14-f.y)/zoom};}else roomEye=null;}
+EACH.push(landFit);{const s=setZoom;setZoom=function(...a){if(landOwnZoom===null)s(...a);};}
+// butterflies: standing still is as good out here as it is in town
+for(let i=0;i<4;i++)pplPet('butterfly',LANDAT.x+[60,-120,170,-10][i],LANDAT.y+[30,60,80,130][i],110,i);
 /* ================= A FRIEND IN THE HOUSE =================
    From the cottage on, one of the friends who live in the treehouse is over for the day: a different one tomorrow, never the one who walks with her. They like her jam. */
 const LANDHOME={
@@ -11715,28 +11799,32 @@ async function landLook(){   // has somebody noticed a new spot?
 /* ================= WHERE TO NEXT, on the island ================= */
 function landGuides(){
  const S=landS(),out=[],z=landZone(),add=(id,q,text,up)=>{if(q)out.push({id:'land'+id,x:landO(q.z||'i').x+q.x,y:landO(q.z||'i').y+q.y+6,up:up||70,text});};
- if(z!=='i'){if(z==='u'){if(S.guest)add('guest',landItem('rguest'),'You have a guest',92);if(S.st>4&&!S.lamp&&night())add('lamp',landItem('rscope'),'The lantern is still dark',74);add('down',landItem('rhatch'),'The ladder goes down',40);}else{{const f=landInside();if(f&&SAVE.flags.landvisit!==S.day)out.push({id:'landvisit',x:f.x,y:f.y,up:92,text:FRIENDS[f.who].name+' is here'});}if(S.guest)add('up',landItem('rladder'),'You have a guest upstairs',110);else if(S.st>4&&!S.lamp&&night())add('up',landItem('rladder'),'The lantern is still dark',110);if(S.st>1&&FRUITS.some(k=>(SAVE.bag[k]||0)>2))add('jam',landItem('rstove'),'Three fruits make a jam',84);out.push({id:'landdoor',x:LANDROOM.h.x,y:LANDROOM.h.y+LANDROOM.h.d-8,up:44,text:'The door is down here'});}return out;}
+ if(z!=='i'){if(z==='u'){if(S.guest)add('guest',landItem('rguest'),'You have a guest',92);if(S.st>4&&!S.lamp&&night())add('lamp',landItem('rscope'),'The lantern is still dark',74);add('down',landItem('rhatch'),'The ladder goes down',40);}else{if(!SAVE.flags.landmirror)add('mirror',landItem('rmirror'),'A mirror, and all your clothes',90);{const f=landInside();if(f&&SAVE.flags.landvisit!==S.day)out.push({id:'landvisit',x:f.x,y:f.y,up:92,text:FRIENDS[f.who].name+' is here'});}if(S.guest)add('up',landItem('rladder'),'You have a guest upstairs',110);else if(S.st>4&&!S.lamp&&night())add('up',landItem('rladder'),'The lantern is still dark',110);if(S.st>1&&FRUITS.some(k=>(SAVE.bag[k]||0)>2))add('jam',landItem('rstove'),'Three fruits make a jam',84);out.push({id:'landdoor',x:LANDROOM.h.x,y:LANDROOM.h.y+LANDROOM.h.d-8,up:44,text:'The door is down here'});}return out;}
  const beds=S.items.filter(q=>q.k==='bed'),nx=LANDSTAGE[S.st+1],ord=landHas('board')&&S.orders.find(q=>q&&!q.at&&(SAVE.bag[q.k]||0)>=q.n),near=l=>l.sort((a,b)=>Math.hypot(LANDAT.x+a.x-P.x,LANDAT.y+a.y-P.y)-Math.hypot(LANDAT.x+b.x-P.x,LANDAT.y+b.y-P.y))[0],gift=Object.keys(S.pals).find(k=>S.pals[k].d!==S.day);
+ if(S.st&&!SAVE.flags.landmirror)add('in',landItem('house'),'Go in. There\'s a mirror',110);
  {const q=landNews().find(q=>q.at);if(q)add('new',landItem(q.at),q.text,q.at==='board'?88:70);}
  if(landHas('plans')&&nx&&S.n+S.jar>=nx.cost)add('plans',landItem('plans'),'You can build: '+nx.name.toLowerCase(),70);
+ if(!S.st&&landGoods().some(k=>k!=='goldfruit')&&S.n+S.jar<nx.cost)add('sell',landItem('crate'),'The crate buys what you carry',84);
  if(ord)add('order',landItem('board'),(landWho(ord.who)?.name||'Somebody')+' wants what you have',88);
  const ripe=near(beds.filter(q=>q.c&&landRipe(q.c)>=1));if(ripe)add('ripe',ripe,'Ready to pick: '+ITEMS[ripe.c.k].name.toLowerCase(),64);
  if(S.till>0)add('till',{x:landItem('house').x-101,y:landItem('house').y},'The porch shop sold something',100);
  if(gift){const a=ACTORS.find(q=>q.pal===gift);if(a&&a.y>0)out.push({id:'landgift',x:a.x,y:a.y,up:84,text:a.name+' has something for you'});}
  add('honey',near(S.items.filter(q=>q.k==='hive'&&q.hd!==S.day)),'The bees left some honey',66);
- if(landGoods().filter(k=>k!=='goldfruit').reduce((n,k)=>n+SAVE.bag[k],0)>(S.got?11:2))add('sell',landItem('crate'),'The crate buys what you carry',84);
+ if(landGoods().filter(k=>k!=='goldfruit').reduce((n,k)=>n+SAVE.bag[k],0)>11&&S.st)add('sell',landItem('crate'),'The crate buys what you carry',84);
  add('dry',near(beds.filter(landDry)),'Something would like water',50);
+ if(!S.st){const t=trees.filter(t=>t.land&&treeFull(t))[0];if(t)out.push({id:'landtree',x:t.x,y:t.y+14,up:104,text:'Shake your own fruit trees'});}
  if(S.n>1)add('bed',near(beds.filter(q=>!q.c)),'An empty garden bed',40);
  {const w=landVisitor();if(w&&SAVE.flags.landvisit!==S.day)add('visit',landItem('house'),FRIENDS[w].name+' is at your house',110);}
  if(S.st>4&&!S.lamp&&night())add('lamp',landItem('house'),'The lantern is still dark',110);
  if(!out.length)add('boat',landItem('boat'),'All done. A good place to stop',154);const rest=out.length&&out[0].id==='landboat';
- {const t=trees.filter(t=>t.land&&treeFull(t))[0];if(t)out.push({id:'landtree',x:t.x,y:t.y+14,up:104,text:'Shake your own fruit trees'});}
+ if(S.st){const t=trees.filter(t=>t.land&&treeFull(t))[0];if(t)out.push({id:'landtree',x:t.x,y:t.y+14,up:104,text:'Shake your own fruit trees'});}
  add('find',near(S.finds.slice()),'Something washed ashore',34);
  add('weed',near(S.weeds.slice()),'A weed or two. No hurry.',40);
  if(!rest)add('boat',landItem('boat'),'The balloon goes back to town',154);return S.step===undefined||out.length<5?out:[...out.slice(0,3),out[out.length-1]];
 }
 {const all=guideAll;guideAll=function(){return landZone()?landGuides():all();};}
-GUIDES.push({id:'landnew',late:1,where:()=>SAVE.isle.on||!landOpen()?null:{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'A balloon by the treehouse'}},
+GUIDES.push({id:'landnew',late:1,where:()=>SAVE.isle.on||!landOpen()?null:{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'Build a house. Take the balloon'}},
+ {id:'landbuild',late:2,where:()=>{const S=SAVE.isle,c=S.on&&LANDSTAGE[S.st+1];return c&&S.n+S.jar>=c.cost?{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'You can build: '+c.name.toLowerCase()}:null;}},
  {id:'landripe',late:2,where:()=>SAVE.isle.on&&(SAVE.isle.items.some(q=>q.c&&landRipe(q.c)>=1)||SAVE.isle.day!==dailyDay())?{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'Your island has news'}:null});
 // the town paper writes about it too
 setTimeout(()=>{if(typeof PAPERDEEDS==='object')PAPERDEEDS.push(['isle1',()=>SAVE.isle.st>0,'TENT ON ISLAND REPLACED BY HOUSE','It has a door, and the door has been used. Captain Lou saw a lamp in the window and waved at it. The lamp, we hear, was very polite.'],
@@ -11746,14 +11834,16 @@ setTimeout(()=>{if(typeof PAPERDEEDS==='object')PAPERDEEDS.push(['isle1',()=>SAV
 let landT=0;EACH.push(dt=>{if((landT-=dt)>0||phase!=='play')return;landT=5;if(SAVE.isle.on&&(landZone()||landTold)&&!landNet){const S=SAVE.isle;if(S.day!==dailyDay()||S.orders.some(q=>q?.at&&q.at<Date.now())||S.shop.length)landDo({o:'day'});if(!busy&&landZone()==='i')landLook();}});
 // the next new thing, see LANDSTEPS
 let landStepT=2,landCalm=0,landStepAt=-1e3;
-function landStepNext(){const S=SAVE.isle,q=S.on&&S.step!==undefined?LANDSTEPS[S.step]:null,was=LANDSTEPS[S.step-1];return q&&q.when(S)&&(!was||SAVE.time-landStepAt>90&&(landSaw(was.id)||S.day!==S.stepD))?q:null;}
+function landStepNext(){const S=SAVE.isle,q=S.on&&S.step!==undefined?LANDSTEPS[S.step]:null,was=LANDSTEPS[S.step-1];return q&&q.when(S)&&(!was||SAVE.time-(S.stepT??landStepAt)>90&&(landSaw(was.id)||S.day!==S.stepD))?q:null;}
 async function landStep(q){
  landStepAt=SAVE.time;logIt('new','isle '+q.id);const r=await landDo({o:'step',id:q.id});if(!r.ok)return;const it=q.put&&landItem(q.put[0]);
  if(it)await show(async()=>{camOn={x:LANDAT.x+it.x,y:LANDAT.y+it.y-10};poof(camOn.x,camOn.y-20,'#fff6e4',14);sfx('find');say(...q.say);await wait(2.4);}).finally(()=>{camOn=null;});else{say(...q.say);banner.t=4.6;sfx('find');}
 }
-EACH.push(dt=>{if((landStepT-=dt)>0)return;landStepT=.5;if(phase!=='play'||busy||landA||landRaising||landZone()!=='i'||banner.t>0||toastT>0||!landSlow()){landCalm=0;return;}if((landCalm+=.5)<2)return;const q=landStepNext();if(q){landCalm=0;landStep(q);}});
+EACH.push(dt=>{if((landStepT-=dt)>0)return;landStepT=.5;
+ if(phase==='play'&&!busy&&!landA&&!landRaising&&landZone()==='i'&&banner.t<=0&&toastT<=0){const S=SAVE.isle;if(S.note){landNote();return;}if(S.sent){delete S.sent;toast(S.st?'The town sent things for your house':'The town sent timber for a house');}}
+ if(phase!=='play'||busy||landA||landRaising||landZone()!=='i'||banner.t>0||toastT>0||pplHead||!landSlow()){landCalm=0;return;}if((landCalm+=.5)<2)return;const q=landStepNext();if(q){landCalm=0;landStep(q);}});
 // ready once the save is loaded (m-start.js) and the world is built
-{let first=true;const b=buildWorld;buildWorld=function(){b();if(first){first=false;landSync();landMoor();}};}
+{let first=true;const b=buildWorld;buildWorld=function(){b();if(first){first=false;landCatchUp();landSync();landMoor();}};}
 // the island keeps its own copy, so that it still works when w-garden is switched off
 const landKneel=(a,name)=>show(async()=>{P.face={x:a.x<P.x?-1:1,y:0};P.pose='kneel';sfx(name);for(let i=0;i<3;i++){poof(a.x,a.y-6,name==='water'?'#92d4f2':'#b98762',4);await wait(.2);}P.pose=null;});
 

@@ -234,6 +234,8 @@ button:focus-visible{outline:3px solid #ffd466;outline-offset:2px}
 #panel.land .planLeft{text-align:center;font:600 18px/1.2 Fredoka,sans-serif;margin:6px 0 2px}
 .room #zoom{display:none}
 
+#landUp,#homeDown{position:absolute;display:none;min-height:50px;border:3px solid var(--ink);border-radius:18px;font:600 18px/1.1 Fredoka,sans-serif;padding:8px 18px;background:var(--cream);z-index:3;left:calc(16px + env(safe-area-inset-left))}#landUp{bottom:calc(104px + env(safe-area-inset-bottom))}#homeDown{bottom:calc(76px + env(safe-area-inset-bottom))}#landUp.on,#homeDown.on{display:block}#home.quiet #homeDown,#stage:has(#note.on) #landUp,.snapping #landUp{display:none}
+
 #cam{position:absolute;top:calc(184px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:50px;height:50px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);padding:8px;z-index:3;color:inherit}#cam svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round}#cam:active{background:#ffd466}
 .short #cam{top:calc(76px + env(safe-area-inset-top));right:calc(76px + env(safe-area-inset-right))}
 .paneled #cam,.gaming #cam,#stage:has(#home.on) #cam,#stage:has(#title.on) #cam{display:none}
@@ -810,7 +812,7 @@ function collide(o){
     o.hitWall=true;}
   }else{const dx=o.x-w.x,dy=o.y-w.y,d=Math.hypot(dx,dy),m=o.r+w.r;if(d<m&&d>0){o.x=w.x+dx/d*m;o.y=w.y+dy/d*m;o.hitWall=true;}}
  }
- o.x=clamp(o.x,WORLD.x+o.r+20,WORLD.x+WORLD.w-o.r-20);o.y=clamp(o.y,WORLD.y+o.r+30,WORLD.y+WORLD.h-o.r-20);
+ o.x=clamp(o.x,-2600,WORLD.x+WORLD.w-o.r-20);o.y=clamp(o.y,WORLD.y+o.r+30,WORLD.y+WORLD.h-o.r-20);
 }
 // is the straight line from a to b free of walls? (used by bullets and monster eyes)
 function blocked(x,y){for(const w of nearby(x,y,1))if(w.w!==undefined&&w.kind!=='water'&&w.kind!=='rail'&&x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h)return true;return false;}
@@ -837,14 +839,14 @@ function getTile(tx,ty){
 function drawGround(){
  const vw=W/zoom,vh=H/zoom;let made=0;
  for(let ty=Math.floor(camY/TILE);ty<=Math.floor((camY+vh)/TILE);ty++)for(let tx=Math.floor(camX/TILE);tx<=Math.floor((camX+vw)/TILE);tx++){
-  if((tx+1)*TILE<=0||(ty+1)*TILE<=0)continue;
+  if((tx+1)*TILE<=-2600||(ty+1)*TILE<=0)continue;
   if(!tiles.has(tx+','+ty)&&made>=1&&camReady)continue;   // paint at most a few new tiles per frame so nothing stutters
   if(!tiles.has(tx+','+ty))made++;
   ctx.drawImage(getTile(tx,ty).c,tx*TILE,ty*TILE,TILE+.5,TILE+.5);
  }
  // nothing new to paint? Then get one tile ready in the direction Ace is walking.
  if(!made&&phase==='play'){const hx=Math.floor((camX+vw/2+P.face.x*(vw/2+300))/TILE),hy=Math.floor((camY+vh/2+P.face.y*(vh/2+300))/TILE);
-  for(const[a,b]of P.face.x**2>.5?[[0,0],[0,1],[0,-1]]:[[0,0],[1,0],[-1,0]]){const tx=hx+a,ty=hy+b;if(tx>=0&&ty>=0&&!tiles.has(tx+','+ty)){getTile(tx,ty);break;}}}
+  for(const[a,b]of P.face.x**2>.5?[[0,0],[0,1],[0,-1]]:[[0,0],[1,0],[-1,0]]){const tx=hx+a,ty=hy+b;if((tx+1)*TILE>-2600&&ty>=0&&!tiles.has(tx+','+ty)){getTile(tx,ty);break;}}}
 }
 // an item to paint: the box it covers, and a function that paints it
 let itemRoad=false;const item=(x0,y0,x1,y1,paint)=>paintList.push({x0,y0,x1,y1,paint,road:itemRoad});
@@ -4393,14 +4395,23 @@ const SPACEPLOTS=[   // [x,y,w,h]
  [2790,4330,660,390],     // the dining car, its rails, and Barry's pipes
  [2290,4410,280,190],     // the grain bin lid with the lights
 ];
-const SPACEHEDGES=[[4,12,40,4720],[44,8,1392,40],[1554,8,1946,40],[3646,8,866,40],[4512,48,38,384],[4512,562,38,570],[4512,1268,38,2116],[4512,3516,38,1190]];   // the same ones as in m-places.js
+const SPACEHEDGES=[[4,12,40,988],[4,1640,40,3092],[44,8,1392,40],[1554,8,1946,40],[3646,8,866,40],[4512,48,38,384],[4512,562,38,570],[4512,1268,38,2116],[4512,3516,38,1190]];   // the same ones as in m-places.js
 let SX=0,SY=0;
 const spaceBase=(x,y)=>{SX=SPACEK.x*clamp(x,0,4560);SY=SPACEK.north*clamp(y,0,2400)+SPACEK.south*clamp(y-2400,0,2400);};
 let spacePlaces=[],spaceNear=new Map(),spaceOn=false;
 const SPACEGAME={wheel:1.28,tour:1.33,fruit:1.2};   // how much quicker she is in a timed game, so the times and medals stay what they are in release 5 (tools/games.mjs odds)
 const SPACECELL=16,SPACEBLOCK=16,SPACEREACH=110,spaceBlocks=new Map(),spaceEase=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+/* HER GARDEN (s6-land.js) lies west of the town, by the sea, and it's one piece with the ground around the treehouse: nothing stretches in there, so what she
+   arranged stays how she arranged it. Everything in it moves as far as the treehouse does: spaceYard(). Between it and the town the ground eases over */
+let spaceHers=null;const spaceYard=()=>{if(!spaceHers){const a=SX,b=SY;spaceOpen0(330,1175);spaceHers={x:Math.round(SX),y:Math.round(SY)};SX=a;SY=b;}return spaceHers;};
+const spaceBand=(v,a,b,m)=>1-clamp(Math.max(a-v,v-b)/m,0,1);
+const spaceYardW=(x,y)=>x>330||y<100||y>2500?0:Math.max((1-clamp((x+200)/176,0,1))*spaceBand(y,640,2000,500),x<-200?0:(1-spaceEase((x-200)/120))*spaceEase(spaceBand(y,1090,1500,110)));
+const spaceHerself=(x,y)=>{const w=spaceYardW(x,y);if(w){const q=spaceYard();SX+=(q.x-SX)*w;SY+=(q.y-SY)*w;}};
+// how far west the screen may go: a strip of sea behind the hedge, all of it by the garden
+const spaceWest=(me,vw)=>-120-2600*spaceEase(1-clamp((Math.max(1150-me.y,me.y-2650,0))/500,0,1))*spaceEase((700-me.x)/300);
+function spaceOpen(x,y){spaceOpen0(x,y);spaceHerself(x,y);}
 // the open ground: stretched evenly, but a road keeps its width
-function spaceOpen(x,y){
+function spaceOpen0(x,y){
  spaceBase(x,y);let bx=SX,by=SY,wx=0,wy=0;
  for(const r of ROADS){const flat=r[2]>r[3],c=flat?r[1]+r[3]/2:r[0]+r[2]/2,h=(flat?r[3]:r[2])/2+18,across=Math.abs((flat?y:x)-c)-h;if(across>90)continue;
   const v=flat?x:y,a=flat?r[0]:r[1],b=a+(flat?r[2]:r[3]),past=Math.max(0,a-v,v-b)-20;if(past>130)continue;
@@ -4416,6 +4427,7 @@ function spaceNode(x,y){
  // a hedge stays straight: right beside it only the open ground counts, not the house behind it
  let e=1e9;for(const[hx,hy,hw,hh]of SPACEHEDGES){const dx=Math.max(hx-x,0,x-hx-hw),dy=Math.max(hy-y,0,y-hy-hh),d=Math.hypot(dx,dy);if(d<e)e=d;}
  if(e<70){const w=1-spaceEase((e-22)/48),p=SX,q=SY;spaceBase(x,y);SX=p+(SX-p)*w;SY=q+(SY-q)*w;}
+ spaceHerself(x,y);
 }
 // Two groups that are pushed toward each other could fold the ground between them: a step to the right there went left, and she stood shaking against a tree.
 // So the whole town is looked up once, and wherever two neighboring spots come too close or swap places they're moved apart again, a little at a time.
@@ -4706,13 +4718,14 @@ live({x:1355,y:4108,w:290,h:70,sortY:4110,draw(g){for(let i=0;i<4;i++){const x=1
    Drawn like the cover: the numbers are the cover's own, made smaller. The foot of the ladder is at (330,1262). */
 function drawTreehouseTop(){}   // it stands among the characters now (the live thing below), so nobody is drawn on the wrong side of it
 const PLACETREE={k:.225,al:1};
-function placeTreeArt(g){
- const O=9.5,ink=c=>gInk(g,c,O),path=(d,c)=>{const p=new Path2D(d);g.fillStyle=c;g.fill(p);g.lineWidth=O;g.strokeStyle=OUT;g.lineJoin='round';g.stroke(p);};
+// o = {st, roof, door}: with more rooms the tree gets more leaves on that side, so the rooms sit in it (s6-land-art.js)
+function placeTreeArt(g,o){
+ const grown=landLeaves(o?.st||0),RC=LANDROOFS[o?.roof]||LANDROOFS.coral,O=9.5,ink=c=>gInk(g,c,O),path=(d,c)=>{const p=new Path2D(d);g.fillStyle=c;g.fill(p);g.lineWidth=O;g.strokeStyle=OUT;g.lineJoin='round';g.stroke(p);};
  g.save();g.scale(PLACETREE.k,PLACETREE.k);g.translate(-606,-1052);
- gOval(g,620,1056,330,52,'rgba(74,47,69,.2)');
+ if(!o)gOval(g,620,1056,330,52,'rgba(74,47,69,.2)');
  path('M520 760 C532 880 528 990 492 1062 Q600 1088 712 1062 C676 990 670 880 682 760Z','#b9805a');g.fillStyle='rgba(120,70,50,.28)';g.fill(new Path2D('M640 790 C634 900 650 1000 690 1058 L712 1062 C676 990 670 880 682 790Z'));
  const L=[[600,224,176],[380,330,150],[820,316,158],[262,480,122],[956,476,122],[440,470,150],[760,480,150],[600,430,170]];
- for(const[a,b,r]of L)gOval(g,a,b,r+O*.75,r+O*.75,OUT);for(const[a,b,r]of L)gOval(g,a,b,r,r,'#6fb75a');for(const[a,b,r]of L)gOval(g,a-r*.12,b-r*.12,r*.84,r*.84,'#83cb6a');for(const[a,b,r]of[L[0],L[1],L[2],L[3],L[4],[425,452,120],[720,470,120]])gOval(g,a-r*.3,b-r*.34,r*.43,r*.43,'#a8df84');
+ L.unshift(...grown);for(const[a,b,r]of L)gOval(g,a,b,r+O*.75,r+O*.75,OUT);for(const[a,b,r]of L)gOval(g,a,b,r,r,'#6fb75a');for(const[a,b,r]of L)gOval(g,a-r*.12,b-r*.12,r*.84,r*.84,'#83cb6a');for(const[a,b,r]of[...L.slice(0,grown.length+5),[425,452,120],[720,470,120]])gOval(g,a-r*.3,b-r*.34,r*.43,r*.43,'#a8df84');
  for(const[x,y,c]of[[500,120,0],[700,160,1],[860,220,0],[300,240,1],[200,440,0],[1010,430,1],[930,560,0],[250,560,1],[420,300,0],[900,380,1]]){for(let i=0;i<5;i++)gOval(g,x+Math.cos(i*1.257)*13,y+Math.sin(i*1.257)*13,10,10,c?'#fffaf0':'#ffb8cd');gOval(g,x,y,8,8,'#ffd466');}
  // the braces, the platform and its rails
  for(const[a,b,c,d]of[[360,786,410,848],[460,786,510,848],[740,786,690,848],[850,786,800,848]])placeInk(g,[a,b,c,d],'#cf9560',13);
@@ -4720,31 +4733,32 @@ function placeTreeArt(g){
  placeBox(g,316,742,590,42,'#cd935e',4,O);
  // the house
  placeBox(g,404,505,392,238,'#ffe4b0',2,O);g.strokeStyle='rgba(214,160,104,.6)';g.lineWidth=5;for(let y=536;y<740;y+=34){g.beginPath();g.moveTo(410,y);g.lineTo(790,y);g.stroke();}
- path('M600 326 L838 512 Q600 484 362 512Z','#ee9480');placeLine(g,[596,350,412,486],'rgba(255,255,255,.5)',12);placeLine(g,[516,410,600,398,686,410],'rgba(190,96,84,.55)',7);placeLine(g,[474,448,600,434,728,448],'rgba(190,96,84,.55)',7);
- path('M560 742 L560 632 Q604 584 648 632 L648 742Z','#2f8f8b');gOval(g,630,692,8,8,'#ffd466');
+ path('M600 326 L838 512 Q600 484 362 512Z',RC[0]);placeLine(g,[596,350,412,486],'rgba(255,255,255,.5)',12);placeLine(g,[516,410,600,398,686,410],RC[1],7);placeLine(g,[474,448,600,434,728,448],RC[1],7);
+ path('M560 742 L560 632 Q604 584 648 632 L648 742Z',o?.door||'#2f8f8b');gOval(g,630,692,8,8,'#ffd466');
  for(const x of[482,724]){placeEgg(g,x,620,46,46,'#fff0b0',O);placeLine(g,[x,576,x,664],OUT,6);placeLine(g,[x-44,620,x+44,620],OUT,6);for(let i=0;i<4;i++)gOval(g,x-32+i*21,664,13,12,['#ff8d7a','#ffd466','#ff9fb8','#fffaf0'][i]);path(`M${x-48} 668 L${x+48} 668 L${x+38} 692 L${x-38} 692Z`,'#c58356');}
  // the ladder
  for(const x of[572,642])placeInk(g,[x,784,x,1050],'#e0b07c',9);for(let y=812;y<1040;y+=34)placeInk(g,[572,y,642,y],'#e0b07c',8);
  g.restore();}
 const PLACEBULBS=[[212,554,1],[310,588,0],[408,602,4],[506,588,3],[606,554,1],[704,588,0],[802,602,4],[900,588,3],[1000,554,1]];
-live({x:TREEHOUSE.x,y:1150,w:260,h:320,z:'sort',sortY:1258,update(){},draw(g){
- const k=PLACETREE.k,s=sprite('nova treehouse',250,250,q=>{q.translate(125,240);placeTreeArt(q);}),behind=phase==='play'&&P.y<1244&&P.y>1040&&Math.abs(P.x-330)<112;
- PLACETREE.al+=((behind?.42:1)-PLACETREE.al)*.14;g.globalAlpha=PLACETREE.al;g.drawImage(s.c,330-125,1262-240,250,250);
- g.translate(330,1262);g.scale(k,k);g.translate(-606,-1052);g.lineWidth=6;g.strokeStyle=OUT;g.beginPath();g.moveTo(212,536);g.quadraticCurveTo(400,640,600,524);g.quadraticCurveTo(800,640,1000,536);g.stroke();
+live({x:TREEHOUSE.x,y:1150,w:328,h:620,z:'sort',sortY:1258,update(){},draw(g){
+ const k=PLACETREE.k,st=landHouseNow(),I=SAVE.isle,s=sprite('nova treehouse'+(st?[st,I.roof,I.door].join():''),370,270,q=>{q.translate(245,260);placeTreeArt(q,st?{st,roof:I.roof,door:I.door}:null);}),up=landLift(),behind=phase==='play'&&P.y<1244&&P.y>1040&&Math.abs(P.x-330)<112;
+ PLACETREE.al+=((behind?.42:1)-PLACETREE.al)*.14;g.globalAlpha=PLACETREE.al;landTree(g,0);g.drawImage(s.c,330-245,1262-260-up,370,270);landTree(g,1);
+ g.translate(330,1262-up);g.scale(k,k);g.translate(-606,-1052);g.lineWidth=6;g.strokeStyle=OUT;g.beginPath();g.moveTo(212,536);g.quadraticCurveTo(400,640,600,524);g.quadraticCurveTo(800,640,1000,536);g.stroke();
  const on=darkness()>.05;PLACEBULBS.forEach(([x,y,c],i)=>placeEgg(g,x+Math.sin(T*1.4+i)*3,y,13,16,on&&(i+Math.floor(T*1.5))%3?'#fff6c8':PLACEC[c],7));
  // Minmin watches the street, Momo doesn't. Only once they've been found (w-cats.js)
  if(catOnBalcony('momo')){g.save();g.translate(350,746);g.scale(1.7,1.7);M.cat(g,'momo',{loaf:1});g.restore();}if(catOnBalcony('minmin')){g.save();g.translate(850,742);g.scale(1.65,1.65);M.cat(g,'minmin',{look:P.x<340?-1:1,mood:T%5<.14?'sleep':'open'});g.restore();}g.globalAlpha=1;}});
-live({x:330,y:1150,w:260,h:260,z:'glow',draw(g){const d=darkness();if(d<.05)return;g.translate(330,1262);g.scale(PLACETREE.k,PLACETREE.k);g.translate(-606,-1052);PLACEBULBS.forEach(([x,y,c],i)=>{g.globalAlpha=d*(.55+.3*Math.sin(T*2+i*2));gOval(g,x,y,34,36,PLACEC[c]);});g.globalAlpha=d*.8;for(const x of[482,724])gOval(g,x,620,70,70,'rgba(255,224,130,.55)');}});
+live({x:330,y:1150,w:260,h:260,z:'glow',draw(g){const d=darkness();if(d<.05)return;g.translate(330,1262-landLift());g.scale(PLACETREE.k,PLACETREE.k);g.translate(-606,-1052);PLACEBULBS.forEach(([x,y,c],i)=>{g.globalAlpha=d*(.55+.3*Math.sin(T*2+i*2));gOval(g,x,y,34,36,PLACEC[c]);});g.globalAlpha=d*.8;for(const x of[482,724])gOval(g,x,620,70,70,'rgba(255,224,130,.55)');}});
 solid(330,1235,14);keepClear(190,1020,300,330);
 trail([[330,1258],[334,1290],[380,1296],[430,1262],[470,1212]],30);
+trail([[333,1291],[296,1328],[190,1352],[60,1346],[-90,1338],[-240,1330],[-400,1310]],28);trail([[297,1328],[306,1346],[296,1376]],24);   // from her door out into the garden, between the plans and the crate
 light(330,1190,150,.7,'#ffd98a');
 function paintCamp(g){softPatch(g,240,1240,190,60,'rgba(120,180,80,.35)',5);
  for(const[x,y,c]of[[262,1262,0],[276,1268,1],[290,1262,3],[378,1256,0],[392,1262,5],[250,1270,5]]){placeLine(g,[x,y+7,x,y],'#7db35c',2);for(let i=0;i<5;i++)gOval(g,x+Math.cos(i*1.257)*3.2,y+Math.sin(i*1.257)*3.2,2.4,2.4,PLACEC[c]);gOval(g,x,y,2,2,'#fff6c8');}}
 // the sign by the path. It's empty until she hangs hers
-live({x:452,y:1296,w:110,h:90,sortY:1300,draw(g){const on=!!SAVE.flags.sign;g.translate(452,1300);gOval(g,4,2,34,6,'rgba(74,47,69,.2)');for(const s of[-26,26])placeInk(g,[s,0,s,-34],'#b9805a',4);placeBox(g,-42,-66,84,36,'#fff6e4',5,2.6);
+live({x:466,y:1318,w:110,h:90,sortY:1322,draw(g){const on=!!SAVE.flags.sign;g.translate(466,1322);gOval(g,4,2,34,6,'rgba(74,47,69,.2)');for(const s of[-26,26])placeInk(g,[s,0,s,-34],'#b9805a',4);placeBox(g,-42,-66,84,36,'#fff6e4',5,2.6);
  if(on){placeText(g,'Room for',0,-51,14);placeText(g,'one more',0,-36,14);g.save();g.translate(37,-64);g.rotate(.18);M.heart(g,0,0,.62);g.restore();}
  else{placeLine(g,[-28,-54,28,-54],'rgba(74,47,69,.1)',2);placeLine(g,[-28,-46,28,-46],'rgba(74,47,69,.1)',2);for(const s of[-36,36])gOval(g,s,-60,1.4,1.4,OUT);}}});
-solid(426,1298,5);solid(478,1298,5);
+solid(440,1320,5);solid(492,1320,5);
 // a mailbox that feels the cold
 prop({x:262,y:1306,w:44,h:52,r:6,paint(g){gShadow(g,2,2,10,4);placeInk(g,[0,0,0,-22],'#b9805a',4);placeBox(g,-15,-41,30,19,'#9ac3e6',8,2.4);placeBox(g,11,-47,4,10,'#ff8d7a',1,1.4);gOval(g,-7,-32,1.4,1.8,OUT);gOval(g,3,-32,1.4,1.8,OUT);placeLine(g,[-4,-28,-2,-26.6,0,-28],OUT,1.6);placeInk(g,[-13,-21,13,-21],'#ff9fb8',4.4);placeInk(g,[8,-19,10,-8],'#ff9fb8',4.4);placeLine(g,[-8,-21,-8,-20],'#fff6e4',3);placeLine(g,[2,-21,2,-20],'#fff6e4',3);}});
 
@@ -4783,7 +4797,8 @@ prop({x:1040,y:1262,w:230,h:132,down:8,box:[[-104,-5,8,8],[96,-5,8,8]],paint(g){
  for(const s of[-1,1])for(let k=0;k<3;k++)gOval(g,s*(82+k*5),-102+k*6+(s>0?0:0),2.4,2.4,PLACEC[k]);}});
 // pots, bushes in flower and beds along the streets
 const placeBush=(x,y,v)=>prop({x,y,w:62,h:46,r:15,ry:6,key:'flower bush'+v,paint(g){gShadow(g,4,2,24,7);const L=[[-14,-14,13],[13,-15,14],[0,-25,13],[-2,-10,13]];for(const[a,b,r]of L)gOval(g,a,b,r+2.4,r+2.2,OUT);for(const[a,b,r]of L)gOval(g,a,b,r,r,'#83c56c');for(const[a,b,r]of L)gOval(g,a-r*.2,b-r*.25,r*.6,r*.55,'#a5dc82');const c=[['#ffb8cd','#fffaf0'],['#ffd466','#fffaf0'],['#d4bbf4','#ffb8cd']][v];for(const[a,b,k]of[[-16,-18,0],[-5,-8,1],[6,-28,0],[18,-16,0],[9,-11,1],[-7,-29,1]]){for(let i=0;i<5;i++)gOval(g,a+Math.cos(i*1.257)*2.9,b+Math.sin(i*1.257)*2.9,2.2,2.2,c[k]);gOval(g,a,b,1.7,1.7,k?'#ffd466':'#fff3c4');}}});
-[[478,1108],[1120,1106],[1420,1290],[1606,588],[1830,1290],[2120,1310],[2420,1120],[2700,1130],[2880,1120],[3000,1290],[3440,1110],[3720,1110],[4080,1290],[4420,1110],[4440,1300],[1580,2006],[2420,2030],[860,2030],[1430,2040],[1570,2520],[1430,2700],[1590,2980],[2060,3020],[2690,3080],[3420,3110],[3700,3100],[4320,3130],[1420,3330],[1760,3330],[2500,3350],[3280,3345],[3040,780],[3290,780],[2870,330],[640,2985],[880,3010],[180,1250],[150,1420]].forEach(([x,y],i)=>placeBush(x,y,i%3));
+[[478,1108],[1120,1106],[1420,1290],[1606,588],[1830,1290],[2120,1310],[2420,1120],[2700,1130],[2880,1120],[3000,1290],[3440,1110],[3720,1110],[4080,1290],[4420,1110],[4440,1300],[1580,2006],[2420,2030],[860,2030],[1430,2040],[1570,2520],[1430,2700],[1590,2980],[2060,3020],[2690,3080],[3420,3110],[3700,3100],[4320,3130],[1420,3330],[1760,3330],[2500,3350],[3280,3345],[3040,780],[3290,780],[2870,330],[640,2985],[880,3010]].forEach(([x,y],i)=>placeBush(x,y,i%3));
+[[-150,1640],[-150,985]].forEach(([x,y],i)=>placeBush(x,y,i));   // on the way into the garden
 paint('floor',2480,230,280,200,g=>{softPatch(g,2505,300,220,110,'#cbe59c',14);const R=seeded(5);for(let i=0;i<26;i++)gOval(g,2520+R()*190,310+R()*90,2.4,2.4,PLACEC[i%6]);});
 paint('floor',2500,900,230,210,g=>softPatch(g,2530,940,170,140,'#cbe59c',31));
 // scarecrows with nothing to scare: the birds think they're neighbors
@@ -4799,7 +4814,7 @@ function placeHedge(x,y,w,h){wall(x,y,w,h);keepClear(x-6,y-6,w+12,h+12);
   for(let i=lo;i<hi;i++){const R=seeded(i*37+x*3+y*7+11),m=(flat?h:w)/2;for(const s of[-1,1]){const k=(i+.5+s*.22)*st+R()*8-4,o=m+s*m*.4+R()*5-2.5;dots.push([flat?x+k:x+o,flat?y+o:y+k,m*.66+R()*7,R(),R()]);}}
   dots.sort((a,b)=>a[1]-b[1]);g.fillStyle='rgba(74,47,69,.17)';g.beginPath();for(const[a,b,r]of dots){g.moveTo(a+6+r,b+8);g.ellipse(a+6,b+8,r,r*.9,0,0,6.283);}g.fill();for(const[a,b,r]of dots)gOval(g,a,b,r+2.5,r+2.3,OUT);for(const[a,b,r]of dots)gOval(g,a,b,r,r,'#83c56c');for(const[a,b,r]of dots)gOval(g,a-r*.18,b-r*.26,r*.62,r*.56,'#a5dc82');
   for(const[a,b,r,p,q]of dots)if(p<.42){const c=PLACEC[Math.floor(q*6)],X=a+(q-.5)*r,Y=b+(p*2-.6)*r*.6;for(let i=0;i<5;i++)gOval(g,X+Math.cos(i*1.257)*3,Y+Math.sin(i*1.257)*3,2.4,2.4,p<.12?'#fffaf0':c);gOval(g,X,Y,1.8,1.8,'#fff3c4');}});}
-placeHedge(4,12,40,4720);                                                                             // west
+placeHedge(4,12,40,988);placeHedge(4,1640,40,3092);keepClear(-10,994,68,652);keepClear(158,1230,44,30);keepClear(128,1398,44,30);keepClear(74,1256,68,48);   /* the way to her garden. No tree there, and the other trees in town stay where they were */                                                                         // west
 placeHedge(44,8,1392,40);placeHedge(1554,8,1946,40);placeHedge(3646,8,866,40);                        // north
 placeHedge(4512,48,38,384);placeHedge(4512,562,38,570);placeHedge(4512,1268,38,2116);placeHedge(4512,3516,38,1190);   // east
 grove({x:-10,y:-290,w:4900,h:270,n:300,kinds:['leafy','leafy','maple'],size:[28,38],gap:4,seed:900});
@@ -4833,8 +4848,8 @@ prop({x:1572,y:86,w:96,h:70,r:7,paint(g){gShadow(g,2,1,14,5);placeInk(g,[0,0,0,-
 live({x:1495,y:10,w:260,h:110,sortY:30,draw(g){for(let i=0;i<14;i++){const k=(T*.022+i/14)%1,x=1372+k*246,s=i%7===0?1.15:.62;g.globalAlpha=Math.min(1,k*9,(1-k)*9);placeDuck(g,x,22+Math.sin(i*4)*3,{s,step:T*9+i,hop:Math.abs(Math.sin(T*6+i))*2,scarf:i===4?'#ff9fb8':0});}g.globalAlpha=1;for(const x of[1446,1544]){placeInk(g,[x,44,x,20],'#fff6e4',4);placeEgg(g,x,16,5,5,'#ffd466',2);}g.beginPath();g.moveTo(1446,24);g.quadraticCurveTo(1495,40,1544,24);g.strokeStyle=OUT;g.lineWidth=5;g.stroke();g.strokeStyle='#f08478';g.lineWidth=2.4;g.stroke();}});
 thing({x:1495,y:74,r:64,up:54,verb:'Wait',title:'Ducklings crossing',text:['You wait for the last one. There is no last one.','The woods are right there, behind the ducklings. They will keep.','One of them has a scarf. He is not cold. He is the leader.']});
 // the south ends at the sea
-paint('floor',-20,4680,9640,2520,(g,x0,y0,x1,y1)=>{const a=Math.max(0,x0-60),b=Math.min(9600,x1+60),w=x=>4706+Math.sin(x/170)*9+Math.sin(x/61)*4,edge=(o,c)=>{g.beginPath();g.moveTo(a,7200);for(let x=a;x<=b;x+=12)g.lineTo(x,w(x)+o);g.lineTo(b,7200);g.closePath();g.fillStyle=c;g.fill();};edge(-5,'#e3cf98');edge(0,'#fbe8bd');const R=seeded(Math.floor(x0)+3);for(let i=0;i<40;i++){const x=x0+R()*(x1-x0),y=4712+R()*50;if(y>w(x)+6)gOval(g,x,y,1.6,1.2,i%4?'#ecd39c':'#fffaf0');}});
-paint('water',-20,4736,9640,2464,(g,x0,y0,x1,y1)=>{const a=Math.max(0,x0-60),b=Math.min(9600,x1+60),w=x=>4756+Math.sin(x/120)*4,edge=(o,c)=>{g.beginPath();g.moveTo(a,7200);for(let x=a;x<=b;x+=12)g.lineTo(x,w(x)+o);g.lineTo(b,7200);g.closePath();g.fillStyle=c;g.fill();};edge(-7,'#f0d9a6');edge(0,'#fffaf0');edge(5,'#c3ebee');edge(26,'#a7dfe8');edge(70,'#8fd0e2');edge(150,'#7fc3dc');});
+paint('floor',-420,4680,10040,2520,(g,x0,y0,x1,y1)=>{const a=Math.max(-400,x0-60),b=Math.min(9600,x1+60),w=x=>4706+Math.sin(x/170)*9+Math.sin(x/61)*4,edge=(o,c)=>{g.beginPath();g.moveTo(a,7200);for(let x=a;x<=b;x+=12)g.lineTo(x,w(x)+o);g.lineTo(b,7200);g.closePath();g.fillStyle=c;g.fill();};edge(-5,'#e3cf98');edge(0,'#fbe8bd');const R=seeded(Math.floor(x0)+3);for(let i=0;i<40;i++){const x=x0+R()*(x1-x0),y=4712+R()*50;if(y>w(x)+6)gOval(g,x,y,1.6,1.2,i%4?'#ecd39c':'#fffaf0');}});
+paint('water',-420,4736,10040,2464,(g,x0,y0,x1,y1)=>{const a=Math.max(-400,x0-60),b=Math.min(9600,x1+60),w=x=>4756+Math.sin(x/120)*4,edge=(o,c)=>{g.beginPath();g.moveTo(a,7200);for(let x=a;x<=b;x+=12)g.lineTo(x,w(x)+o);g.lineTo(b,7200);g.closePath();g.fillStyle=c;g.fill();};edge(-7,'#f0d9a6');edge(0,'#fffaf0');edge(5,'#c3ebee');edge(26,'#a7dfe8');edge(70,'#8fd0e2');edge(150,'#7fc3dc');});
 live({x:4800,y:4850,w:9700,h:420,z:'under',draw(g){const{L:a,R:b}=spaceView();for(let i=0;i<5;i++){const q=(T*.07+i/5)%1,y=4900-q*138;g.globalAlpha=Math.sin(q*3.14)*.75;g.beginPath();for(let x=Math.floor(a/20)*20;x<=b;x+=20)g.lineTo(x,y+Math.sin(x/47+i*2+T*.5)*3.4);g.strokeStyle='#fffaf0';g.lineWidth=2.6;g.stroke();}g.globalAlpha=1;
  for(let i=0;i<3;i++){const x=(T*9+i*1730)%4800,y=4868+i*46+Math.sin(T+i)*3;if(x<a-60||x>b+60)continue;placePoly(g,[x-22,y-6,x+22,y-6,x+14,y+6,x-14,y+6],['#ff9f86','#fff6e4','#9ac3e6'][i]);placeInk(g,[x,y-6,x,y-40],'#b9805a',2.6);placePoly(g,[x+3,y-38,x+3,y-10,x+22,y-10],'#fffaf0');placePoly(g,[x-3,y-32,x-3,y-10,x-16,y-10],PLACEC[i]);}}});
 wall(-60,4752,4700,70,'water');wall(4512,4706,40,60);
@@ -5043,7 +5058,7 @@ function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#9ccb6b';ctx.fillRect(0,0,W,H);
  const z0=zoom,want=phase==='talk'?Math.max(1.22,1.22/zoomBy):1;camZ+=(want-camZ)*.08;zoom=z0*camZ;
  const f=focus(),vw=W/zoom,vh=H/zoom,me=toStretched(P),you=phase==='talk'&&talkWith&&toStretched(talkWith),o=camOn?toStretched(camOn):you?{x:(me.x+you.x)/2,y:Math.max(me.y,you.y)-22}:roomEye||{x:me.x+P.face.x*14,y:me.y-22};
- const gx=clamp(o.x-f.x/zoom,0,WORLD.w+SPACEK.x*4560-vw),gy=clamp(o.y-f.y/zoom,0,WORLD.y+WORLD.h+(SPACEK.north+SPACEK.south)*2400-vh);
+ const gx=clamp(o.x-f.x/zoom,spaceWest(me,vw),WORLD.w+SPACEK.x*4560-vw),gy=clamp(o.y-f.y/zoom,0,WORLD.y+WORLD.h+(SPACEK.north+SPACEK.south)*2400-vh);
  if(!camReady){camX=gx;camY=gy;}else{camX+=(gx-camX)*.1;camY+=(gy-camY)*.1;}
  const world=()=>ctx.setTransform(DPR*zoom,0,0,DPR*zoom,-camX*zoom*DPR,-camY*zoom*DPR);world();
  drawGround();camReady=true;
@@ -5701,7 +5716,7 @@ setTimeout(()=>{BOOKMORE.push('photos','photos2');BOOKPAGE.photos=camPage;BOOKPA
    SAVE.flags.catsOut: 'in' = this player knows they're out (new games know from the start, saves from before are told once).
    ================================================================ */
 const CATNOTE={x:1112,y:1306},CATBUCKET={x:3800,y:3850},CATHOOD={x:3868,y:4068},CATCART={x:3990,y:4282};
-const CATBALCONY={minmin:{x:385,y:1192,s:.37},momo:{x:272,y:1193,s:.38}};   // where m-places draws them once they live here
+const CATBALCONY={minmin:{x:385,get y(){return 1192-landLift();},s:.37},momo:{x:272,get y(){return 1193-landLift();},s:.38}};   // where m-places draws them once they live here
 const catLives=id=>!!SAVE.friends[id]?.home;
 const catOnBalcony=id=>catLives(id)&&SAVE.with!==id&&!FRIENDS[id].leaving&&!friendAway(id);
 /* ---------- a voice: one small meow, one long purr ---------- */
@@ -5730,7 +5745,7 @@ const CATPERCH=[
  {x:850,y:1228,sort:1322,by:[[892,1337,1]],say:"The notice about the treehouse? Mine. I stand by it."},
  {x:745,y:1210,sort:1302,by:[],say:'Fifty cents. It was forty-five before I sat here.'},
  {x:546,y:1218,sort:1302,by:[[640,1258,1]],say:'There is a goat. I have a file on him.'},
- {x:452,y:1234,sort:1302,by:[[502,1292,1]],say:'And this one. Who put this up?'}];
+ {x:466,y:1256,sort:1324,by:[[516,1314,1]],say:'And this one. Who put this up?'}];
 const catTail=(g,x,y,h,w)=>{for(const[c,q]of[[M.L,11],['#cfa06e',6.6]]){g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-6,y-h*.45,x+9+w,y-h*.6,x+w,y-h);g.quadraticCurveTo(x+w-3,y-h-8,x+w-9,y-h-6);g.lineWidth=q;g.lineCap='round';g.lineJoin='round';g.strokeStyle=c;g.stroke();}};
 friend({id:'minmin',name:'Minmin',blurb:'Cat. In charge of the street.',x:CATPERCH[0].x,y:CATPERCH[0].y,size:.68,near:88,flip:true,tall:52,cat:1,back:'#cfe6f5',rise:0,rest:0,out:0,
  verb:f=>f.s.step<2?'Look up':f.s.step===3&&!f.path?.length?'Say hello':catFree(f)?'Pet':null,
@@ -7861,7 +7876,7 @@ const PACE=[
  {id:'wear',n:1,hint:'wear',used:()=>Object.keys(SAVE.wear||{}).length>0,say:['Lost and found','People left clothes all over town. Finders keepers.']},
  {id:'mail',n:1,hint:'mail',used:()=>(SAVE.flags.daily?.c||0)>0,say:['You\'ve got mail','Somebody worked out where you live.']},
  {id:'games',n:2,hint:'games',used:()=>{const d=SAVE.flags.games;return!!d&&(Object.keys(d.met||{}).length>0||GAMEORDER.some(k=>d[k]));},say:['Fancy a game?','A squirrel with a basket is looking for somebody.']},
- {id:'isle',n:2,hint:'landnew',late:1,used:()=>!!SAVE.isle?.on,ok:()=>typeof landOpen==='function'&&landOpen(),say:['Room for a house','A balloon landed by the treehouse. There\'s a letter on it.']},
+ {id:'isle',n:2,hint:'landnew',late:1,used:()=>!!SAVE.isle?.on,ok:()=>typeof landOpen==='function'&&landOpen(),say:['A letter for you','It\'s on a post, next to your treehouse.']},
  {id:'hanami',n:2,hint:'hanami',late:1,used:()=>!!SAVE.flags.hanami?.met,say:['Pink trees','Down by the creek. In autumn. Somebody is sitting there.']},
  {id:'camera',n:2,used:()=>typeof camList==='function'&&camList().length>0,say:['A camera','It was in the treehouse all along. The button is on the right.']},
  {id:'paper',n:2,hint:'paper',used:()=>!!SAVE.flags.paper,say:['The paper is back','First issue since the buses. It\'s on the notice board.']},
@@ -7891,7 +7906,7 @@ function paceTick(dt){
  const last=PACEBY[s.last];if(last&&(SAVE.time-s.t<75||!(last.used()||SAVE.book.length>s.f||s.day!==s.d)))return;
  paceArrive(p.id);
 }
-function paceArrive(id){const p=PACEBY[id],s=paceS();if(!p||!s)return;Object.assign(s,{last:id,f:SAVE.book.length,d:dailyDay(),t:SAVE.time});s.on[id]=1;if(id==='isle')landMoor();if(p.hint&&!paceOwn(guideAll()))SAVE.flags.goal=p.hint;logIt('new',id);say(...p.say);banner.t=4.6;sfx('find');paceT=0;paceCalm=0;saveGame();}
+function paceArrive(id){const p=PACEBY[id],s=paceS();if(!p||!s)return;Object.assign(s,{last:id,f:SAVE.book.length,d:dailyDay(),t:SAVE.time});s.on[id]=1;if(p.hint&&!paceOwn(guideAll()))SAVE.flags.goal=p.hint;logIt('new',id);say(...p.say);banner.t=4.6;sfx('find');paceT=0;paceCalm=0;saveGame();}
 EACH.push(paceTick);
 /* the compass: of all the things that are only there to be tried once, it names one, the first in the list. So there are a few suggestions, never ten */
 // what the compass names first: the house, until she has seen it (or said Later today). Then what arrived last. Then the list.
@@ -7908,7 +7923,7 @@ EACH.push(dt=>{if(PACEALL||phase!=='play'||busy||!guideHere||guideOff)return;con
 setTimeout(()=>setTimeout(()=>{
  GUIDES.push({id:'mail',late:2,where:()=>SAVE.flags.daily&&!SAVE.flags.daily.c?{x:DAILYBOX.x,y:DAILYBOX.y+8,up:70,text:'Something in your mailbox'}:null});
  const hide=(a,id)=>{const d=Object.getOwnPropertyDescriptor(a,'hidden'),was=d.get||(()=>d.value);if(!d.get)Object.defineProperty(a,'hidden',{configurable:true,get:()=>!paceOn(id)||d.value,set(v){d.value=v;}});else if(d.configurable)Object.defineProperty(a,'hidden',{configurable:true,get:()=>!paceOn(id)||was(),set(){}});else{const v=a.verb,g=a.draw;a.verb=x=>paceOn(id)?typeof v==='function'?v(x):v:null;a.draw=(c,x)=>{if(paceOn(id))g(c,x);};}};
- for(const a of ACTORS){const i=String(a.id||'');if(i.startsWith('wear-'))hide(a,'wear');else if(i.startsWith('game-'))hide(a,'games');else if(i.startsWith('bed')&&a.bed!==undefined)hide(a,'garden');else if(i==='landboat')hide(a,'isle');else if(i.startsWith('pipdig-'))hide(a,'digs');}   // the soft earth waits until Pip is a friend
+ for(const a of ACTORS){const i=String(a.id||'');if(i.startsWith('wear-'))hide(a,'wear');else if(i.startsWith('game-'))hide(a,'games');else if(i.startsWith('bed')&&a.bed!==undefined)hide(a,'garden');else if(i==='landletter')hide(a,'isle');else if(i.startsWith('pipdig-'))hide(a,'digs');}   // the soft earth waits until Pip is a friend
  const gate=(o,id)=>{const d=o.draw;o.draw=function(g){if(paceOn(id))d.call(this,g);};},when=(o,id)=>{const w=o.when;o.when=()=>paceOn(id)&&(!w||w());};
  const near=(o,x,y,r)=>Math.hypot(o.x-x,o.y-y)<=r;
  if(typeof GARDEN==='object')for(const o of KIT.lives)if(o.x===GARDEN.x&&(o.y===GARDEN.y||o.y===1484))gate(o,'garden');
@@ -8768,7 +8783,7 @@ async function stopWait(sec,each){
    Tests: tools/tapmatch.mjs, tools/tapclose.mjs (a shaky finger), tools/meet.mjs (who stands too close)
    ================================================================ */
 const TAPREACH=28;
-const TAPBOXES={landboat:[-38,-144,38,8],icetruck:[-37,-132,91,4],Gladys:[-52,-88,86,10],'Nest box':[-118,-150,22,14],garypile:[-58,-52,40,14],cathood:[-52,-74,52,16],'Chewed sign':[-46,-86,58,10]};
+const TAPBOXES={icetruck:[-37,-132,91,4],Gladys:[-52,-88,86,10],'Nest box':[-118,-150,22,14],garypile:[-58,-52,40,14],cathood:[-52,-74,52,16],'Chewed sign':[-46,-86,58,10]};
 function tapBox(o){const b=o.box&&o.box.length===4&&ACTORS.includes(o)?o.box:TAPBOXES[o.id]||TAPBOXES[o.title];if(b)return b;
  if(ACTORS.includes(o)){const k=(o.size||.66)/.66;return[-18*k,-(o.tall||58*k),18*k,6];}return[-18,-Math.min(o.up||34,60),18,8];}
 function tapPick(p){
@@ -9254,9 +9269,10 @@ const RELEASES=[
  {n:4,items:['36 things to wear. Try the wardrobe','Someone round lives in a bush. Sit down','Play hide and seek at the drive-in','Ride a very small, very serious pony','Cross the water in a big soap bubble','Four small games, and 30 rare finds']},
  {n:5,items:['Six garden beds. Plant something','A camera, and an album in your book','Knock on doors. Somebody is home','The town has a daily newspaper','Eight things left from the old days','Neighbors remember more']},
  {n:5.1,items:['Fixed: Nova could get stuck and not walk']},
- {n:6,items:['A balloon, once a friend moves in','Your own island. Grow, sell, build','Six new visitors, one at a time','Cherry trees by the creek, in autumn','Two new ways to roll. Try them','More room, and easier to tap']},
- {n:7,items:['Build your own house. Look for a balloon','Put on new clothes right where you find them','A mirror in the house, for all your outfits']},
+ {n:6,items:['A letter, once a friend moves in','Your own garden. Grow, sell, build','Six new visitors, one at a time','Cherry trees by the creek, in autumn','Two new ways to roll. Try them','More room, and easier to tap']},
+ {n:7,items:['Make the treehouse bigger. Look for a letter','Put on new clothes right where you find them','A mirror in the house, for all your outfits']},
  {n:8,items:['Friends are out in town again, in pairs','It\'s Sunday. Gary has plans','Somebody at home has a small wish']},
+ {n:9,items:['The island and the town are one place now','The treehouse grows: downstairs, a kitchen, a shop','Everything you built came along']},
 ];
 const RELEASE=RELEASES[RELEASES.length-1].n;
 let newsUsed=0;const newsFresh=/^\?v=/.test(location.search);   // she has had her one card for today: the stamp card waits in the mailbox (w-daily.js)
@@ -9502,7 +9518,7 @@ const BOOKPAGE={
  },
  things(b){
   b.append(bookH('Things'));const own=Object.keys(SAVE.bag).filter(k=>SAVE.bag[k]>0);
-  if(SAVE.isle&&(SAVE.isle.on||SAVE.isle.n>0)){const e=node('div','item purse'),c=node('canvas'),t=node('div'),n=SAVE.isle.n;picture(c,64,64,g=>landButton(g,32,32,22));t.append(node('b','',n.toLocaleString('en-US')+(n===1?' button':' buttons')),node('span','','Your money. Spend it on your island.'));e.append(c,t);b.append(e);}
+  if(SAVE.isle&&(SAVE.isle.on||SAVE.isle.n>0)){const e=node('div','item purse'),c=node('canvas'),t=node('div'),n=SAVE.isle.n;picture(c,64,64,g=>landButton(g,32,32,22));t.append(node('b','',n.toLocaleString('en-US')+(n===1?' button':' buttons')),node('span','','Your money. Spend it on the house.'));e.append(c,t);b.append(e);}
   if(!own.length){const c=node('canvas','bag');picture(c,150,130,g=>{g.translate(75,70);g.scale(1.25,1.25);M.elI(g,1,44,44,6,'rgba(74,47,69,.14)',0,.01);M.line(g,'M-24 -14 C-22 -56 22 -56 24 -14','#4a2f45',9);M.line(g,'M-24 -14 C-22 -56 22 -56 24 -14','#965c34',4.6);M.P(g,'M-36 -16 L36 -16 Q42 14 34 38 Q0 47 -34 38 Q-42 14 -36 -16Z','#b9784a',2.6);M.P(g,'M-38 -18 L38 -18 Q38 10 0 14 Q-38 10 -38 -18Z','#cf9160',2.6);M.elI(g,0,12,5.5,5.5,'#ffd466',0,2.2);});b.append(c,node('p','','Your bag is empty, apart from one button and some lint.'),node('p','soft','The lint is not for sale.'));return;}
   b.append(node('p','soft','In your bag, on top of the lint:'));const l=node('div','items');
   for(const k of own){const it=ITEMS[k],e=node('div','item'),c=node('canvas');picture(c,64,64,g=>{g.translate(32,33);g.scale(1.7,1.7);it?.draw?.(g);});const t=node('div');t.append(node('b','',it?.name||k));if(it?.line)t.append(node('span','',it.line));e.append(c,t);if(SAVE.bag[k]>1){const q=node('i','','× '+SAVE.bag[k]);q.setAttribute('aria-label',SAVE.bag[k]+' of them');e.append(q);}l.append(e);}b.append(l);
@@ -9516,7 +9532,7 @@ const BOOKPAGE={
   const over=button('Start over',false,()=>{const q=node('div','sure');q.append(node('p','','Start over? Everybody in this book forgets you, and you them.'));
    const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();plog.remove();q.scrollIntoView({block:'nearest'});});
   over.append(node('span','','A blank book and an empty treehouse'));
-  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version 718522a29b'));
+  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version e401c88100'));
  },
  finds:findBookPage,medals:gameBook,note:bookNote,yours:bookYours
 };
@@ -9550,7 +9566,7 @@ const noteKeep=()=>bookStore.set('-draft',noteDraft);
 function noteInfo(){
  let near=null,d=700;for(const s of KIT.sights){const q=Math.hypot(P.x-s.x,P.y-s.y);if(q<d){d=q;near=s;}}if(Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<Math.min(d,400))near={name:'The treehouse'+(SAVE.home.in?', inside':'')};
  const w=SAVE.with&&FRIENDS[SAVE.with],st=Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.name+(f.s.friend?'':' (step '+f.s.step+')')).join(', ');
- return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version 718522a29b.`;
+ return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version e401c88100.`;
 }
 const noteText=n=>[n.pick,n.t,n.info&&'--\n'+n.info].filter(Boolean).join('\n\n');
 function noteMail(n){
@@ -9626,7 +9642,7 @@ setTimeout(()=>{if(SAVE.book.length)bookAsk();},0);   // she closed the game bef
    build.py gives every build its own code: it goes in here and in version.txt, next to index.html on the website. If the website's code is
    a different one, a newer game is out and a small card says so. Without a version.txt (a file on disk, the Claude copy) this stays quiet.
    Her save is in the browser, so an update never touches it. The # part of the address (where notes go) comes along. */
-const VERSION='718522a29b';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
+const VERSION='e401c88100';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
 const newerPage=()=>location.href.split(/[?#]/)[0];
 async function newerCheck(){
  if(newer||performance.now()-newerAsked<60000||!/^http/.test(location.protocol))return;newerAsked=performance.now();
@@ -10042,7 +10058,7 @@ EACH.push(()=>{const s=FRIENDS.gary.s;if(phase==='play'&&!busy&&s.step===3&&s.ch
    ================================================================ */
 /* ---------- POCKETS: small places of their own, out at sea where nobody walks. Where she is follows from P alone, so reloading inside is safe ---------- */
 const POCKET={under:{x0:1236,y0:6004,x1:1964,y1:6312,name:'The Under'},isle:{x0:6060,y0:5950,x1:6740,y1:6300,name:'The very small island'}};
-const pocketNow=()=>P.y<5300?null:P.x<4000?'under':P.x<5600&&P.x>4300?(P.y<6500?'house':'loft'):P.x<7300?'isle':'land';   // house, loft and land are her own island (s6-land.js)
+const pocketNow=()=>P.y<5300?null:P.x<4000?'under':P.x<5600&&P.x>4300?(P.y<6500?'house':'loft'):'isle';   // house and loft are the rooms under the treehouse (s6-land.js)
 // The edge of the world inside a pocket. Bruce and Barry have edges of their own (they load later), so this wraps whatever is there on the first frame,
 // and puts her back when Barry's shore check takes a pocket for open sea after loading.
 {let first=true;EACH.push(()=>{if(!first||phase!=='play')return;first=false;
@@ -10272,7 +10288,7 @@ async function pipDigIt(id,x,y,line){
 function pipDigDraw(g,f){const k=f.dig;g.save();g.beginPath();g.rect(-60,-90,120,90-3);g.clip();g.translate(Math.sin(T*30)*1.6,k*46);g.rotate(Math.sin(T*18)*.12);M.pip(g,{back:1,open:1,leaf:1});g.restore();M.P(g,'M-30 2 C-24 -6 -14 -8 -6 -5 C4 -9 18 -8 29 1 C14 9 -16 9 -30 2Z','#b98559',2.2);}
 /* ---------- the little doors ---------- */
 const PIPDOORS=[
- {id:'home',x:108,y:1292,out:[150,1312],name:'Treehouse',col:'#ff7e67',ux:1256,uy:6060},
+ {id:'home',x:84,y:1016,out:[126,1040],name:'Treehouse',col:'#ff7e67',ux:1256,uy:6060},
  {id:'park',x:2938,y:104,out:[2938,136],name:'North hedge',col:'#92d4f2',ux:1944,uy:6060},
  {id:'fair',x:132,y:3440,out:[176,3460],name:'Farm road',col:'#ffd466',ux:1256,uy:6230},
  {id:'film',x:4436,y:3712,out:[4396,3730],name:'Drive-in',col:'#bfa3ec',ux:1944,uy:6230}];
@@ -11082,40 +11098,60 @@ Object.assign(ITEMS,{
 const landJar=(c,l)=>g=>{M.P(g,'M-9 -6 H9 Q12 -3 11 4 L10 9 Q0 12 -10 9 L-11 4 Q-12 -3 -9 -6Z',c,2.2);M.P(g,'M-10 -12 H10 V-6 H-10Z',l,2);M.P(g,'M-6 -2 H6 V5 H-6Z','#fff6e4',1.4);M.heart(g,0,1.5,.3,'#ff7e67',0);};
 Object.assign(ITEMS,{jamplain:{name:'Rustic jam',line:'Lumpy, in a confident way. Gary prefers it.',draw:landJar('#e0808f','#fff6e4')},jamgood:{name:'Good jam',line:'Sets, spreads, says nothing unkind.',draw:landJar('#ee6a86','#ffd466')},jambest:{name:'Perfect jam',line:'You could sign this one.',draw:landJar('#d94f7c','#bfa3ec')}});
 
-/* ---------- the house: 0 tent, 1 cottage, 2 kitchen, 3 porch shop, 4 upstairs, 5 lantern room ---------- */
+/* ---------- what grows on the treehouse: 1 downstairs, 2 kitchen, 3 porch shop, 4 guest room, 5 lantern room ---------- */
+const LANDLIFT=14,LANDLADDER=82;   // how much higher the tree stands once there's a room under it, and how far to the side its ladder goes
 const LANDROOFS={coral:['#ee9480','#d97b69'],teal:['#6fb8b0','#549b94'],lilac:['#bfa3ec','#a286d2'],yellow:['#ffcf66','#e6b04a'],berry:['#e58aa5','#c96d89']};
 function landRoof(g,x0,x1,y,h,c,lean){const m=(x0+x1)/2+(lean||0),o=11;M.P(g,`M${x0-o} ${y} Q${x0+4} ${y-h*.55} ${m-13} ${y-h} Q${m} ${y-h-5} ${m+13} ${y-h} Q${x1-4} ${y-h*.55} ${x1+o} ${y} Q${m} ${y+7} ${x0-o} ${y}Z`,c[0],2.6);
  for(let i=1;i<4;i++){const q=i/4,a=x0-o+(m-13-x0+o)*(1-q)*.82,b=x1+o-(x1+o-m-13)*(1-q)*.82,yy=y-h*(1-q)*.9;M.line(g,`M${a+7} ${yy} Q${m} ${yy+7} ${b-7} ${yy}`,c[1],2);}
- M.line(g,`M${x0+6} ${y-h*.42} Q${m-28} ${y-h*.84} ${m-14} ${y-h+3}`,'rgba(255,255,255,.5)',3);}
+ if(x1-x0>70)M.line(g,`M${x0+6} ${y-h*.42} Q${m-28} ${y-h*.84} ${m-14} ${y-h+3}`,'rgba(255,255,255,.5)',3);}
 function landWindow(g,x,y,r,lit){M.elI(g,x,y,r,r,lit?'#ffe08f':'#a9dcf5',0,2.6);M.line(g,`M${x} ${y-r} V${y+r} M${x-r} ${y} H${x+r}`,M.L,1.8);M.line(g,`M${x-r*.5} ${y-r*.35} L${x-r*.2} ${y-r*.6}`,'rgba(255,255,255,.9)',1.8);
  M.P(g,`M${x-r-3} ${y+r-1} H${x+r+3} L${x+r} ${y+r+7} H${x-r}Z`,'#c58356',1.8);for(let i=0;i<4;i++)M.el(g,x-r+3+i*(r*2-6)/3,y+r-2,3.4,3.2,['#ff8d7a','#ffd466','#ff9fb8','#fffaf0'][i]);}
-const LANDHOUSEBOX=[[-52,-74,104,82],[-88,-122,176,132],[-88,-132,246,142],[-150,-132,308,142],[-150,-196,308,206],[-150,-262,308,272]];
-function landHouseArt(g,st,o){o=o||{};const c=LANDROOFS[o.roof]||LANDROOFS.coral,lit=o.lit,wall='#ffe9bf',board=(x0,x1,y0,y1)=>{for(let y=y0+11;y<y1;y+=11)M.line(g,`M${x0+3} ${y} H${x1-3}`,'rgba(214,160,104,.45)',1.7);};
- if(st===0){landShade(g,50,12);M.P(g,'M-44 0 L-4 -62 L4 -62 L46 0 Q0 6 -44 0Z','#ffd98a',2.8);M.P(g,'M-14 1 L0 -48 L15 1Z','#8a5f49',2.2);M.P(g,'M0 -48 L-24 1 L-14 2Z','#fff0cf',2);M.P(g,'M0 -48 L25 1 L15 2Z','#fff0cf',2);M.line(g,'M-4 -62 L-10 -71 M4 -62 L10 -71',M.L,3.4);M.line(g,'M-30 -14 L-36 -5 M31 -16 L37 -5','rgba(74,47,69,.25)',2.4);
-  M.P(g,'M-3 -66 V-86 L19 -80 L-3 -74','#ff7e67',2);M.P(g,'M30 -8 H44 V2 H30Z',landWood2,2);return;}
- const wide=st>=2?146:74,left=st>=3?-138:-74;M.el(g,(wide+left)/2+5,3,(wide-left)/2+6,13,'rgba(74,47,69,.2)');
- // the kitchen wing
- if(st>=2){M.P(g,'M112 -72 V-116 H130 V-64Z','#e0a08c',2.6);M.P(g,'M108 -122 H134 V-112 H108Z','#c98475',2.2);M.P(g,'M62 -52 H140 V0 H62Z','#fbdcae',2.6);board(66,138,-52,0);landRoof(g,64,140,-50,36,c,4);M.P(g,'M86 -36 H122 V-14 H86Z',lit?'#ffe08f':'#a9dcf5',2.4);M.line(g,'M104 -36 V-14',M.L,1.8);M.P(g,'M82 -14 H126 V-8 H82Z','#c58356',1.8);for(const[x,q]of[[90,'#ff7e67'],[101,'#ffd466'],[113,'#bfa3ec']])M.P(g,`M${x-4} -14 v-7 h8 v7Z`,q,1.5);}
- // the porch with its counter
- if(st>=3){M.P(g,'M-136 -6 H-62 V2 H-136Z',landWood,2.4);M.line(g,'M-130 -6 V-62 M-72 -6 V-62',M.L,6.4);M.line(g,'M-130 -6 V-62 M-72 -6 V-62',landWood2,3);M.P(g,'M-134 -30 H-68 V-22 H-134Z',landWood2,2.4);M.P(g,'M-130 -22 H-72 V-5 H-130Z','#8fc7a0',2.2);M.heart(g,-101,-13,.6,'#fff6e4',1.4);
-  for(let i=0;i<5;i++)M.P(g,`M${-144+i*17} -64 h17 v12 q-8.5 8 -17 0Z`,i%2?'#fff6e4':'#ff9fb8',2);M.P(g,'M-146 -76 H-58 V-62 H-146Z','#ff9fb8',2.4);(o.goods||[]).slice(0,4).forEach((k,i)=>{if(ITEMS[k]){g.save();g.translate(-124+i*15.5,-38);g.scale(.68,.68);ITEMS[k].draw(g);g.restore();}});}
- // upstairs
- if(st>=4){const u=st>=5;if(u){M.P(g,'M-20 -162 H22 V-206 H-20Z','#fff6e4',2.6);M.P(g,'M-20 -190 H22 V-178 H-20Z','#ff9f86',1.8);M.P(g,'M-26 -206 H28 V-212 H-26Z',landWood,2.2);M.P(g,'M-16 -212 H18 V-234 H-16Z',o.lamp?'#fff3a8':'#cfe9f5',2.4);M.line(g,'M1 -212 V-234',M.L,1.6);if(o.lamp)M.el(g,1,-223,6,8,'#ffcf5a');M.P(g,'M-24 -233 Q1 -262 26 -233Z',c[0],2.6);M.elI(g,1,-252,3.4,3.4,'#ffcf5a',0,1.8);}
-  M.P(g,'M-54 -84 H56 V-146 H-54Z','#fff0d2',2.6);board(-54,56,-146,-92);landRoof(g,-56,58,-140,42,c,u?0:-4);
-  M.P(g,'M-15 -92 V-120 Q1 -136 17 -120 V-92Z',lit?'#ffe08f':'#bfe3f2',2.4);M.line(g,'M1 -128 V-92',M.L,1.8);landWindow(g,-36,-114,9,lit);landWindow(g,38,-114,9,lit);}
- else landRoof(g,-68,68,-68,48,c,-6);
- // the cottage itself
- M.P(g,'M-66 -72 Q0 -78 66 -72 L64 0 Q0 4 -64 0Z',wall,2.8);board(-64,64,-70,0);
- if(st>=4){M.P(g,'M-74 -84 H76 V-72 H-74Z',landWood,2.6);for(let x=-68;x<=70;x+=17)M.line(g,`M${x} -84 V-98`,M.L,4.4),M.line(g,`M${x} -84 V-98`,landWood2,2);M.line(g,'M-72 -99 H74',M.L,5.4);M.line(g,'M-72 -99 H74',landWood2,2.6);}
- else landRoof(g,-68,68,-68,48,c,-6);
- M.P(g,'M-18 1 V-32 C-18 -56 18 -56 18 -32 V1Z',o.door||'#2f8f8b',2.8);M.line(g,'M-7 -44 V-2 M6 -44 V-2','rgba(20,60,70,.28)',1.8);M.elI(g,11,-20,2.6,2.6,'#ffd466',0,1.6);M.elI(g,0,-34,5,5,lit?'#ffe08f':'#cfe9f5',0,1.8);
- landWindow(g,-42,-38,12,lit);landWindow(g,42,-38,12,lit);M.P(g,'M-24 1 H24 L29 8 H-29Z','#d8cfe0',2);
- M.el(g,-62,-2,9,7,'#7cc163');M.el(g,-54,-1,7,5,landLeaf);M.el(g,61,-2,8,6,'#7cc163');
+// how the tree fills out, in the numbers of placeTreeArt: leaves for the guest room to sit in, and a few on the other side so it doesn't lean
+const landLeaves=st=>[[190,360,120,2],[1010,330,112,2],[60,420,118,4],[120,250,128,4],[-30,590,126,4],[320,190,120,5],[880,190,112,5]].filter(q=>st>=q[3]).map(q=>q.slice(0,3));
+const landTuft=(g,l)=>{for(const[x,y,r]of l)M.el(g,x,y,r+2.2,r+2.2,M.L);for(const[x,y,r]of l)M.el(g,x,y,r,r,'#6fb75a');for(const[x,y,r]of l)M.el(g,x-r*.14,y-r*.16,r*.78,r*.78,'#83cb6a');};
+const landBough=(g,d,w)=>{M.line(g,d,M.L,w+5);M.line(g,d,'#b9805a',w);};
+// 0,0 is the foot of the tree, as in placeTreeArt (m-places.js). front 0 = behind the tree, 1 = before it.
+// Everything is one tree: downstairs is inside the trunk, the kitchen looks out from behind its roots, the guest room sits on a bough, the lantern room in the top leaves
+function landHouseArt(g,st,o,front){o=o||{};const c=LANDROOFS[o.roof]||LANDROOFS.coral,lit=o.lit,board=(x0,x1,y0,y1)=>{for(let y=y0+11;y<y1;y+=11)M.line(g,`M${x0+3} ${y} H${x1-3}`,'rgba(214,160,104,.45)',1.7);};
+ if(!front){
+  if(st>4){g.save();g.translate(2,-241);g.scale(1.2,1.2);g.translate(-13,246);landBough(g,'M8 -200 Q6 -226 12 -250',11);M.P(g,'M-12 -246 H38 L34 -239 H-8Z',landWood,2.4);M.line(g,'M-10 -246 V-256 H36 V-246',M.L,2);
+   M.P(g,'M-3 -247 V-270 H29 V-247Z',o.lamp?'#fff3a8':'#cfe9f5',2.4);M.line(g,'M7 -270 V-247 M19 -270 V-247',M.L,1.6);if(o.lamp)M.el(g,13,-258,6,7,'#ffcf5a');landRoof(g,0,26,-269,22,c,0);M.line(g,'M-10 -253 H36',landWood2,2.6);g.restore();}
+  return;}
+ if(!st){if(o.wood){g.save();g.translate(-92,-4);M.el(g,2,2,30,6,'rgba(74,47,69,.16)');for(const[x,y,c]of[[-18,-7,'#e9bd86'],[0,-7,'#dcae7c'],[18,-7,'#e9bd86'],[-9,-19,'#dcae7c'],[9,-19,'#f0c995'],[0,-31,'#e9bd86']]){M.elI(g,x,y,8.6,6.6,c,0,2.2);M.el(g,x,y,4,3,'rgba(150,95,55,.45)');}M.P(g,'M-7 -37 Q0 -33 7 -37 L6 -31 Q0 -28 -6 -31Z','#ff9fb8',1.6);g.restore();}return;}
+ const left=st>2?-222:st>1?-148:-78;M.el(g,(left+80)/2+5,3,(80-left)/2+6,11,'rgba(74,47,69,.2)');
+ if(st>3){   // the guest room, out on a bough, with a little bridge to the balcony
+  landBough(g,'M-30 -48 Q-66 -62 -86 -84 Q-98 -96 -118 -102',13);landBough(g,'M-84 -82 Q-102 -84 -138 -100',7);
+  M.line(g,'M-62 -84 Q-80 -92 -94 -106',M.L,9);M.line(g,'M-62 -84 Q-80 -92 -94 -106',landWood2,5);M.line(g,'M-60 -96 Q-78 -102 -92 -118',M.L,2);
+  M.P(g,'M-145 -108 H-95 V-152 H-145Z','#fff0d2',2.6);board(-145,-95,-152,-108);landWindow(g,-120,-131,10,lit);landRoof(g,-145,-95,-149,32,c,0);
+  M.P(g,'M-155 -109 H-86 V-101 H-155Z',landWood,2.4);}
+ if(st>1){   // the kitchen, leaning on the trunk
+  {const t=st>3?10:0;M.P(g,`M-132 -62 V${t-97} H-119 V-58Z`,'#e0a08c',2.4);M.P(g,`M-135 ${t-102} H-116 V${t-94} H-135Z`,'#c98475',2.2);}   // shorter under the guest room
+  M.P(g,'M-142 -50 H-30 V0 H-142Z','#fbdcae',2.6);board(-142,-32,-50,0);
+  M.P(g,'M-124 -37 H-86 V-15 H-124Z',lit?'#ffe08f':'#a9dcf5',2.4);M.line(g,'M-105 -37 V-15',M.L,1.8);M.P(g,'M-128 -15 H-82 V-9 H-128Z','#c58356',1.8);for(const[x,q]of[[-118,'#ff7e67'],[-106,'#ffd466'],[-94,'#bfa3ec']])M.P(g,`M${x-4} -15 v-7 h8 v7Z`,q,1.5);
+  landRoof(g,-142,-36,-47,31,c,10);}
+ if(st>2){   // the porch shop: the kitchen's floor and roof go on, with a counter between them
+  M.P(g,'M-222 -5 H-142 V2 H-222Z',landWood,2.4);for(const x of[-215])landBough(g,`M${x} -4 Q${x+3} -34 ${x-1} -62`,4);
+  M.P(g,'M-216 -28 H-146 V-5 H-216Z','#e9bd86',2.4);M.line(g,'M-213 -16 H-149','rgba(150,95,55,.35)',1.8);M.P(g,'M-221 -34 H-143 V-27 H-221Z',landWood2,2.4);M.heart(g,-181,-15,.6,'#fff6e4',1.4);
+  (o.goods||[]).slice(0,4).forEach((k,i)=>{if(ITEMS[k]){g.save();g.translate(-206+i*16.5,-42);g.scale(.68,.68);ITEMS[k].draw(g);g.restore();}});
+  for(let i=0;i<5;i++){const a=-226+i*17.4,b=-216+i*16.4;M.P(g,`M${b} -74 L${b+16.4} -74 L${a+17.4} -56 Q${a+8.7} -47 ${a} -56Z`,i%2?'#fff6e4':c[0],2.2);}
+  M.P(g,'M-219 -79 H-132 V-72 H-219Z',landWood2,2.2);}
+ // downstairs: the trunk itself, grown wide enough to live in
+ M.P(g,'M-63 -76 C-50 -68 -50 -52 -52 -38 C-54 -20 -62 -6 -80 1 Q-66 7 -52 1 Q-40 8 -26 2 H26 Q40 8 52 1 Q66 7 80 1 C62 -6 54 -20 52 -38 C50 -52 50 -68 63 -76Z','#b9805a',2.8);
+ M.P(g,'M40 -74 C38 -50 42 -20 62 0 Q56 4 52 1 Q40 8 28 3 C36 -16 32 -50 34 -74Z','rgba(120,70,50,.24)',0);
+ M.line(g,'M-44 -66 Q-41 -58 -43 -52 M-26 -70 Q-24 -60 -28 -54 M24 -70 Q28 -62 26 -56 M-58 -8 Q-52 -14 -50 -21 M58 -7 Q53 -12 51 -19 M-27 -12 Q-29 -6 -34 -3 M28 -12 Q30 -6 35 -3','rgba(94,52,38,.5)',2.2);
+ M.P(g,'M-22 2 V-30 C-22 -59 22 -59 22 -30 V2Z','#8a5a42',2.2);M.P(g,'M-17 1 V-29 C-17 -52 17 -52 17 -29 V1Z',o.door||'#2f8f8b',2.4);M.line(g,'M-7 -41 V-2 M6 -41 V-2','rgba(20,60,70,.28)',1.8);M.elI(g,11,-19,2.6,2.6,'#ffd466',0,1.6);M.elI(g,0,-32,5,5,lit?'#ffe08f':'#cfe9f5',0,1.8);
+ for(const x of[-37,37]){M.elI(g,x,-38,11.5,11.5,'#8a5a42',0,2);landWindow(g,x,-38,8,lit);}
+ M.P(g,'M-22 2 H22 L27 8 H-27Z','#d8cfe0',2);M.el(g,-62,0,9,5,'#7cc163');M.el(g,-70,1,6,4,landLeaf);M.el(g,55,1,8,5,'#7cc163');
+ for(const[x,y,q]of[[-66,-2,'#ffb8cd'],[-58,0,'#fffaf0'],[56,-1,'#ffd466']])M.el(g,x,y,2.2,2.2,q);
+ if(st>1)landTuft(g,[[-50,-76,8],[-60,-80,9],[-69,-75,7]]);
+ // the ladder up to the old door
+ M.P(g,'M60 -76 H98 V-69 H60Z',landWood,2.4);M.line(g,'M72 1 V-84 M94 1 V-84',M.L,6);for(let y=-8;y>-70;y-=11)M.line(g,`M72 ${y} H94`,M.L,5),M.line(g,`M72 ${y} H94`,landWood2,2.4);M.line(g,'M72 1 V-84 M94 1 V-84',landWood2,3);
 }
 /* ---------- things that stand outside ---------- */
 const landFlower=(g,x,y,c,s)=>{s=s||1;M.line(g,`M${x} ${y+9*s} V${y}`,'#6fb457',2);for(let i=0;i<5;i++){const a=i*1.257;M.elI(g,x+Math.cos(a)*3.4*s,y+Math.sin(a)*3*s,2.7*s,2.5*s,c,0,1.2);}M.el(g,x,y,2*s,1.9*s,'#ffcf5a');};
 const landPatch=(cols)=>g=>{M.el(g,0,0,24,9,'rgba(90,150,70,.35)');for(const[x,y,i]of[[-14,-10,0],[-5,-15,1],[6,-11,2],[15,-13,0],[-9,-3,2],[2,-4,0],[11,-3,1]])landFlower(g,x,y-3,cols[i%cols.length],.95);M.P(g,'M-22 1 Q-20 -6 -15 0 Q-11 -7 -7 1 Q-3 -6 1 1 Q5 -7 9 0 Q14 -6 17 0 Q20 -4 22 1 Q0 5 -22 1Z',landLeaf,1.6);};
 const LANDART={
+ letter(g){M.el(g,2,1,13,4,'rgba(74,47,69,.2)');M.line(g,'M0 0 V-48',M.L,7);M.line(g,'M0 0 V-48',landWood,3.6);g.translate(0,-44-Math.abs(Math.sin(T*1.6))*2);g.rotate(Math.sin(T*1.3)*.04);M.P(g,'M-17 -12 H17 V12 H-17Z','#fff6e4',2.4);M.line(g,'M-17 -12 L0 3 L17 -12',M.L,2);M.heart(g,0,2,.55,'#ff7e67',1.4);},
  bed(g){M.el(g,1,4,30,15,'rgba(74,47,69,.16)');M.P(g,'M-28 -4 C-28 -13 -14 -14 0 -14 C14 -14 28 -13 28 -4 C29 8 16 13 0 13 C-16 13 -29 8 -28 -4Z','#b98762',2.6);M.line(g,'M-18 -5 Q0 -9 18 -5 M-20 3 Q0 0 20 3','rgba(110,70,45,.35)',2);},
  bench(g,f){landShade(g,30,7);if(f){for(const x of[-14,14])M.line(g,`M${x} 0 V-12`,M.L,5);M.P(g,'M-17 -14 H17 V4 H-17Z',landWood2,2.4);M.P(g,'M-17 -32 H-9 V2 H-17Z',landWood,2.4);return;}for(const x of[-22,22])M.P(g,`M${x-3} 1 V-12 H${x+3} V1Z`,landWood,2);M.P(g,'M-29 -34 H29 V-26 H-29Z',landWood2,2.2);M.P(g,'M-29 -24 H29 V-17 H-29Z',landWood2,2.2);M.P(g,'M-31 -14 H31 V-7 H-31Z','#eec28f',2.4);},
  lamp(g){landShade(g,10,3.5);M.line(g,'M0 0 V-46',M.L,6.4);M.line(g,'M0 0 V-46','#b9805a',3);M.P(g,'M-7 0 H7 V-5 H-7Z','#b9805a',2);M.P(g,'M-9 -48 H9 L7 -64 H-7Z','#fff0b0',2.4);M.P(g,'M-12 -64 L0 -74 L12 -64Z','#2f8f8b',2.4);M.el(g,0,-55,3.4,4.5,'#ffc24a');},
@@ -11156,8 +11192,6 @@ const LANDPAL={
 };
 const landStoneSmall=(g,x,y)=>M.elI(g,x,y,5,4,'#cdc4d8',0,1.8);
 /* ---------- Captain Lou's second boat ---------- */
-function landBalloon(g,up){M.el(g,2,1,20,6,'rgba(74,47,69,.2)');g.translate(0,-(up||0)-2-Math.sin(T*1.3)*1.5);M.line(g,'M-13 -24 L-24 -62 M13 -24 L24 -62 M-5 -24 L-8 -60 M5 -24 L8 -60',M.L,1.8);
- M.P(g,'M0 -142 C-40 -142 -46 -100 -31 -76 Q-25 -64 -18 -58 H18 Q25 -64 31 -76 C46 -100 40 -142 0 -142Z','#ff9f86',2.8);M.P(g,'M0 -142 C-18 -142 -20 -96 -8 -58 H8 C20 -96 18 -142 0 -142Z','#fff0cf',2);M.line(g,'M-28 -118 Q-33 -104 -29 -90','rgba(255,255,255,.6)',4);M.P(g,'M-36 -84 Q0 -72 36 -84 L33 -75 Q0 -64 -33 -75Z','#8cc7a1',2);M.P(g,'M-17 -25 H17 L14 0 H-14Z','#dcae7c',2.6);M.line(g,'M-16 -17 H16 M-15 -9 H15','rgba(74,47,69,.3)',1.8);M.P(g,'M-20 -29 H20 V-23 H-20Z','#c98f5c',2.2);M.P(g,'M-5 -16 H5 V-7 H-5Z','#fff6e4',1.5);}
 LANDART.weed=(g,f,it)=>{M.el(g,0,1,11,3.4,'rgba(74,47,69,.16)');if(it&&it.v===1){M.line(g,'M0 0 V-16 M-4 0 Q-6 -7 -9 -10 M4 0 Q6 -6 9 -9','#7fae5c',2.4);for(let i=0;i<10;i++){const a=i*.628;M.line(g,`M0 -19 l${Math.cos(a)*7} ${Math.sin(a)*7}`,'#fffaf0',1.6);}M.el(g,0,-19,3,3,'#e8dcc8');return;}
  M.P(g,'M0 1 C-5 -9 -13 -11 -16 -9 C-13 -3 -7 1 0 1Z','#9cc06a',1.8);M.P(g,'M0 1 C5 -10 12 -13 16 -10 C13 -4 7 1 0 1Z','#8db35c',1.8);M.P(g,'M-1 1 C-6 -11 -3 -20 1 -22 C5 -17 5 -8 2 1Z','#a9cc78',1.8);};
 /* ---------- inside the house. Same size as the world ---------- */
@@ -11209,25 +11243,28 @@ function landBloom(g,k,x,y,s){
 }
 
 /* ================================================================
-   HER OWN ISLAND: money, things to grow and sell, a house that grows, and everything on it can be moved.
-   A balloon next to the treehouse goes there. Drawings are in s6-land-art.js.
+   HER GARDEN BY THE TREEHOUSE: money, things to grow and sell, a treehouse that grows, and everything in the garden can be moved.
+   Until Dec 31 this was an island of its own (SAVE.isle still has that name). Dec 31: one world, and the house grows on the treehouse. So now it's the green bit by the sea, west of the treehouse, and the house is the treehouse. Drawings are in s6-land-art.js.
 
    Money = buttons (S.n). They come from the crate (fruit, crops, beach finds, jam, honey), orders on the board, weeds, the porch shop and the animals who move in.
    Everything that changes the island goes through landDo({o:'...'}) and landApply(). That's what makes it work for two: the visitor's phone sends the op, the host's
    phone does it and sends SAVE.isle back (landNet, set by the two-player copy). What's in the bag stays with each player: an op gives back {ok, gain:{item:n}, say}.
-   Saved: SAVE.isle, see LANDNEW. items = [{i:id, k:kind, x, y (from the island's middle, or the room's), f:1 turned, z:'i' island|'h' house|'u' upstairs, c:crop, hd:day of the last honey}]
-   Places: the island is a POCKET (s2-pip.js) out at sea, the two rooms are pockets too.
+   Saved: SAVE.isle, see LANDNEW. items = [{i:id, k:kind, x, y (from the garden's middle LANDAT, or the room's), f:1 turned, z:'i' garden|'h' house|'u' upstairs, c:crop, hd:day of the last honey}]
+   Places: the garden is part of the town (left of x 0 on the plan, spaceYard in m-space.js keeps it in one piece with the treehouse). The two rooms are POCKETs (s2-pip.js).
+   Going back to an older release: S.yard=1 means the items were moved over by landYardIn().
    ================================================================ */
 const LANDNEW={v:1,on:0,name:'Leftover Island',n:0,seq:1,items:[],store:{},path:{},land:1,st:0,jar:0,roof:'coral',door:'#2f8f8b',lamp:0,day:0,sold:0,orders:[],finds:[],weeds:[],pals:{},shop:[],till:0,guest:0,got:0,kept:[],quick:0};
 SAVE.isle=JSON.parse(JSON.stringify(LANDNEW));
-const LANDAT={x:8300,y:5950},LANDTOWN={x:212,y:1425},LANDROOM={h:{x:4800,y:6150,d:196},u:{x:4800,y:6760,d:170}};
-const LANDPIECES=[{x:0,y:0,rx:490,ry:311},{x:602,y:50,rx:325,ry:238},{x:-602,y:50,rx:325,ry:238},{x:0,y:424,rx:490,ry:260}],LANDCOST=[0,300,700,1400],LANDNAMES=['','A piece to the east','A piece to the west','A piece to the south'];
+const LANDAT={x:-700,y:1300},LANDLETTER={x:-8,y:1310},LANDFOOT={x:330,y:1262},LANDROOM={h:{x:4800,y:6150,d:196},u:{x:4800,y:6760,d:170}};
+const LANDPIECES=[{x:0,y:0,rx:490,ry:311},{x:-38,y:-398,rx:325,ry:238},{x:-602,y:50,rx:325,ry:238},{x:0,y:424,rx:490,ry:260}],LANDCOST=[0,300,700,1400],LANDNAMES=['','The north bit','The west bit','The south bit'];
+const LANDNECK={x:520,y:10,rx:420,ry:350},LANDCOAST=504,LANDEAST=794;   // the way over to the treehouse, the shore along the town (from LANDAT.x), and where the treehouse's own ground begins
 const landRoomW=z=>z==='u'?330:[300,300,430,480,480,480][SAVE.isle.st];
 Object.assign(POCKET,{
- land:{name:'Your island',x0:LANDAT.x-960,x1:LANDAT.x+960,y0:LANDAT.y-330,y1:LANDAT.y+740},
- house:{name:'Your house',get x0(){return LANDROOM.h.x-landRoomW('h')/2+14;},get x1(){return LANDROOM.h.x+landRoomW('h')/2-14;},y0:LANDROOM.h.y+10,y1:LANDROOM.h.y+LANDROOM.h.d-4},
- loft:{name:'Upstairs',x0:LANDROOM.u.x-151,x1:LANDROOM.u.x+151,y0:LANDROOM.u.y+10,y1:LANDROOM.u.y+LANDROOM.u.d-4}});
-const landZone=()=>({land:'i',house:'h',loft:'u'})[pocketNow()]||null,landO=z=>z==='i'?LANDAT:LANDROOM[z];
+ house:{name:'Downstairs',get x0(){return LANDROOM.h.x-landRoomW('h')/2+14;},get x1(){return LANDROOM.h.x+landRoomW('h')/2-14;},y0:LANDROOM.h.y+10,y1:LANDROOM.h.y+LANDROOM.h.d-4},
+ loft:{name:'Guest room',x0:LANDROOM.u.x-151,x1:LANDROOM.u.x+151,y0:LANDROOM.u.y+10,y1:LANDROOM.u.y+LANDROOM.u.d-4}});
+// is she in the garden? It reaches right up to the treehouse
+const landOut=()=>P.y<5300&&P.y>560&&P.y<2200&&(P.x<-10||P.x<185&&P.y>1040&&P.y<1560);
+const landZone=()=>P.y<5300?SAVE.isle.on&&landOut()?'i':null:({house:'h',loft:'u'})[pocketNow()]||null,landO=z=>z==='i'?LANDAT:LANDROOM[z];
 const LANDHOUR=36e5;
 /* what the crate pays, and what grows in a bed: hours, the seed's price, how many come out, from which size of house on */
 const LANDPAY={apple:4,pear:4,peach:4,cherry:4,orange:4,plum:4,chestnut:4,goldfruit:25,radish:4,strawberry:8,cuttulip:26,cutsun:48,moonflower:64,pumpkin:130,honey:30,seashell:8,seaglass:14,seabottle:20,jamplain:26,jamgood:34,jambest:46};
@@ -11239,12 +11276,12 @@ function landLeft(c){const now=Date.now(),need=landHours(c)-landGrown(c,now)/LAN
 const landWhen=h=>h<1?Math.max(1,Math.ceil(h*60))+(h*60<=1?' minute':' minutes'):Math.round(h)<2?'an hour':Math.round(h)+' hours';
 const landTime=h=>h<1?Math.round(h*60)+' minutes':h<24?h+' hours':h===24?'one day':h<48?'most of a day':(h/24).toFixed(1).replace('.0','')+' days';
 /* the house, size by size */
-const LANDSTAGE=[{name:'Tent',cost:0},
- {name:'Cottage',cost:150,line:'Walls. A door. A mirror with all your clothes in it.',news:'It has an inside now. Go in.'},
+const LANDSTAGE=[{name:'Treehouse',cost:0},
+ {name:'Downstairs',cost:150,line:'A real room under the treehouse. A mirror with all your clothes in it.',news:'There\'s a door at the bottom now. Go in.'},
  {name:'Kitchen',cost:400,line:'A stove. Three fruits go in, one jar of jam comes out.',news:'There\'s a stove. Jam sells well.'},
  {name:'Porch shop',cost:800,line:'A counter that sells things while you\'re out.',news:'Put something on the porch. It sells by itself.'},
- {name:'Upstairs',cost:1400,line:'A guest room. Somebody will hear about it.',news:'There\'s a bed upstairs, and it\'s already booked.'},
- {name:'Lantern room',cost:2000,line:'A light for whoever is still out there.',news:'Light it at night. More washes ashore.'}];
+ {name:'Guest room',cost:1400,line:'A guest room. Somebody will hear about it.',news:'There\'s a bed upstairs, and it\'s already booked.'},
+ {name:'Lantern room',cost:2000,line:'On top of the tree. For whoever is still out there.',news:'Light it at night. More washes ashore.'}];
 /* ---------- everything that can be placed ----------
    w,d = half its width, how deep it is on the ground. h = how tall. cat = the tab. st = needs the house to be that far. solid:0 = she walks over it, flat = lies on the floor, wall = hangs. rep = keep placing more */
 const LANDKIT={
@@ -11256,7 +11293,7 @@ const LANDKIT={
  mushrooms:{name:'Mushrooms',cost:20,cat:'pretty',w:20,d:9,h:30,solid:0},stone:{name:'Flat stone',cost:20,cat:'pretty',w:25,d:12,h:18},stump:{name:'Stump',cost:20,cat:'pretty',w:18,d:10,h:26},log:{name:'Mossy log',cost:30,cat:'pretty',w:32,d:12,h:24,sit:1},reeds:{name:'Reeds',cost:15,cat:'pretty',w:14,d:8,h:46,solid:0},
  table:{name:'Tea table',cost:70,cat:'pretty',w:29,d:14,h:33},birdbath:{name:'Birdbath',cost:90,cat:'pretty',w:18,d:9,h:42},scarecrow:{name:'Scarecrow',cost:60,cat:'pretty',w:18,d:8,h:74},snail:{name:'Stone snail',cost:80,cat:'pretty',w:20,d:9,h:32},hammock:{name:'Hammock',cost:120,cat:'pretty',w:44,d:12,h:48,sit:1},
  pond:{name:'Pond',cost:180,cat:'pretty',w:56,d:48,h:28,mid:1,st:1},arch:{name:'Flower arch',cost:140,cat:'pretty',w:33,d:8,h:74,st:1,solid:0},swing:{name:'Swing',cost:160,cat:'pretty',w:38,d:10,h:72,st:2,sit:1},fountain:{name:'Fountain',cost:400,cat:'pretty',w:44,d:32,h:60,mid:1,st:3},windmill:{name:'Small windmill',cost:320,cat:'pretty',w:19,d:14,h:80,st:3},
- house:{name:'House',cat:'',fixed:1,h:70},crate:{name:'Crumb\'s crate',cat:'',fixed:1,w:27,d:12,h:66},board:{name:'Order board',cat:'',fixed:1,w:38,d:8,h:70},plans:{name:'House plans',cat:'',fixed:1,w:19,d:8,h:48},boat:{name:'The balloon',cat:'',fixed:1,w:22,d:14,h:140},
+ house:{name:'House',cat:'',fixed:1,h:70},crate:{name:'Crumb\'s crate',cat:'',fixed:1,w:27,d:12,h:66},board:{name:'Order board',cat:'',fixed:1,w:38,d:8,h:70},plans:{name:'House plans',cat:'',fixed:1,w:19,d:8,h:48},
  rmirror:{name:'Mirror',cat:'',fixed:1,in:1,w:17,d:9,h:72},rbed:{name:'Your bed',cat:'',fixed:1,in:1,w:38,d:16,h:48,sit:1},rstove:{name:'Stove',cat:'',fixed:1,in:1,w:28,d:14,h:66},rladder:{name:'Ladder',cat:'',fixed:1,in:1,w:16,d:10,h:98},rhatch:{name:'Stairs down',cat:'',fixed:1,in:1,w:22,d:20,h:14,mid:1},rguest:{name:'Guest bed',cat:'',fixed:1,in:1,w:38,d:16,h:48},rscope:{name:'Telescope',cat:'',fixed:1,in:1,w:20,d:10,h:52},
  rchair:{name:'Chair',cost:35,cat:'room',in:1,w:14,d:10,h:50,sit:1},rtable:{name:'Table',cost:70,cat:'room',in:1,w:34,d:18,h:33,top:1},rsofa:{name:'Sofa',cost:140,cat:'room',in:1,w:47,d:16,h:48,sit:1},rrug:{name:'Round rug',cost:60,cat:'room',in:1,w:50,d:44,h:22,mid:1,flat:1,solid:0},rrunner:{name:'Long rug',cost:45,cat:'room',in:1,w:50,d:28,h:14,mid:1,flat:1,solid:0},
  rplant:{name:'House plant',cost:40,cat:'room',in:1,w:14,d:9,h:60},rlamp:{name:'Floor lamp',cost:55,cat:'room',in:1,w:13,d:9,h:68,glow:56},rshelf:{name:'Bookcase',cost:110,cat:'room',in:1,w:29,d:12,h:78},rdesk:{name:'Desk',cost:90,cat:'room',in:1,w:34,d:14,h:52,top:1},rbasket:{name:'Pet basket',cost:50,cat:'room',in:1,w:22,d:12,h:22},
@@ -11274,15 +11311,22 @@ const landTurned=(d,f)=>f&&d.turn?{...d,...d.turn}:d;
 function landSize(it){   // its own spot on the ground: x0,y0,x1,y1
  if(it.k==='house'){const b=landHouseFoot(SAVE.isle.st);return[it.x+b[0],it.y+b[1],it.x+b[2],it.y+b[3]];}
  const d=landTurned(landDef(it.k),it.f);return d.mid?[it.x-d.w,it.y-d.d/2,it.x+d.w,it.y+d.d/2]:[it.x-d.w,it.y-d.d,it.x+d.w,it.y+2];}
-const landHouseFoot=st=>st===0?[-46,-26,46,2]:st===1?[-68,-34,68,2]:st===2?[-68,-34,142,2]:[-138,-34,142,2];
+const landHouseFoot=st=>st<2?[-68,-34,68,2]:st===2?[-148,-34,68,2]:[-224,-34,68,2];
 /* ---------- the ground ---------- */
-const landPieces=()=>LANDPIECES.slice(0,SAVE.isle.land);
-const landIn=(x,y,m)=>landPieces().some(p=>{const a=(x-p.x)/(p.rx*(m||1)),b=(y-p.y)/(p.ry*(m||1));return a*a+b*b<1;});
-function landEdge(q){   // back onto the beach, straight away from the water
- const l=landPieces(),f=(x,y)=>landField(l,x-LANDAT.x,y-LANDAT.y);for(let n=0;n<6;n++){const d=f(q.x,q.y)+16;if(d<=0)return;const a=f(q.x+2,q.y)-f(q.x-2,q.y),b=f(q.x,q.y+2)-f(q.x,q.y-2),m=Math.hypot(a,b)||1;q.x-=a/m*(d+.1);q.y-=b/m*(d+.1);}}
-EACH.push(()=>{if(pocketNow()==='land')landEdge(P);});
-/* the shape of the island: one smooth shore around all its pieces, worked out once for every size it has (0 at the shore, less than 0 on land) */
-const landField=(l,x,y)=>{let d=1e9;for(const p of l){const u=(x-p.x)/p.rx,v=(y-p.y)/p.ry,q=Math.hypot(u,v),a=Math.atan2(v,u),w=1+Math.sin(a*3+p.x)*.018+Math.sin(a*5+p.y)*.014,e=(q/w-1)*(q>.01?Math.hypot(x-p.x,y-p.y)/q:p.ry),h=Math.max(0,1-Math.abs(d-e)/130);d=Math.min(d,e)-h*h*130/4;}return d;};
+const landPieces=()=>[...LANDPIECES.slice(0,SAVE.isle.land),LANDNECK];
+const landIn=(x,y,m)=>landPieces().some(p=>{const a=(x-p.x)/(p.rx*(m||1)),b=(y-p.y)/(p.ry*(m||1));return a*a+b*b<1;})&&x<LANDEAST;
+// back onto the beach, straight away from the water. The shore is where it's drawn, so this is worked out on the screen's ground, not on the plan
+function landEdge(q){
+ if(q.y>5300||q.x>200)return;const s=toStretched(q);if(s.x>90)return;const o=landOrigin(),l=landPieces();let u=s.x-o.x,v=s.y-o.y,any=0;
+ for(let n=0;n<6;n++){const d=landField(l,u,v)+16;if(d<=0)break;any=1;const a=landField(l,u+2,v)-landField(l,u-2,v),b=landField(l,u,v+2)-landField(l,u,v-2),m=Math.hypot(a,b)||1;u-=a/m*(d+.1);v-=b/m*(d+.1);}
+ if(any){const r=toPlan(u+o.x,v+o.y,q);q.x=r.x;q.y=r.y;}}
+const landOrigin=()=>{const q=spaceYard();return{x:LANDAT.x+q.x,y:LANDAT.y+q.y};};   // the garden's middle in the stretched world
+EACH.push(()=>{if(P.y<5300&&P.x<200)landEdge(P);});
+{const was=Object.getOwnPropertyDescriptor(BOUNDS,'x0'),x0=was.get||(()=>was.value);Object.defineProperty(BOUNDS,'x0',{configurable:true,get:()=>P.y<5300&&(P.x<40||P.y>1000&&P.y<1640)?-2200:x0()});}
+// the town's shore swings in and out a little, and the corners are wide, so the garden is a headland of the town and not an island tied to it
+const LANDSOFT=260,landWave=y=>clamp((y+700)/260,0,1)*clamp((1400-y)/260,0,1)*(34+26*Math.sin(y*.0078+1)+12*Math.sin(y*.019));
+/* the shape of the garden: one smooth shore around all its pieces and along the town, worked out once for every size it has (0 at the shore, less than 0 on land) */
+const landField=(l,x,y)=>{let d=Math.max(LANDCOAST-x-landWave(y),x-1300,Math.abs(y-348)-1180);for(const p of l){const u=(x-p.x)/p.rx,v=(y-p.y)/p.ry,q=Math.hypot(u,v),a=Math.atan2(v,u),w=1+Math.sin(a*3+p.x)*.018+Math.sin(a*5+p.y)*.014,e=(q/w-1)*(q>.01?Math.hypot(x-p.x,y-p.y)/q:p.ry),h=Math.max(0,1-Math.abs(d-e)/LANDSOFT);d=Math.min(d,e)-h*h*LANDSOFT/4;}return d;};
 // the line where the field is `at`, as one smooth path
 function landLine(l,at){
  const C=26,x0=-1500,y0=-900,nx=118,ny=96,F=[],pts=new Map(),next=new Map();for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)F.push(landField(l,x0+i*C,y0+j*C)-at);
@@ -11296,19 +11340,24 @@ function landLine(l,at){
 }
 let landShape=null;
 function landShaped(){
- const l=landPieces();if(landShape?.n===l.length)return landShape;const S=landShape={n:l.length,shore:landLine(l,0),green:landLine(l,-44),lawn:landLine(l,-70),dark:new Path2D(),light:new Path2D(),blade:new Path2D(),pale:new Path2D(),sand:new Path2D(),flowers:[]};
- for(const p of l){const r=seeded(Math.round(p.x*3+p.y)+77),spot=(q,least)=>{const a=r()*6.283,m=Math.sqrt(r())*q,x=p.x+Math.cos(a)*m*p.rx,y=p.y+Math.sin(a)*m*p.ry;return landField(l,x,y)<least?[x,y]:null;},area=p.rx*p.ry/1e4;
-  for(let i=0;i<area*1.4;i++){const s=spot(1,-90);if(s){const a=34+r()*54,b=22+r()*34,t=r()*3,P=i%2?S.dark:S.light;P.moveTo(s[0]+a*Math.cos(t),s[1]+a*Math.sin(t));P.ellipse(...s,a,b,t,0,6.283);}}
-  for(let i=0;i<area*9;i++){const s=spot(1,-62);if(!s)continue;const[x,y]=s,P=i%3?S.blade:S.pale;P.moveTo(x-3,y);P.lineTo(x-4.5,y-5);P.moveTo(x,y);P.lineTo(x,y-7);P.moveTo(x+3,y);P.lineTo(x+4.5,y-5);}
-  for(let i=0;i<area*.9;i++){const s=spot(1,-80);if(s)S.flowers.push([...s,['#fff','#ffd466','#ffb8cd','#cfe6ff'][i%4],i%3===0]);}
-  for(let i=0;i<area*3;i++){const a=r()*6.283,q=.88+r()*.1,x=p.x+Math.cos(a)*q*p.rx,y=p.y+Math.sin(a)*q*p.ry,f=landField(l,x,y);if(f>-34&&f<-6){S.sand.moveTo(x+1.8,y);S.sand.ellipse(x,y,1.8,1.3,0,0,6.283);}}}
+ const l=landPieces();if(landShape?.n===l.length)return landShape;const S=landShape={n:l.length,shore:landLine(l,0),green:landLine(l,-40),sand:new Path2D(),flowers:[]},band=at=>{const p=new Path2D(S.shore);p.addPath(landLine(l,at));return p;};
+ S.sea=new Path2D(S.shore);S.sea.rect(-5e3,-4e3,1e4,1e4);S.beach=band(-40);S.soft=band(-52);
+ for(const p of l){const r=seeded(Math.round(p.x*3+p.y)+77),area=p.rx*p.ry/1e4;
+  for(let i=0;i<area*.5;i++){const a=r()*6.283,m=Math.sqrt(r()),x=p.x+Math.cos(a)*m*p.rx,y=p.y+Math.sin(a)*m*p.ry;if(landField(l,x,y)<-76)S.flowers.push([x,y,['#fff','#ffd466','#ffb8cd','#cfe6ff'][i%4],i%3===0]);}
+  for(let i=0;i<area*3;i++){const a=r()*6.283,q=.88+r()*.1,x=p.x+Math.cos(a)*q*p.rx,y=p.y+Math.sin(a)*q*p.ry,f=landField(l,x,y);if(f>-32&&f<-6){S.sand.moveTo(x+1.8,y);S.sand.ellipse(x,y,1.8,1.3,0,0,6.283);}}}
  return S;
 }
+// the sea and the beach go over the town's own grass, so there's no seam. Above and below the garden the shore runs straight along the hedge
 function landGround(g){
- const S=landShaped(),k=Math.sin(T*.7)*5,ring=(w,c)=>{g.lineWidth=w*2;g.strokeStyle=c;g.stroke(S.shore);},fill=(p,c)=>{g.fillStyle=c;g.fill(p);};g.lineJoin=g.lineCap='round';
- ring(74+k,'rgba(214,243,238,.45)');ring(42+k*.6,'rgba(206,240,234,.85)');ring(17,'#fffaf0');ring(11,'#f1d9a6');ring(4,'#fbe9bd');fill(S.shore,'#fbe9bd');fill(S.sand,'#e6cd98');fill(S.green,'#a9dd84');fill(S.lawn,'#b8e294');
- fill(S.dark,'rgba(90,160,70,.07)');fill(S.light,'rgba(214,245,170,.2)');g.lineWidth=1.7;g.strokeStyle='rgba(110,170,80,.62)';g.stroke(S.blade);g.strokeStyle='rgba(226,247,190,.8)';g.stroke(S.pale);
+ const S=landShaped(),k=Math.sin(T*.7)*4,Y0=-780,Y1=1480,X=LANDCOAST,foot=6425-landOrigin().y;g.lineJoin=g.lineCap='round';
+ // the same colors, and as wide, as the sea at the south end (m-places.js)
+ const sea=(p,out)=>{g.fillStyle='#7fc3dc';g.fill(out,'evenodd');g.save();g.clip(out,'evenodd');for(const[w,c]of[[150,'#8fd0e2'],[70+k,'#a7dfe8'],[26+k*.5,'#c3ebee'],[5,'#fffaf0']]){g.lineWidth=w*2;g.strokeStyle=c;g.stroke(p);}g.restore();};
+ g.save();g.beginPath();g.rect(-5e3,Y0,5e3+X+240,Y1-Y0);g.clip();sea(S.shore,S.sea);
+ g.fillStyle='rgba(170,221,130,.55)';g.fill(S.soft,'evenodd');g.fillStyle='#fbe8bd';g.fill(S.beach,'evenodd');g.fillStyle='#ecd39c';g.fill(S.sand);
  for(const[x,y,c,big]of S.flowers){if(big){for(let j=0;j<5;j++)M.el(g,x+Math.cos(j*1.257)*3,y+Math.sin(j*1.257)*2.7,2,2,c);M.el(g,x,y,1.6,1.6,c==='#ffd466'?'#fff6e4':'#ffb45c');}else for(const[a,b]of[[0,0],[7,4],[3,9]])M.el(g,x+a,y+b,1.8,1.8,c);}
+ g.restore();
+ if(!S.up){S.up=new Path2D(`M${X} -3300 V${Y0+300}`);S.upSea=new Path2D(`M${X} -3300 V${Y0+300} H-5000 V-3300Z`);S.down=new Path2D(`M${X} ${Y1-300} V${foot-60} Q${X} ${foot} ${X+70} ${foot} H${X+600}`);S.downSea=new Path2D(`M${X} ${Y1-300} V${foot-60} Q${X} ${foot} ${X+70} ${foot} H${X+600} V${foot+3e3} H-5000 V${Y1-300}Z`);}
+ for(const[a,b,p,o]of[[-3300,Y0,S.up,S.upSea],[Y1,foot+3e3,S.down,S.downSea]]){g.save();g.beginPath();g.rect(-5e3,a,5e3+X+70,b-a);g.clip();g.lineWidth=80;g.strokeStyle='#fbe8bd';g.stroke(p);sea(p,o);g.restore();}
 }
 const LANDC=40,LANDR=32;
 function landPathDraw(g){
@@ -11316,8 +11365,8 @@ function landPathDraw(g){
  for(const e of[4.5,0])for(const[c,r,k]of cells){const[a,b]=LANDTILE[k]||LANDTILE.dirt,x=c*LANDC,y=r*LANDR;g.fillStyle=e?b:a;g.beginPath();g.roundRect(x-17-e*.5,y-13-e*.5,34+e,26+e,11);g.fill();if(has(c+1,r))g.fillRect(x,y-13-e*.5,LANDC,26+e);if(has(c,r+1))g.fillRect(x-17-e*.5,y,34+e,LANDR);if(has(c+1,r)&&has(c,r+1)&&has(c+1,r+1))g.fillRect(x,y,LANDC,LANDR);}
  for(const[c,r,k]of cells){const x=c*LANDC,y=r*LANDR,d=LANDTILE[k]?.[1];g.globalAlpha=.55;if(k==='planks')for(const q of[-12,0,12])M.line(g,`M${x+q} ${y-12} V${y+12}`,d,2);else if(k==='bricks')M.line(g,`M${x-16} ${y-4} H${x+16} M${x-16} ${y+6} H${x+16} M${x-4} ${y-12} V${y-4} M${x+6} ${y-4} V${y+6} M${x-6} ${y+6} V${y+12}`,d,1.6);else if(k==='stones')for(const[a,b,s]of[[-8,-5,7],[8,-3,6],[-3,7,6],[12,8,4]])M.elI(g,x+a,y+b,s,s*.66,'#f0ebf5',0,1.3);else for(const[a,b]of[[-9,-4],[5,5],[10,-6]])M.el(g,x+a,y+b,2,1.4,d);g.globalAlpha=1;}
 }
-KIT.lives.unshift({x:LANDAT.x,y:LANDAT.y+100,w:2700,h:2000,z:'under',draw(g){g.save();g.translate(LANDAT.x,LANDAT.y);landGround(g);landPathDraw(g);landA?.grid?.(g);g.restore();
- for(let i=0;i<7;i++){const x=7100+((T*8+i*343)%2400),y=[5520,5590,5680,6500,6700,6860,6960][i]+Math.sin(T+i)*3;if(!landIn(x-LANDAT.x,y-LANDAT.y,1.2))M.line(g,`M${Math.round(x)} ${Math.round(y)} q10 -6 20 0 q10 6 20 0`,'rgba(255,255,255,.6)',3);}}});
+KIT.lives.unshift({x:LANDAT.x,y:LANDAT.y+100,w:9e3,h:9e3,z:'under',raw:1,draw(g){if(camX>40||P.y>5300)return;const o=landOrigin();g.translate(o.x,o.y);landGround(g);landPathDraw(g);
+ const l=landPieces();for(let i=0;i<9;i++){const x=-1500+((T*8+i*343)%1950),y=[-760,-560,-380,620,800,930,1050,-690,360][i]+Math.sin(T+i)*3;if(landField(l,x,y)>90)M.line(g,`M${Math.round(x)} ${Math.round(y)} q10 -6 20 0 q10 6 20 0`,'rgba(255,255,255,.6)',3);}}});
 /* ---------- the two rooms ---------- */
 for(const z of['h','u']){const o=LANDROOM[z];KIT.lives.unshift({x:o.x,y:o.y,w:1500,h:z==='h'?1000:760,z:'under',draw(g){
  if(landZone()!==z)return;const w=landRoomW(z)/2,H=112,d=o.d,paper=z==='u'?['#d9e6f7','#c6d8ef']:['#ffe6c4','#fbd9ae'];g.fillStyle='#4f3b59';g.fillRect(o.x-1200,o.y-900,2400,1800);g.translate(o.x,o.y);
@@ -11347,7 +11396,7 @@ function landOrder(r,slot){
 const landAsk=(i,d,v,b)=>({...landOrder(dailyR(d*41+i*13+v*7+b*3+911),i),d,v,b});
 // a free spot on the grass (or the beach), for weeds and what washes up
 function landSpot(r,beach){for(let n=0;n<60;n++){const l=landPieces(),p=l[Math.floor(r()*l.length)],a=r()*6.283,q=beach?.88+r()*.05:Math.sqrt(r())*.74,x=Math.round(p.x+Math.cos(a)*q*p.rx),y=Math.round(p.y+Math.sin(a)*q*p.ry);
-  if(beach&&landIn(x,y,.84))continue;if(landS().items.some(it=>{if(it.z!=='i')return false;const b=landSize(it);return x>b[0]-16&&x<b[2]+16&&y>b[1]-14&&y<b[3]+16;})||landS().path[Math.round(x/LANDC)+','+Math.round(y/LANDR)])continue;if([...landS().finds,...landS().weeds].some(o=>Math.hypot(o.x-x,o.y-y)<34))continue;return{x,y};}return null;}
+  {const f=landField(l,x,y);if(beach?f<-34||f>-10:f>-62||x>LANDEAST-60)continue;}if(landS().items.some(it=>{if(it.z!=='i')return false;const b=landSize(it);return x>b[0]-16&&x<b[2]+16&&y>b[1]-14&&y<b[3]+16;})||landS().path[Math.round(x/LANDC)+','+Math.round(y/LANDR)])continue;if([...landS().finds,...landS().weeds].some(o=>Math.hypot(o.x-x,o.y-y)<34))continue;return{x,y};}return null;}
 function landNewDay(){   // once a day: something on the beach, a couple of weeds, new orders
  const S=landS(),d=dailyDay();if(!S.on||S.day===d)return false;const r=dailyR(d+401),first=!S.day;S.day=d;S.sold=0;S.finds=S.finds.slice(-2);
  for(let i=0;i<(S.lamp&&S.st>4?7:4);i++){const q=landSpot(r,true),c=r();if(q)S.finds.push({...q,k:c<.6?'seashell':c<.9?'seaglass':'seabottle'});}
@@ -11357,27 +11406,27 @@ function landNewDay(){   // once a day: something on the beach, a couple of weed
 }
 function landShopRun(){const S=landS(),now=Date.now();let any=false;for(const q of S.shop)if(q&&q.n>0){const k=Math.min(q.n,Math.floor((now-q.t)/(LANDHOUR/3)));if(k>0){q.n-=k;q.t+=k*LANDHOUR/3;S.till+=Math.round((LANDPAY[q.k]||0)*1.5)*k;S.shopSold=(S.shopSold||0)+k;any=true;}}S.shop=S.shop.filter(q=>q.n>0);return any;}
 /* ONE NEW THING AT A TIME (Dec 29: "introduce the elements one at a time so it's not overwhelming ... That's more of an endgame state")
-   A new island is a tent, a crate, two beds, two trees and the beach. The rest arrives in this order. The next one comes when the last one was opened once, or on another day, never within 90 seconds, and only if when() agrees.
+   A new garden is a crate, two beds, two trees and the beach. The rest arrives in this order. The next one comes when the last one was opened once, or on another day, never within 90 seconds, and only if when() agrees.
    S.step = how many have arrived. No S.step (an island from before this list, two players, the test scripts) means everything is there: landHas(). What she has opened once: SAVE.flags.landsaw.
    put = the thing that turns up, with its place. at = where the compass points until she has looked. */
 const LANDSTEPS=[
- {id:'plans',put:['plans',132,-40],at:'plans',text:'Plans for a real house',when:()=>true,say:['House plans','Somebody put up a sign by your tent.']},
+ {id:'plans',put:['plans',692,10],at:'plans',text:'Plans for a bigger treehouse',when:()=>true,say:['House plans','Somebody put up a sign next to your treehouse.']},
  {id:'arrange',when:S=>S.st>0||S.day!==S.born,say:['Make it yours','Two flower patches for you. Tap Arrange to place them.']},
- {id:'board',put:['board',212,48],at:'board',text:'An order board',when:()=>true,say:['An order board','The neighbors heard you grow things.']},
+ {id:'board',put:['board',600,-96],at:'board',text:'An order board',when:()=>true,say:['An order board','The neighbors heard you grow things.']},
  {id:'weeds',when:S=>S.day!==S.born,say:['A weed or two','They don\'t hurt anything. They do pay 3 buttons each.']},
  {id:'look',at:'plans',text:'Paint for the house',when:S=>S.st>0,say:['Free paint','Mr. Crumb found some. It\'s with the house plans, under More.']},
  {id:'paths',when:S=>S.st>0,say:['Paths','You can draw them now. Tap Arrange, then Add.']},
- {id:'land',at:'plans',text:'A piece of land floated by',when:S=>S.st>0&&S.got>400,say:['Something floated by','More island. See the house plans, under More.']},
+ {id:'land',at:'plans',text:'More room for the garden',when:S=>S.st>0&&S.got>400,say:['Some coast is left over','The garden can grow. See the house plans, under More.']},
  {id:'pals',at:'plans',text:'A note about neighbors',when:S=>S.st>0,say:['Somebody is asking around','They\'d like a spot here. See the house plans, under More.']}];
 const landHas=id=>{const n=SAVE.isle.step;return n===undefined||LANDSTEPS.findIndex(q=>q.id===id)<n;};
 const landSaw=id=>!!SAVE.flags.landsaw?.[id],landSee=id=>{(SAVE.flags.landsaw=SAVE.flags.landsaw||{})[id]=1;};
 const landNews=()=>SAVE.isle.step===undefined?[]:LANDSTEPS.slice(0,SAVE.isle.step).filter(q=>!landSaw(q.id));
 const landSlow=()=>typeof PACEALL!=='undefined'&&!PACEALL&&!landTold&&!landNet;
-const LANDSTART=[['house',0,-100],['crate',-208,40],['board',212,48],['plans',132,-40],['boat',-324,144],['bed',-44,128],['bed',60,128],['t_apple',-332,-88],['t_pear',324,-92]];
+const LANDSTART=[['crate',688,118],['board',600,-96],['plans',692,10],['bed',470,110],['bed',576,112],['t_apple',392,-104],['t_pear',360,120]];
 function landApply(op,who){
  const S=landS(),no=say=>({ok:0,say}),pay=n=>S.n>=n&&(S.n-=n,true),poor='Not enough buttons yet';if(!op||typeof op!=='object')return no();
  const it=op.i!==undefined?landGet(op.i):null,num=v=>Number.isFinite(v)?Math.round(clamp(v,-1000,1000)):0,o=op.o;
- if(o==='start'){if(S.on)return no();S.on=1;S.n+=30;S.timber=1;S.jar=LANDTIMBER;if(landSlow()){S.step=1;S.born=dailyDay();S.stepD=S.born;S.stepT=SAVE.time;}for(const[k,x,y]of LANDSTART)if(S.step===undefined||!LANDSTEPS.some((q,i)=>i>=S.step&&q.put?.[0]===k))S.items.push({i:S.seq++,k,x,y,f:0,z:'i'});landNewDay();return{ok:1};}
+ if(o==='start'){if(S.on)return no();S.on=1;S.yard=1;S.n+=30;S.items.push({i:S.seq++,k:'house',x:LANDFOOT.x-LANDAT.x,y:LANDFOOT.y-LANDAT.y,f:0,z:'i'});S.timber=1;S.jar=LANDTIMBER;if(landSlow()){S.step=1;S.born=dailyDay();S.stepD=S.born;S.stepT=SAVE.time;}for(const[k,x,y]of LANDSTART)if(S.step===undefined||!LANDSTEPS.some((q,i)=>i>=S.step&&q.put?.[0]===k))S.items.push({i:S.seq++,k,x,y,f:0,z:'i'});landNewDay();return{ok:1};}
  if(!S.on)return no();
  if(o==='step'){const q=LANDSTEPS[S.step];if(!q||q.id!==op.id)return no();S.step++;S.stepD=S.day;S.stepT=SAVE.time;
   if(q.put){const n={i:S.seq++,k:q.put[0],x:q.put[1],y:q.put[2],f:0,z:'i'};if(!landFits(n))search:for(let r=20;r<500;r+=20)for(let a=0;a<12;a++){const t={...n,x:Math.round(q.put[1]+Math.cos(a*.524)*r),y:Math.round(q.put[2]+Math.sin(a*.524)*r)};if(landFits(t)){n.x=t.x;n.y=t.y;break search;}}S.items.push(n);}
@@ -11402,7 +11451,7 @@ function landApply(op,who){
  if(o==='stage'){const c=LANDSTAGE[S.st+1];if(op.st!==S.st)return no('It\'s already built');if(!c)return no();const left=Math.max(0,c.cost-S.jar);if(left&&!(op.pay>=left&&pay(left)))return no(poor);S.jar=0;const was=S.seq;S.st++;const add=(k,z,x,y)=>{if(!S.items.some(q=>q.k===k&&q.z===z))S.items.push({i:S.seq++,k,x,y,f:0,z});};
   if(S.st===1){add('rbed','h',-92,46);add('rmirror','h',10,18);add('rwindow','h',-92,-54);add('rrug','h',0,112);add('rplant','h',-130,98);}if(S.st===2)add('rstove','h',120,24);if(S.st===4){add('rladder','h',56,16);add('rhatch','u',-116,30);add('rguest','u',86,46);S.guest=S.day;}if(S.st===5)add('rscope','u',-8,30);
   // whatever stands where the house grows goes into the shed. What can't goes a bit further down
-  const h=S.items.find(q=>q.k==='house');if(h)landMakeRoom(h);landRoomTidy(was);return{ok:1};}
+  landRoomTidy(was);return{ok:1};}
  if(o==='land'){const c=LANDCOST[S.land];if(!c)return no();if(!pay(c))return no(poor);S.land++;return{ok:1};}
  if(o==='look'){if(LANDROOFS[op.roof])S.roof=op.roof;if(/^#[0-9a-f]{6}$/.test(op.door||''))S.door=op.door;if(typeof op.name==='string'){const n=op.name.replace(/[<>]/g,'').trim().slice(0,22);if(n)S.name=n;}return{ok:1};}
  if(o==='lamp'){if(S.st<5)return no();S.lamp=S.lamp?0:1;return{ok:1};}
@@ -11415,8 +11464,6 @@ function landApply(op,who){
 }
 // into the shed. Trees and hives stay the same tree and hive in there, so what was picked today stays picked
 function landShed(it){const S=landS(),d=landDef(it.k);S.items.splice(S.items.indexOf(it),1);if(d.thing)return;S.store[it.k]=(S.store[it.k]||0)+1;if(d.tree||it.k==='hive')S.kept.push({i:it.i,k:it.k,hd:it.hd||0});}
-function landMakeRoom(h){const S=landS(),b=landSize(h);for(const q of S.items.slice()){if(q===h||q.z!=='i')continue;const c=landSize(q);if(c[0]>=b[2]||c[2]<=b[0]||c[1]>=b[3]||c[3]<=b[1])continue;const d=landDef(q.k);if(!d.fixed&&!q.c&&!d.flat){landShed(q);continue;}
-  search:for(let r=20;r<420;r+=20)for(let a=0;a<12;a++){const t={...q,x:Math.round(q.x+Math.cos(a*.524)*r),y:Math.round(q.y+Math.sin(a*.524)*r)};if(landFits(t)){q.x=t.x;q.y=t.y;break search;}}}}
 // indoors: whatever stands where a stove, a ladder or a bed belongs goes a bit further, or into the shed
 const landOver=(q,o,all)=>{const d=landDef(q.k),e=landDef(o.k);if(!d||!e||o.z!==q.z||!!e.wall!==!!d.wall||!!e.flat!==!!d.flat||!all&&(e.small||d.small))return false;const b=landSize(q),c=landSize(o),m=3;return c[0]<b[2]-m&&c[2]>b[0]+m&&c[1]<b[3]-m&&c[3]>b[1]+m;};
 function landRoomTidy(from=1e9){   // from: furniture this new also moves the small things on its spot. Later she may put things on it
@@ -11425,16 +11472,35 @@ function landRoomTidy(from=1e9){   // from: furniture this new also moves the sm
   if(!ok&&!landDef(q.k).fixed)landShed(q);}}
 // once for an island from before Dec 30: the town's timber, a mirror, and buttons back where a house got cheaper
 const LANDTIMBER=100;
+// what stood on the island (until release 8) stands in the garden now, in the same places. Only three things change: the house is the treehouse, the balloon is gone,
+// and the piece that lay to the east lies to the north, because that's where the town is now
+function landYardIn(){
+ const S=landS();if(P.y>5300&&P.x>7300){P.x+=LANDAT.x-8300;P.y+=LANDAT.y-5950;camReady=false;}   // she closed the game on the island
+ if(S.yard)return;S.yard=1;const dx=-640,dy=-448,east=(x,y)=>{const a=(x-602)/325,b=(y-50)/238;return S.land>1&&x>300&&a*a+b*b<1.1&&!(x*x/490/490+y*y/311/311<.94);};
+ const near=q=>{for(let r=0;r<900;r+=20)for(let a=0;a<(r?12:1);a++){const t={...q,x:Math.round(q.x+Math.cos(a*.524)*r),y:Math.round(q.y+Math.sin(a*.524)*r)};if(landFits(t)){q.x=t.x;q.y=t.y;return true;}}return false;};
+ S.items=S.items.filter(q=>q.k!=='boat');const out=S.items.filter(q=>q.z==='i'&&q.k!=='house'),move=[];
+ const was={crate:[-208,40],board:[212,48],plans:[132,-40],bed:[-44,128],t_apple:[-332,-88],t_pear:[324,-92]},now=Object.fromEntries(LANDSTART.map(([k,x,y])=>[k,[x,y]]));
+ for(const q of out)if(east(q.x,q.y)){q.x+=dx;q.y+=dy;move.push(q);}
+ // the crate, the board and the plans come along to the treehouse, unless she had put them somewhere herself
+ for(const q of out)if(['crate','board','plans'].includes(q.k)&&q.x===was[q.k][0]&&q.y===was[q.k][1]){[q.x,q.y]=now[q.k];move.push(q);}
+ for(const q of out)if(!move.includes(q)&&!landFits(q))move.push(q);
+ const gone=new Set(move);for(const q of move){S.items.splice(S.items.indexOf(q),1);}for(const q of move){gone.delete(q);if(near(q)||q.c||landDef(q.k).fixed)S.items.push(q);else{S.items.push(q);landShed(q);}}
+ const path={};for(const c in S.path){const[a,b]=c.split(',').map(Number),e=east(a*LANDC,b*LANDR);path[e?(a+dx/LANDC)+','+(b+dy/LANDR):c]=S.path[c];}S.path=path;
+ for(const l of[S.finds,S.weeds,Object.values(S.pals)])for(const q of l)if(east(q.x,q.y)){q.x+=dx;q.y+=dy;}
+ if(S.step===undefined||S.st||S.items.length>6)S.moved=1;
+}
 function landCatchUp(){
- const S=landS();if(!S.on)return;const c=LANDSTAGE[S.st+1];let was;
+ const S=landS();if(!S.on)return;landYardIn();let h=S.items.find(q=>q.k==='house');if(!h)S.items.push(h={i:S.seq++,k:'house',f:0,z:'i'});h.x=LANDFOOT.x-LANDAT.x;h.y=LANDFOOT.y-LANDAT.y;const c=LANDSTAGE[S.st+1];let was;
  if(!S.timber){S.timber=1;S.sent=1;if(!S.st)S.jar+=LANDTIMBER;else for(const k of['rwindow','rrug','rplant'])S.store[k]=(S.store[k]||0)+1;}
  if(S.st&&!S.items.some(q=>q.k==='rmirror')){was=S.seq;S.items.push({i:S.seq++,k:'rmirror',x:10,y:18,f:0,z:'h'});}
  if(c&&S.jar>c.cost){S.n+=S.jar-c.cost;S.jar=c.cost;}landRoomTidy(was);
 }
+// what the town has standing on that side: the little door in the hedge and so on
+let landTownL=null;const landTown=()=>landTownL||(landTownL=KIT.solids.filter(o=>o.x<LANDAT.x+LANDEAST+40&&o.y>1000&&o.y<1640));
 // can it stand here?
 function landFits(q){
  const d=landTurned(landDef(q.k),q.f),b=landSize(q);
- if(q.z==='i'){if(d.in)return false;for(const[x,y]of[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]])if(!landIn(x,y,.95))return false;}
+ if(q.z==='i'){if(d.in)return false;for(const[x,y]of[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]])if(!landIn(x,y,.95))return false;for(const o of landTown())if(o.x+o.r>LANDAT.x+b[0]&&o.x-o.r<LANDAT.x+b[2]&&o.y+o.r>LANDAT.y+b[1]&&o.y-o.r<LANDAT.y+b[3])return false;}
  else{if(!d.in)return false;const w=landRoomW(q.z)/2,D=LANDROOM[q.z].d;if(b[0]<-w-1||b[2]>w+1)return false;if(d.wall)return q.y>-104+d.h&&q.y<-14-(d.down||10);if(b[1]<(d.flat?2:-6)||b[3]>D-1)return false;if(q.z==='h'&&!d.flat&&b[3]>D-30&&b[0]<34&&b[2]>-34)return false;}   // the way to the door stays free
  for(const o of SAVE.isle.items){if(o.i===q.i||o.z!==q.z)continue;const e=landDef(o.k);if(!e||!!e.wall!==!!d.wall||e.in&&(!!e.flat!==!!d.flat||e.small||d.small))continue;const c=landSize(o),m=3;if(c[0]<b[2]-m&&c[2]>b[0]+m&&c[1]<b[3]-m&&c[3]>b[1]+m)return false;}
  return true;
@@ -11451,26 +11517,31 @@ let landDirty=0;
 Object.assign(TUNES,{coins:[[988,0,.05],[1319,.07,.12]],knock:[[196,0,.05]],tada:[[523,0,.12],[659,.1,.12],[784,.2,.12],[1047,.3,.4]]});
 function landPaid(n){float(P.x,P.y-62,'+'+n,'#24726f',1.6);sfx('coins');landChipPop=T;}
 /* ================= PUTTING IT INTO THE WORLD ================= */
+/* ---------- the treehouse grows: m-places.js draws the tree and asks here for what's behind it (0) and in front (1) ---------- */
+const landHouseNow=()=>landRaising?landRaising.from:SAVE.isle.on?SAVE.isle.st:0,landLift=()=>landHouseNow()?LANDLIFT:0;
+function landTree(g,front){
+ const S=SAVE.isle;if(!S.on)return;const st=landHouseNow(),wood=!st&&landWoodLeft();if(!st&&!wood)return;const lit=night()||darkness()>.1,lamp=S.lamp&&st>4,l=landRaising;
+ const s=sprite('land tree'+[front,st,S.roof,S.door,lit?1:0,lamp?1:0,wood,S.shop.map(q=>q.k).join()].join(),360,330,q=>{q.translate(240,316);landHouseArt(q,st,{roof:S.roof,door:S.door,lit,lamp,wood,goods:S.shop.map(q=>q.k)},front);});
+ g.drawImage(s.c,LANDFOOT.x-240+(l&&l.hit>0?Math.sin(l.hit*40)*l.hit*6:0),LANDFOOT.y-316,360,330);
+}
 const LANDCRATEBOX=[-30,-78,66,4];   // the sign with the name counts too
 const landWoodLeft=()=>SAVE.isle.timber&&!SAVE.isle.st?1:0;
-function landTimber(g){g.save();g.translate(-74,0);M.el(g,2,2,30,6,'rgba(74,47,69,.16)');for(const[x,y,c]of[[-18,-7,'#e9bd86'],[0,-7,'#dcae7c'],[18,-7,'#e9bd86'],[-9,-19,'#dcae7c'],[9,-19,'#f0c995'],[0,-31,'#e9bd86']]){M.elI(g,x,y,8.6,6.6,c,0,2.2);M.el(g,x,y,4,3,'rgba(150,95,55,.45)');}M.P(g,'M-7 -37 Q0 -33 7 -37 L6 -31 Q0 -28 -6 -31Z','#ff9fb8',1.6);g.restore();}
 let landMade={lives:[],actors:[],lights:[],trees:[],walls:[]},landHouseSt=null,landRaising=null,landChipPop=-9;
 const landPull=(list,own)=>{if(!own.length)return;const s=new Set(own);for(let i=list.length-1;i>=0;i--)if(s.has(list[i]))list.splice(i,1);};
 const landHeld=it=>landA?.held&&landA.held.i===it.i;
 function landSprite(k,f,it){
- const S=SAVE.isle,d=landDef(k),t=landTurned(d,f);if(k==='house'){const st=landRaising?landRaising.from:S.st,lit=night()||darkness()>.1,lamp=S.lamp&&st>4;return{s:sprite('land house'+[st,S.roof,S.door,lit?1:0,lamp?1:0,st?0:landWoodLeft(),S.shop.map(q=>q.k).join()].join(),340,300,g=>{g.translate(160,284);if(!st&&landWoodLeft())landTimber(g);landHouseArt(g,st,{roof:S.roof,door:S.door,lit,lamp,goods:S.shop.map(q=>q.k)});}),w:340,h:300,ox:160,oy:284};}
- const w=Math.max(d.w,t.w)*2+(k==='crate'?86:34),up=d.h+26,dn=Math.max(d.down||0,(t.mid?t.d/2:0),k==='boat'?6:4)+12;return{s:sprite('land '+k+(f?1:0)+(it?.v||0),w,up+dn,g=>{g.translate(w/2,up);landArt(g,k,f,it);}),w,h:up+dn,ox:w/2,oy:up};
+ const S=SAVE.isle,d=landDef(k),t=landTurned(d,f); const w=Math.max(d.w,t.w)*2+(k==='crate'?86:34),up=d.h+26,dn=Math.max(d.down||0,(t.mid?t.d/2:0),4)+12;return{s:sprite('land '+k+(f?1:0)+(it?.v||0),w,up+dn,g=>{g.translate(w/2,up);landArt(g,k,f,it);}),w,h:up+dn,ox:w/2,oy:up};
 }
-function landDrawItem(g,k,f,it){if(k==='boat'){landBalloon(g,0);return;}const q=landSprite(k,f,it);g.drawImage(q.s.c,-q.ox,-q.oy,q.w,q.h);}
+function landDrawItem(g,k,f,it){const q=landSprite(k,f,it);g.drawImage(q.s.c,-q.ox,-q.oy,q.w,q.h);}
 function landSync(){
  const S=SAVE.isle,m=landMade;landPull(KIT.lives,m.lives);landPull(ACTORS,m.actors);landPull(KIT.lights,m.lights);landPull(trees,m.trees);landPull(walls,m.walls);if(target&&m.actors.includes(target))target=null;const g0=P.goal?.use;
  const n=landMade={lives:[],actors:[],lights:[],trees:[],walls:[]},put=(l,o,into)=>{l.push(o);into.push(o);return o;},act=o=>{const a=actor({size:1,near:52,draw(){},...o});n.actors.push(a);return a;};if(!S.on)return;
  const tops=S.items.filter(q=>landDef(q.k)?.top);
  for(const it of S.items){
-  const d=landDef(it.k);if(!d)continue;const o=landO(it.z),x=o.x+it.x,y=o.y+it.y,b=landSize(it),on=d.small&&tops.find(t=>t.z===it.z&&Math.abs(t.x-it.x)<landDef(t.k).w&&it.y<t.y+3&&it.y>t.y-44);
+  const d=landDef(it.k);if(!d)continue;const o=landO(it.z),house=it.k==='house',x=o.x+it.x,y=o.y+it.y,b=landSize(it),on=d.small&&tops.find(t=>t.z===it.z&&Math.abs(t.x-it.x)<landDef(t.k).w&&it.y<t.y+3&&it.y>t.y-44);
   if(d.tree){put(trees,{x,y,r:27,trunk:.4,land:it.i,info:{kind:d.tree,k:.82,by:y+2,tr:11,key:'L'+it.i.toString(36).padStart(3,'0').slice(-3),seed:it.i*37%997,farm:false}},n.trees);continue;}
-  put(KIT.lives,{x,y:y-d.h/2,w:it.k==='house'?360:d.w*2+90,h:(it.k==='house'?560:d.h*1.6+110),z:d.flat||d.wall?'under':'sort',sortY:on?o.y+on.y+.5+(it.y-on.y)*.001:y-(d.mid?d.d*.1:0),draw(g){if(landHeld(it)||it.z!=='i'&&landZone()!==it.z)return;g.translate(x,y);if(it.k==='house'&&landRaising)landRaiseDraw(g);landDrawItem(g,it.k,it.f,it);}},n.lives);
-  if(d.solid!==0&&!d.flat&&!d.wall)put(walls,{x:o.x+b[0]+2,y:o.y+b[1]+2,w:b[2]-b[0]-4,h:Math.max(4,b[3]-b[1]-6),kind:'land'},n.walls);
+  if(!house)put(KIT.lives,{x,y:y-d.h/2,w:d.w*2+90,h:d.h*1.6+110,z:d.flat||d.wall?'under':'sort',sortY:on?o.y+on.y+.5+(it.y-on.y)*.001:y-(d.mid?d.d*.1:0),draw(g){if(landHeld(it)||it.z!=='i'&&landZone()!==it.z)return;g.translate(x,y);landDrawItem(g,it.k,it.f,it);}},n.lives);
+  if(d.solid!==0&&!d.flat&&!d.wall&&!(house&&!S.st))put(walls,{x:o.x+b[0]+2,y:o.y+b[1]+2,w:b[2]-b[0]-4,h:Math.max(4,b[3]-b[1]-6),kind:'land'},n.walls);
   if(d.glow)put(KIT.lights,{x,y:y-d.glow,r:it.z==='i'?150:120,a:.8,col:'#ffe0a0'},n.lights);
   const near=d.w*.6+36,id='land'+it.i;
   if(it.k==='bed')Object.defineProperty(act({id,x,y:y+2,near:46,verb:()=>{const c=it.c;return!c?'Plant':landRipe(c)>=1?'Pick':landWet(c)?'Look':S.items.filter(landDry).length>1?'Water all':'Water';},act:()=>landBed(it,{x,y}),draw(g){if(landHeld(it))return;if(it.c){if(landWet(it.c)){g.globalAlpha=.35;M.el(g,0,-2,23,9,'#5a3a34');g.globalAlpha=1;}g.translate(0,2);landCropDraw(g,it.c.k,landRipe(it.c),Math.sin(T*1.6+it.i)*1.2);if(landRipe(it.c)>=1&&Math.sin(T*1.7+it.i)>.86)M.el(g,Math.sin(it.i*7)*12,-22,2.2,2.2,'#fffaf0');}}}),'tall',{get:()=>it.c?18+34*landRipe(it.c):22});
@@ -11478,8 +11549,7 @@ function landSync(){
   else if(it.k==='crate')act({id,x,y:y+8,near:58,tall:74,box:LANDCRATEBOX,verb:()=>'Sell',act:()=>landSell()});
   else if(it.k==='board')act({id,x,y:y+8,near:58,tall:78,verb:()=>'Orders',act:()=>landBoard()});
   else if(it.k==='plans')act({id,x,y:y+8,near:50,tall:56,verb:()=>'House plans',act:()=>landPlans()});
-  else if(it.k==='boat')act({id,x,y:y+8,near:52,tall:148,box:[-38,-150,38,2],verb:()=>'Fly to town',act:()=>landFly(false)});
-  else if(it.k==='house'){act({id,x,y:y+10,near:44,tall:S.st>3?200:120,low:false,box:(b=>[S.st>2?-66:b[0],b[1]-10,b[0]+b[2],b[1]+b[3]-10])(LANDHOUSEBOX[S.st]),verb:()=>S.st?'Go in':'Tent',act:()=>S.st?landIndoors('h'):landTent()});if(S.st>2)act({id:id+'b',x:x-101,y:y+10,near:46,tall:88,box:[-49,-100,34,2],verb:()=>'Porch shop',act:()=>landShop()});}
+  else if(house){landDoors();if(!S.st)continue;act({id,x,y:y+10,near:50,tall:78,box:[S.st>1?-146:-66,-84,66,-4],verb:()=>'Go in',act:()=>landIndoors('h')});if(S.st>2)act({id:id+'b',x:x-187,y:y+10,near:46,tall:88,box:[-46,-98,36,2],verb:()=>'Porch shop',act:()=>landShop()});}
   else if(it.k==='rmirror')act({id,x:x+20,y:y+8,near:56,tall:80,verb:()=>'Get dressed',act:()=>{SAVE.flags.landmirror=1;wearOpen();}});
   else if(it.k==='rstove')act({id,x,y:y+8,near:52,tall:74,verb:()=>'Make jam',act:()=>landJam()});
   else if(it.k==='rladder')act({id,x,y:y+8,near:48,tall:100,verb:()=>'Go up',act:()=>landIndoors('u',1)});
@@ -11491,47 +11561,43 @@ function landSync(){
  }
  for(const q of S.finds)act({id:'landfind',x:LANDAT.x+q.x,y:LANDAT.y+q.y,near:44,tall:26,verb:()=>'Pick up',act:a=>{landDo({o:'find',x:q.x,y:q.y});logIt('isle','beach find');},draw(g){M.el(g,0,2,9,3,'rgba(74,47,69,.18)');g.translate(0,-6);g.scale(.8,.8);ITEMS[q.k].draw(g);if(Math.sin(T*2+q.x)>.8)M.el(g,9,-8,1.8,1.8,'#fff');}});
  for(const q of S.weeds)act({id:'landweed',x:LANDAT.x+q.x,y:LANDAT.y+q.y,near:42,tall:32,verb:()=>'Pull',act:a=>landSee('weeds')||landKneel(a,'dig').then(()=>{poof(a.x,a.y-6,'#9cc06a',8);landDo({o:'weed',x:q.x,y:q.y});}),draw(g){g.rotate(Math.sin(T*1.8+q.x)*.05);LANDART.weed(g,0,q);}});
- if(S.st>4&&S.lamp){const h=S.items.find(q=>q.k==='house');if(h)put(KIT.lights,{x:LANDAT.x+h.x,y:LANDAT.y+h.y-222,r:420,a:.95,col:'#ffe9a8'},n.lights);}
+ if(S.st>4&&S.lamp){const h=S.items.find(q=>q.k==='house');if(h)put(KIT.lights,{x:LANDFOOT.x+2,y:LANDFOOT.y-258,r:420,a:.95,col:'#ffe9a8'},n.lights);}
  // the button keeps pointing at the same thing after a change
  if(g0&&!ACTORS.includes(g0)){const a=ACTORS.find(a=>a.id===g0.id&&a.x===g0.x&&a.y===g0.y);if(a)P.goal.use=a;else P.goal=null;}
  treeOf=null;buildGrid();
  for(const a of ACTORS)if(a.pal&&a.y<-8e3&&S.pals[a.pal]){[a.x,a.y]=landSpotFree(LANDAT.x+S.pals[a.pal].x,LANDAT.y+S.pals[a.pal].y);landEdge(a);}
  landSeat();
- if(landHouseSt!==null&&S.st>landHouseSt&&pocketNow()==='land'&&phase!=='title')landRaise(landHouseSt);landHouseSt=S.st;
+ if(landHouseSt!==null&&S.st>landHouseSt&&P.y<5300&&phase!=='title')landRaise(landHouseSt);landHouseSt=S.st;
 }
+/* the door up in the tree: the ladder moves to the side once there's a room where it stood */
+const landUpDoor=()=>ACTORS.find(a=>a.y===TREEHOUSE.y+62&&a.size===1.6);
+function landDoors(){const a=landUpDoor(),st=SAVE.isle.st;if(!a)return;a.x=TREEHOUSE.x+(st?LANDLADDER:0);a.near=st?46:74;a.tall=st?110:172;a.verb=()=>SAVE.isle.on&&SAVE.isle.st?'Go up':'Go inside';if(st)a.box=[-66-LANDLADDER,-232,66-LANDLADDER,-LANDLIFT-74];else if(a.box)a.box=[-66,-216,66,10];}
+{const out=homeLeave;homeLeave=function(){const was=homeIn;out();if(was&&!homeIn&&SAVE.isle.on&&SAVE.isle.st)P.x+=LANDLADDER;};}
 {const o=LANDROOM.h;actor({id:'landout',x:o.x,y:o.y+o.d-8,near:40,tall:40,draw(){},verb:()=>'Go out',act:()=>landIndoors('i')});}
 /* ================= GETTING THERE ================= */
 function landTidyUp(){if(P.mount)bruceOff(true);if(P.drawAs===rollDraw)rollStop();P.pose=null;}
 function landSpotFree(x,y){const o={x,y,r:P.r};for(let i=0;i<40;i++){const a=i*2.4,d=i*5;o.x=x+Math.cos(a)*d;o.y=y+Math.sin(a)*d*.7;const u=o.x,v=o.y;collide(o);if(Math.hypot(o.x-u,o.y-v)<.5)return[u,v];}return[x,y];}
 const landItem=k=>SAVE.isle.items.find(q=>q.k===k);
 function landIndoors(z,ladder){
- landTidyUp();sfx('place');const h=landItem('house');return show(()=>palFade(()=>{
-  if(z==='i'){P.x=LANDAT.x+h.x;P.y=LANDAT.y+h.y+26;P.face={x:0,y:1};}else{const o=LANDROOM[z],l=ladder&&SAVE.isle.items.find(q=>(q.k==='rladder'||q.k==='rhatch')&&q.z===z);P.x=l?o.x+l.x:o.x;P.y=l?o.y+l.y+20:o.y+o.d-30;P.face={x:0,y:l?1:-1};}
+ landTidyUp();sfx('place');return show(()=>palFade(()=>{
+  if(z==='i'){P.x=LANDFOOT.x;P.y=LANDFOOT.y+28;P.face={x:0,y:1};}else{const o=LANDROOM[z],l=ladder&&SAVE.isle.items.find(q=>(q.k==='rladder'||q.k==='rhatch')&&q.z===z);P.x=l?o.x+l.x:o.x;P.y=l?o.y+l.y+20:o.y+o.d-30;P.face={x:0,y:l?1:-1};}
   [P.x,P.y]=landSpotFree(P.x,P.y);}));
 }
-async function landFly(out){
- landTidyUp();logIt('isle',out?'flew there':'flew home');
- await show(async()=>{sfx('hum');await palFade(async()=>{if(out){const b=landItem('boat');P.x=LANDAT.x+b.x+34;P.y=LANDAT.y+b.y+22;}else{P.x=LANDTOWN.x+34;P.y=LANDTOWN.y+22;}P.face={x:0,y:1};[P.x,P.y]=landSpotFree(P.x,P.y);});});
- if(out){await landDo({o:'day'});say(SAVE.isle.name,landHello());}
-}
-const landHello=()=>{const S=SAVE.isle;return S.items.some(q=>q.c&&landRipe(q.c)>=1)?'Something is ready to pick.':S.till?'The porch shop had customers.':['The kettle is on somewhere.','Everything is where you left it.','The tide brought a few things.'][S.day%3];};
-const landLou={name:'A letter from the town',blurb:'It was tied to the balloon',back:'#d9ecf7',portrait(g){g.translate(42,46);g.scale(2.2,2.2);ITEMS.treeletter.draw(g);}};
+const landLou={name:'A letter from the town',blurb:'It was pinned to the post',back:'#d9ecf7',portrait(g){g.translate(42,46);g.scale(2.2,2.2);ITEMS.treeletter.draw(g);}};
 async function landFirst(){
- const c=await talk(landLou,['When the sky closed up again, a piece of Maplewood was left over. We checked twice. It\'s an island now, and it\'s yours.','There\'s room for a house. We sent timber, so a cottage is only 50 buttons away. Yes, buttons. The tent is yours as long as you like.'],[{t:'Let\'s see it',main:true,v:1},{t:'Later',v:0}]);
- if(!c){SAVE.flags.isleLater=dailyDay();if(SAVE.flags.goal==='landnew')SAVE.flags.goal=SAVE.flags.goalOwn='';return;}await landDo({o:'start'});SAVE.isle.note=1;landTidyUp();await show(async()=>{await palFade(async()=>{P.x=LANDAT.x+92;P.y=LANDAT.y-8;P.face={x:0,y:1};camReady=false;});say(SAVE.isle.name,'Your tent, your timber, and plans for a house.');sfx('tada');await wait(2.2);});
+ const c=await talk(landLou,['When the sky closed up again, a strip of coast was left over, right next to your treehouse. We checked twice. It\'s yours.','Grow something on it. We sent timber too, so a room under your tree is only 50 buttons away. Yes, buttons.'],[{t:'Let\'s see it',main:true,v:1},{t:'Later',v:0}]);
+ if(!c){SAVE.flags.isleLater=dailyDay();if(SAVE.flags.goal==='landnew')SAVE.flags.goal=SAVE.flags.goalOwn='';return;}await landDo({o:'start'});SAVE.isle.note=1;landTidyUp();await show(async()=>{camOn={x:P.x,y:P.y};await wait(.1);camOn={x:LANDAT.x+560,y:LANDAT.y+30};sfx('tada');for(const q of SAVE.isle.items)if(q.z==='i'&&q.k!=='house'){poof(LANDAT.x+q.x,LANDAT.y+q.y-10,'#fff6e4',12);await wait(.16);}say('Your garden','Two beds, two trees and the beach.');await wait(2.4);}).finally(()=>{camOn=null;});
  await landNote();
 }
 // what buttons are. It waits for her if she closed the game on the way over
 async function landNote(){
- if(landNote.on)return;landNote.on=1;try{await talk({name:'A note on the crate',blurb:'Signed: Crumb',back:'#ffe4c7',portrait:(g,m)=>ACTORS.find(a=>a.id==='crumb')?.portrait(g,'happy')},['"Here are 30 buttons. They\'re money on this island. I had a lot of them, and it became a system. Put fruit in my crate and you get more."']);delete SAVE.isle.note;saveGame();}finally{landNote.on=0;}
+ if(landNote.on)return;landNote.on=1;try{await talk({name:'A note on the crate',blurb:'Signed: Crumb',back:'#ffe4c7',portrait:(g,m)=>ACTORS.find(a=>a.id==='crumb')?.portrait(g,'happy')},['"Here are 30 buttons. They\'re money now. I had a lot of them, and it became a system. Put fruit in my crate and you get more."']);delete SAVE.isle.note;saveGame();}finally{landNote.on=0;}
 }
-// it comes once a friend has moved into the treehouse: first there's a home, then there's an island
+// it comes once a friend has moved into the treehouse: first a home, then a garden
 const landOpen=()=>SAVE.isle.on||['gary','pip','dot','bruce','barry'].some(id=>SAVE.friends[id]?.home);
-let landMoored=false;function landMoor(){if(landMoored||!landOpen()||typeof paceOn==='function'&&!paceOn('isle'))return;landMoored=true;const o={x:LANDTOWN.x,y:LANDTOWN.y-6,r:17};KIT.solids.push(o);solids.push(o);buildGrid();}
-addEventListener('movein',()=>landMoor());
-actor({id:'landboat',x:LANDTOWN.x,y:LANDTOWN.y,near:60,tall:150,size:1,verb:()=>SAVE.isle.on?'Fly out':'Read letter',act:()=>SAVE.isle.on?landFly(true):landFirst(),draw(g){landBalloon(g,0);}});
-Object.defineProperty(ACTORS.find(a=>a.id==='landboat'),'hidden',{get:()=>!landOpen()});keepClear(LANDTOWN.x-100,LANDTOWN.y-60,150,100);
-actor({id:'landcrate',x:LANDTOWN.x-66,y:LANDTOWN.y-18,near:50,tall:74,size:1,low:true,box:LANDCRATEBOX,verb:()=>'Sell',act:()=>landSell(),draw(g){LANDART.crate(g);}});Object.defineProperty(ACTORS.find(a=>a.id==='landcrate'),'hidden',{get:()=>!SAVE.isle.on});
+// a post with a letter on it, until she has read it
+actor({id:'landletter',x:LANDLETTER.x,y:LANDLETTER.y,near:60,tall:66,size:1,verb:()=>'Read letter',act:()=>landFirst(),draw(g){LANDART.letter(g);}});
+Object.defineProperty(ACTORS.find(a=>a.id==='landletter'),'hidden',{get:()=>SAVE.isle.on||!landOpen()});
 /* ================= PANELS ================= */
 function landPanel(title,sub){const p=openPanel('land');phase='panel';p.setAttribute('aria-label',title);const h=node('div','landHead'),c=node('canvas'),n=node('span','landHas');picture(c,22,22,g=>landButton(g,11,11,9));n.append(c,node('b','',SAVE.isle.n.toLocaleString('en-US')));h.append(node('h2','',title),n);p.replaceChildren(h);if(sub)p.append(node('p','soft',sub));return p;}
 const landPic=(k,w,h,s)=>{const c=node('canvas');picture(c,w,h,g=>{g.translate(w/2,h/2);g.scale(s,s);ITEMS[k].draw(g);});return c;};
@@ -11572,22 +11638,22 @@ function landBoard(at){
 let landInked=null;
 function landPlanPic(to){
  const c=node('canvas'),S=landS(),st=LANDSTAGE[S.st+1]?S.st+1:S.st,from=landInked&&landInked.st===st?Math.min(landInked.k,to):to;landInked={st,k:to};c.className='landPic planPic';c.setAttribute('role','img');c.setAttribute('aria-label',Math.round(to*100)+' percent colored in');
- const scene=g=>{g.fillStyle='#cfeaf5';g.fillRect(0,0,300,150);g.fillStyle='#b8e294';g.fillRect(0,122,300,28);const k=st>4?.5:st>3?.66:.95;g.save();g.translate(150-(st>1?st>2?0:18:0)*k,132);g.scale(k,k);landHouseArt(g,st,{roof:S.roof,door:S.door,lamp:st>4,goods:['pear','radish','jamgood']});g.restore();};
- const top=132-[60,118,118,118,140,140][st],paint=k=>picture(c,300,150,g=>{scene(g);if(k>=1)return;const y=k<=0?150:134-(134-top)*k;g.beginPath();g.moveTo(0,0);g.lineTo(300,0);g.lineTo(300,y);for(let x=300;x>=0;x-=12)g.lineTo(x,y+Math.sin(x*.09+2)*3.5);g.closePath();g.fillStyle='rgba(255,250,240,.64)';g.fill();});
+ const scene=g=>{g.fillStyle='#cfeaf5';g.fillRect(0,0,300,150);g.fillStyle='#b8e294';g.fillRect(0,122,300,28);const k=st>4?.42:.5;g.save();g.translate([150,150,170,186,186,178][st],134);g.scale(k,k);const o={roof:S.roof,door:S.door,lamp:st>4,goods:['pear','radish','jamgood']};landHouseArt(g,st,o,0);g.save();g.translate(0,-LANDLIFT);placeTreeArt(g,st?{st,roof:S.roof,door:S.door}:null);g.restore();landHouseArt(g,st,o,1);g.restore();};
+ const top=12,paint=k=>picture(c,300,150,g=>{scene(g);if(k>=1)return;const y=k<=0?150:134-(134-top)*k;g.beginPath();g.moveTo(0,0);g.lineTo(300,0);g.lineTo(300,y);for(let x=300;x>=0;x-=12)g.lineTo(x,y+Math.sin(x*.09+2)*3.5);g.closePath();g.fillStyle='rgba(255,250,240,.64)';g.fill();});
  paint(from);if(from<to){sfx('place');const t0=performance.now(),go=()=>{const u=Math.min(1,(performance.now()-t0)/900),e=u*(2-u);paint(from+(to-from)*e);if(u<1&&c.isConnected)requestAnimationFrame(go);};requestAnimationFrame(go);}
  return c;
 }
-const LANDMORE=[['look','Paint the house'],['land','More island'],['pals','Who might move in']];
+const LANDMORE=[['look','Paint the house'],['land','Bigger garden'],['pals','Who might move in']];
 function landPlans(tab){
- const S=landS(),nx=LANDSTAGE[S.st+1],p=landPanel({look:'Paint',land:'More island',pals:'Who might move in',more:'More'}[tab]||'House plans'),box=node('div','landBody'),more=LANDMORE.filter(q=>landHas(q[0]));let foot=null;tab=tab||'house';p.append(box);landSee(tab==='house'?'plans':tab);
+ const S=landS(),nx=LANDSTAGE[S.st+1],p=landPanel({look:'Paint',land:'Bigger garden',pals:'Who might move in',more:'More'}[tab]||'House plans'),box=node('div','landBody'),more=LANDMORE.filter(q=>landHas(q[0]));let foot=null;tab=tab||'house';p.append(box);landSee(tab==='house'?'plans':tab);
  if(tab==='house'){const c=landPlanPic(nx?S.jar/nx.cost:1);
-  if(!nx)box.append(c,node('h3','','It\'s finished'),node('p','soft','Six sizes, and you started with a tent. The rest is furniture.'));
+  if(!nx)box.append(c,node('h3','','It\'s finished'),node('p','soft','It started with one room and a ladder. The rest is furniture.'));
   else{box.append(node('h3','','Next: '+nx.name),node('p','',nx.line));const left=nx.cost-S.jar;box.append(c,node('p','planLeft',left?left.toLocaleString('en-US')+' more buttons and it\'s real':'All paid. It only needs a hammer.'));const st=S.st,put=n=>async()=>{const r=await landDo({o:'jar',n,st});if(r.ok)logIt('isle','jar');landPlans('house');};
    let once=0;const build=async()=>{if(once++)return;if(left){for(const b of p.querySelectorAll('button'))b.disabled=true;c.replaceWith(landPlanPic(1));await new Promise(r=>setTimeout(r,950));}if(box.isConnected)closePanel();const r=await landDo({o:'stage',st,pay:left});if(r.ok)logIt('isle','built '+nx.name);};
    if(S.n>=left)foot=button(left?'Build it for '+left.toLocaleString('en-US'):'Build it!',true,build);else{const f=node('div','landBtns'),all=S.n-10;foot=f;   // ten stay in her pocket, for seeds
     if(all>=100)f.append(button('Put in 50',false,put(50)));if(all>0){f.append(button('Put in '+all,true,put(all)));box.append(node('p','soft','Ten stay in your pocket, for seeds.'));}else{box.append(node('p','soft','Fruit from any tree helps, the ones in town too. Mr. Crumb\'s crate buys it.'));foot=null;}}}}
- else if(tab==='more'){for(const[k,n]of more){const b=button(n,false,()=>landPlans(k));if(S.step!==undefined&&!landSaw(k))b.classList.add('fresh');box.append(b);}box.append(button('Change the name',false,()=>landName()));}
- else if(tab==='land'){const n=LANDCOST[S.land];box.append(node('h3','',n?LANDNAMES[S.land]:'That\'s all of it'),node('p','',n?['','More beach, more room for beds.','Somewhere for an orchard, or for doing nothing.','The biggest one. It floated over by itself, slowly.'][S.land]:'There\'s no more left over. You have the whole leftover.'));if(n){const b=button('Dock it for '+n.toLocaleString('en-US'),true,async()=>{closePanel();const r=await landDo({o:'land'});if(r.ok){logIt('isle','land '+S.land);const q=LANDPIECES[landS().land-1];show(async()=>{camOn={x:LANDAT.x+q.x,y:LANDAT.y+q.y};sfx('tada');for(let i=0;i<5;i++){poof(LANDAT.x+q.x+(Math.random()-.5)*q.rx,LANDAT.y+q.y+(Math.random()-.5)*q.ry,'#fff6e4',12);await wait(.3);}say('Bump','It fits. Nobody measured.');await wait(1.4);camOn=null;});}});b.classList.toggle('off',S.n<n);box.append(b);}}
+ else if(tab==='more'){for(const[k,n]of more){const b=button(n,false,()=>landPlans(k));if(S.step!==undefined&&!landSaw(k))b.classList.add('fresh');box.append(b);}}
+ else if(tab==='land'){const n=LANDCOST[S.land];box.append(node('h3','',n?LANDNAMES[S.land]:'That\'s all of it'),node('p','',n?['','More beach, more room for beds.','Somewhere for an orchard, or for doing nothing.','The biggest one. Mostly sun.'][S.land]:'There\'s no more coast left over. You have the whole leftover.'));if(n){const b=button('Add it for '+n.toLocaleString('en-US'),true,async()=>{closePanel();const r=await landDo({o:'land'});if(r.ok){logIt('isle','land '+S.land);const q=LANDPIECES[landS().land-1];show(async()=>{camOn={x:LANDAT.x+q.x,y:LANDAT.y+q.y};sfx('tada');for(let i=0;i<5;i++){poof(LANDAT.x+q.x+(Math.random()-.5)*q.rx,LANDAT.y+q.y+(Math.random()-.5)*q.ry,'#fff6e4',12);await wait(.3);}say('More garden','It fits. Nobody measured.');await wait(1.4);camOn=null;});}});b.classList.toggle('off',S.n<n);box.append(b);}}
  else if(tab==='pals'){   // who is here, and one wish at a time
   box.append(node('p','soft','Put the right things close together and somebody moves in. They bring you something every day.'));const rows=node('div','landRows'),ids=Object.keys(LANDPALS),one=ids.filter(id=>!S.pals[id]).sort((a,b)=>landFar(a)-landFar(b))[0];
   for(const id of[one,...ids.filter(id=>S.pals[id])]){if(!id)continue;const q=LANDPALS[id],in1=!!S.pals[id],w=node('div','landRow'),c=node('canvas'),d=node('div');picture(c,58,58,g=>{g.beginPath();g.arc(29,29,29,0,6.283);g.clip();g.fillStyle=in1?q.back:'#e9dfd2';g.fillRect(0,0,58,58);if(in1){g.scale(.69,.69);landWho('pal'+id).portrait(g,'happy');}else{g.font='600 30px Fredoka,sans-serif';g.textAlign='center';g.fillStyle='#a79bb0';g.fillText('?',29,40);}});d.append(node('b','',in1?q.name:'Somebody would like'),node('p','',in1?q.blurb:q.hint));w.append(c,d);rows.append(w);}box.append(rows);}
@@ -11596,10 +11662,6 @@ function landPlans(tab){
 }
 // how far off somebody is: the first wish shown is the one that needs the smallest house
 const landFar=id=>Math.max(...LANDPALS[id].need.map(k=>landDef(k).st||0));
-function landName(first){
- const p=landPanel(first?'What is it called?':'A new name','The town office needs something for the sign.'),i=node('input','landIn');i.maxLength=22;i.value=SAVE.isle.name;i.setAttribute('aria-label','Name of the island');for(const t of['keydown','keyup'])i.addEventListener(t,e=>e.stopPropagation());
- const l=node('div','landBtns');for(const n of['Leftover Island','Room for One More','The Good Bit'])l.append(button(n,false,()=>{i.value=n;}));p.append(i,l,button('That\'s the one',true,async()=>{i.blur();await landDo({o:'look',name:i.value});closePanel();say(SAVE.isle.name,'It\'s on the sign now.');}));
-}
 const landLines=(...l)=>{const s=node('span');l.forEach((t,i)=>s.append(...i?[node('br'),t]:[t]));return s;};
 /* ---------- a bed ---------- */
 function landBed(it,at){
@@ -11636,11 +11698,9 @@ const landGuestId=()=>{const l=Object.keys(LANDASK);return l[(landS().day*7)%l.l
 const LANDGUEST=['I slept so well I forgot where I was. Then I remembered. That was the best part.','You can hear the sea from the bed. It says "shh". I did as I was told.','I made the bed twice. Once was for practice.','I heard there was room. It\'s a very quiet sort of famous, this house.'];
 async function landGuest(){const w=landWho(landGuestId());await talk({name:w.name,blurb:w.blurb,back:w.back,portrait:w.portrait},[{t:LANDGUEST[landS().day%4],mood:'happy'},'Here. For breakfast, and the pillow, and not asking when I leave.']);const r=await landDo({o:'guest'});if(r.ok)logIt('isle','guest');}
 async function landLantern(){const S=landS(),r=await landDo({o:'lamp'});if(!r.ok)return;await wait(.05);sfx(landS().lamp?'friend':'place');logIt('isle','lantern');toast(landS().lamp?'Lit. Somebody out there just turned around.':'Lights out. The sea can manage.');}
-function landTent(){const S=landS();showNote('The tent','One person, one pillow, a zip with opinions. The sign next to it has plans for a real house.');}
 /* ================= BUILDING THE HOUSE ================= */
-function landRaiseDraw(g){const r=landRaising,k=r.hit>0?Math.sin(r.hit*40)*r.hit*6:0;g.translate(k,0);g.scale(1+Math.abs(k)*.004,1-Math.abs(k)*.006);}
 async function landRaise(from){
- if(landRaising)return;const h=landItem('house');landRaising={from,hit:0,n:0};const X=LANDAT.x+h.x,Y=LANDAT.y+h.y,w=70+from*22;
+ if(landRaising)return;landRaising={from,hit:0,n:0};const X=LANDFOOT.x-(from>0&&from<4?from*36:from>4?-20:0),Y=LANDFOOT.y-(from===3?60:from>3?190:0),w=[90,70,70,70,60][from]||80;
  const knock=()=>{const r=landRaising;if(!r)return;r.n++;r.hit=.35;sfx('knock');for(let i=0;i<2;i++)poof(X+(Math.random()-.5)*w*2,Y-Math.random()*70,['#fff6e4','#ffd466','#ffb8cd'][r.n%3],6);};
  const hit=e=>{e.preventDefault();knock();landKnock?.();};cv.addEventListener('pointerdown',hit);
  const over=live({x:X,y:Y-60,w:900,h:700,z:'over',draw(g){const r=landRaising;if(!r)return;r.hit=Math.max(0,r.hit-.016);g.translate(X,Y);for(let i=0;i<9;i++){const a=i/9*6.283+T*1.5,q=12+Math.min(20,r.n)*1.6+Math.sin(T*6+i)*3;M.el(g,Math.cos(a)*w*.9,-36+Math.sin(a)*34,q,q*.8,'rgba(255,246,228,.92)');}g.save();g.translate(-w*.6,-70-Math.abs(Math.sin(T*7))*14);g.rotate(Math.sin(T*14)*.7);M.line(g,'M0 0 V26',M.L,7);M.line(g,'M0 0 V26','#dcae7c',3.4);M.P(g,'M-14 -10 H14 V4 H-14Z','#cdc4d8',2.4);g.restore();}});
@@ -11694,7 +11754,7 @@ async function landPlace(){
 }
 // what's under the finger, the one in front first
 function landHit(w){
- const z=landA.z,o=landO(z);let best=null,by=-1e9;for(const it of SAVE.isle.items)if(it.z===z){const d=landTurned(landDef(it.k),it.f),b=landSize(it),x=w.x-o.x,y=w.y-o.y,up=it.k==='house'?-LANDHOUSEBOX[SAVE.isle.st][1]*.8:d.h,dn=Math.max(d.down||0,d.mid?d.d/2:3)+4;if(x>b[0]-5&&x<b[2]+5&&y>it.y-up-4&&y<it.y+dn){const s=(d.flat?-2000:0)+it.y;if(s>by){by=s;best=it;}}}
+ const z=landA.z,o=landO(z);let best=null,by=-1e9;for(const it of SAVE.isle.items)if(it.z===z&&it.k!=='house'){const d=landTurned(landDef(it.k),it.f),b=landSize(it),x=w.x-o.x,y=w.y-o.y,up=d.h,dn=Math.max(d.down||0,d.mid?d.d/2:3)+4;if(x>b[0]-5&&x<b[2]+5&&y>it.y-up-4&&y<it.y+dn){const s=(d.flat?-2000:0)+it.y;if(s>by){by=s;best=it;}}}
  if(best)return best;const r=23/zoom;let bd=1e9;   // small things have at least a fingertip around them
  for(const it of SAVE.isle.items)if(it.z===z&&it.k!=='house'){const d=landTurned(landDef(it.k),it.f),b=landSize(it),x0=Math.min(b[0],it.x-r),x1=Math.max(b[2],it.x+r),y1=it.y+Math.max(d.down||0,d.mid?d.d/2:3)+4,y0=it.y-d.h-4,m=(y0+y1)/2,x=w.x-o.x,y=w.y-o.y,q=Math.hypot(x-it.x,y-m);if(x>x0&&x<x1&&y>Math.min(y0,m-r)&&y<Math.max(y1,m+r)&&q<bd){bd=q;best=it;}}
  return best;
@@ -11703,13 +11763,13 @@ function landTake(it){landHold({i:it.i,k:it.k,x:it.x,y:it.y,f:it.f,z:it.z});}
 {const down=e=>{const A=landA;if(phase!=='arrange'||!A||A.ptr)return;const p=at(e);A.ptr={id:e.pointerId,x:p.x,y:p.y,x0:p.x,y0:p.y,far:false,on:A.held||A.brush!==null?null:landHit(toWorld(p))};try{cv.setPointerCapture(e.pointerId);}catch(_){}if(A.brush!==null)landBrush(toWorld(p));};
  const move=e=>{const A=landA,q=A?.ptr;if(!q||q.id!==e.pointerId||phase!=='arrange')return;const p=at(e),dx=(p.x-q.x)/zoom,dy=(p.y-q.y)/zoom;if(!q.far&&Math.hypot(p.x-q.x0,p.y-q.y0)<8)return;q.x=p.x;q.y=p.y;if(A.brush!==null){q.far=true;landBrush(toWorld(p));return;}
   if(!q.far){q.far=true;if(q.on&&!A.held)landTake(q.on);}
-  if(A.held){const H=A.held;H.fx=(H.fx??H.x)+dx;H.fy=(H.fy??H.y)+dy;const o=landO(H.z),lim=H.z==='i'?[-960,960,-322,728]:[-landRoomW(H.z)/2,landRoomW(H.z)/2,-104,LANDROOM[H.z].d];H.fx=clamp(H.fx,lim[0],lim[1]);H.fy=clamp(H.fy,lim[2],lim[3]);const s=4;H.x=Math.round(H.fx/s)*s;H.y=Math.round(H.fy/s)*s;landHeldFits();}
+  if(A.held){const H=A.held;H.fx=(H.fx??H.x)+dx;H.fy=(H.fy??H.y)+dy;const o=landO(H.z),lim=H.z==='i'?[-960,796,-640,728]:[-landRoomW(H.z)/2,landRoomW(H.z)/2,-104,LANDROOM[H.z].d];H.fx=clamp(H.fx,lim[0],lim[1]);H.fy=clamp(H.fy,lim[2],lim[3]);const s=4;H.x=Math.round(H.fx/s)*s;H.y=Math.round(H.fy/s)*s;landHeldFits();}
   else{A.cam.x-=dx;A.cam.y-=dy;landCam();}};
  const up=e=>{const A=landA,q=A?.ptr;if(!q||q.id!==e.pointerId)return;A.ptr=null;if(A.brush!==null)landBrushSend();if(A.held){delete A.held.fx;delete A.held.fy;}if(!q.far&&phase==='arrange'&&A.brush===null){const it=landHit(toWorld({x:q.x0,y:q.y0}));if(A.held){if(it&&it.i!==A.held.i&&A.held.i!==undefined&&!landMoved(A.held))landTake(it);}else if(it)landTake(it);}};
  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  addEventListener('keydown',e=>{if(e.code==='Escape'&&phase==='arrange'){if(landA.held||landA.brush!==null){landA.held=null;landA.brush=null;landTray();}else if(landA.shop){landA.shop=false;landTray();}else landLeave();}});}
 const landMoved=H=>{const q=landGet(H.i);return!q||q.x!==H.x||q.y!==H.y||q.f!==H.f;};
-function landCam(){const A=landA,o=landO(A.z),r=A.z==='i'?[-780,780,-265,SAVE.isle.land>3?615:295]:[-60,60,-30,60];A.cam.x=clamp(A.cam.x,o.x+r[0],o.x+r[1]);A.cam.y=clamp(A.cam.y,o.y+r[2],o.y+r[3]);}
+function landCam(){const A=landA,o=landO(A.z),r=A.z==='i'?[SAVE.isle.land>2?-780:-360,800,SAVE.isle.land>1?-560:-265,SAVE.isle.land>3?615:295]:[-60,60,-30,60];A.cam.x=clamp(A.cam.x,o.x+r[0],o.x+r[1]);A.cam.y=clamp(A.cam.y,o.y+r[2],o.y+r[3]);}
 function landBrush(w){const A=landA,c=Math.round((w.x-LANDAT.x)/LANDC),r=Math.round((w.y-LANDAT.y)/LANDR),k=c+','+r;A.cells=A.cells||[];if(A.cells.includes(k)||A.z!=='i')return;if(A.brush?SAVE.isle.path[k]!==A.brush&&landIn(c*LANDC,r*LANDR,.92):SAVE.isle.path[k]){A.cells.push(k);sfx('place',.4);if(A.cells.length>7)landBrushSend();}}
 function landBrushSend(){const A=landA;if(!A.cells?.length)return;const c=A.cells;A.cells=[];landDo({o:'path',k:A.brush,c});}
 // the camera follows what she's carrying, and what she's carrying is drawn over everything
@@ -11720,8 +11780,12 @@ live({x:LANDAT.x,y:LANDAT.y,w:9e4,h:9e4,z:'glow',draw(g){const A=landA;if(!A)ret
 /* ---------- the button count and the way into arranging ---------- */
 const landChipEl=node('div'),landMoveEl=node('button');landChipEl.id='landChip';landMoveEl.id='landMove';landMoveEl.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Arrange</span>';
 {const c=node('canvas');picture(c,24,24,g=>landButton(g,12,12,10));landChipEl.append(c,node('b','','0'));$('stage').append(landChipEl,landMoveEl);landMoveEl.addEventListener('click',()=>{if(phase==='play'&&!busy){sfx('tap');landArrange();}});}
+/* one house: from the room under the tree straight up to the old one, and back down */
+const landUpEl=node('button','','Up the ladder'),landDownEl=node('button','','Downstairs');landUpEl.id='landUp';landDownEl.id='homeDown';$('stage').append(landUpEl);$('home').append(landDownEl);
+landUpEl.addEventListener('click',()=>{if(phase!=='play'||busy||landZone()!=='h')return;landTidyUp();sfx('step');P.x=LANDFOOT.x+LANDLADDER;P.y=LANDFOOT.y+28;homeEnter();});
+landDownEl.addEventListener('click',()=>{if(homeBusy||homeOutT||homeDeco)return;sfx('step');homeLeave();landIndoors('h');});
 let landChipN=-1;
-function landChip(){const z=landZone(),S=SAVE.isle,on=S.on&&(z||target?.id==='landcrate')&&phase==='play';landChipEl.classList.toggle('on',!!on);landMoveEl.classList.toggle('on',!!z&&!!S.on&&landHas('arrange')&&phase==='play'&&!busy);landMoveEl.classList.toggle('fresh',S.step!==undefined&&!landSaw('arrange'));if(S.n!==landChipN){landChipN=S.n;landChipEl.querySelector('b').textContent=S.n.toLocaleString('en-US');}landChipEl.classList.toggle('pop',T-landChipPop<.35);}
+function landChip(){const z=landZone(),S=SAVE.isle,on=S.on&&z&&phase==='play';landChipEl.classList.toggle('on',!!on);landMoveEl.classList.toggle('on',!!z&&!!S.on&&landHas('arrange')&&phase==='play'&&!busy);landUpEl.classList.toggle('on',z==='h'&&phase==='play'&&!busy);landDownEl.classList.toggle('on',!!S.on&&S.st>0&&homeSigned());landMoveEl.classList.toggle('fresh',S.step!==undefined&&!landSaw('arrange'));if(S.n!==landChipN){landChipN=S.n;landChipEl.querySelector('b').textContent=S.n.toLocaleString('en-US');}landChipEl.classList.toggle('pop',T-landChipPop<.35);}
 // the rooms fill the screen. Her own choice of zoom comes back outside
 let landOwnZoom=null;
 function landFit(){const z=landZone(),room=z&&z!=='i';if(landA)return;if(room){if(landOwnZoom===null)landOwnZoom=zoomBy;const w=FOLD.axis==='x'?FOLD.a:W,h=FOLD.axis==='y'?FOLD.a:H,v=clamp(Math.min(w/(landRoomW(z)+34),h/400)/zoomBase,.45,2.2);if(Math.abs(v-zoomBy)>.01)landZoom(v);}else if(landOwnZoom!==null){landZoom(landOwnZoom);landOwnZoom=null;}$('stage').classList.toggle('room',!!room);
@@ -11790,50 +11854,54 @@ for(const[id,q]of Object.entries(LANDPALS)){
   portrait(g,m){g.translate(42,q.tall<50?76:86);const s=q.tall<50?1.35:1.25;g.scale(s,s);LANDPAL[id](g,{mood:m||'happy',walk:0,T:1});},
   snack:{fav:q.fav,yes:['For me? I was just about to be hungry.'],love:['Oh, you know me. We\'ve barely met and you know me.']},
   verb:()=>'Talk',async act(a){const p=SAVE.isle.pals[id],s=p.n=(p.n||0)+1,gift=p.d!==SAVE.isle.day;await talk(a,[{t:landPalSay(id,s),mood:'happy'},...gift?['I found something for you. It was right there. I had to look for ages.']:[]]);if(gift)landDo({o:'gift',id});},
-  update(a,dt){const p=SAVE.isle.pals[id];if(!p)return;const X=LANDAT.x+p.x,Y=LANDAT.y+p.y;if(a.y<-8e3||Math.hypot(a.x-X,a.y-Y)>420){[a.x,a.y]=landSpotFree(X,Y);landEdge(a);return;}if(a.goal||a.coming)return;if(Math.hypot(P.x-a.x,P.y-a.y)<80){a.look=P.x<a.x?-1:1;a.face=a.look;return;}a.look=0;if((a.idle-=dt)>0)return;a.idle=3+Math.random()*7;const x=X+(Math.random()-.5)*150,y=Y+(Math.random()-.5)*90;if(landPalFree(x,y)&&landPalFree((a.x+x)/2,(a.y+y)/2))walkTo(a,x,y,id==='joan'?16:46);}});
- Object.defineProperty(a,'hidden',{get:()=>!SAVE.isle.pals[id]||pocketNow()!=='land'||a.coming===1});
+  update(a,dt){const p=SAVE.isle.pals[id];if(!p||P.x>1400||P.y>5300)return;const X=LANDAT.x+p.x,Y=LANDAT.y+p.y;if(a.y<-8e3||Math.hypot(a.x-X,a.y-Y)>420){[a.x,a.y]=landSpotFree(X,Y);landEdge(a);return;}if(a.goal||a.coming)return;if(Math.hypot(P.x-a.x,P.y-a.y)<80){a.look=P.x<a.x?-1:1;a.face=a.look;return;}a.look=0;if((a.idle-=dt)>0)return;a.idle=3+Math.random()*7;const x=X+(Math.random()-.5)*150,y=Y+(Math.random()-.5)*90;if(landPalFree(x,y)&&landPalFree((a.x+x)/2,(a.y+y)/2))walkTo(a,x,y,id==='joan'?16:46);}});
+ Object.defineProperty(a,'hidden',{get:()=>!SAVE.isle.pals[id]||P.y>5300||a.coming===1});
 }
 async function landLook(){   // has somebody noticed a new spot?
- if(landNet||pocketNow()!=='land'||phase!=='play')return;const id=Object.keys(LANDPALS).find(k=>!SAVE.isle.pals[k]&&landCorner(k));if(!id)return;const a=ACTORS.find(q=>q.pal===id),c=landCorner(id);a.coming=1;await landDo({o:'pal',id});
+ if(landNet||landZone()!=='i'||phase!=='play')return;const id=Object.keys(LANDPALS).find(k=>!SAVE.isle.pals[k]&&landCorner(k));if(!id)return;const a=ACTORS.find(q=>q.pal===id),c=landCorner(id);a.coming=1;await landDo({o:'pal',id});
  const X=LANDAT.x+c.x,Y=LANDAT.y+c.y,side=c.x>0?1:-1;logIt('isle','moved in '+id);a.x=X+side*95;a.y=Y+26;if(!landIn(a.x-LANDAT.x,a.y-LANDAT.y,.95))a.x=X-side*60;
  await show(async()=>{camOn={x:X,y:Y-10};await wait(.7);sfx('find');a.coming=2;poof(a.x,a.y-20,'#fff6e4',12);a.hop=.5;await wait(.7);await Promise.race([walkTo(a,X,Y,id==='joan'?40:80),wait(3)]);a.goal=null;a.hop=.4;});camOn=null;
  a.coming=0;await talk(a,LANDPALS[id].hi.map((t,i)=>({t,mood:i?'happy':'wow'})));say(a.name+' moved in','They live here now. That\'s how it goes.');sfx('friend');heartFly(P,a);
 }
-/* ================= WHERE TO NEXT, on the island ================= */
+/* ================= WHERE TO NEXT, in the garden ================= */
 function landGuides(){
  const S=landS(),out=[],z=landZone(),add=(id,q,text,up)=>{if(q)out.push({id:'land'+id,x:landO(q.z||'i').x+q.x,y:landO(q.z||'i').y+q.y+6,up:up||70,text});};
  if(z!=='i'){if(z==='u'){if(S.guest)add('guest',landItem('rguest'),'You have a guest',92);if(S.st>4&&!S.lamp&&night())add('lamp',landItem('rscope'),'The lantern is still dark',74);add('down',landItem('rhatch'),'The ladder goes down',40);}else{if(!SAVE.flags.landmirror)add('mirror',landItem('rmirror'),'A mirror, and all your clothes',90);{const f=landInside();if(f&&SAVE.flags.landvisit!==S.day)out.push({id:'landvisit',x:f.x,y:f.y,up:92,text:FRIENDS[f.who].name+' is here'});}if(S.guest)add('up',landItem('rladder'),'You have a guest upstairs',110);else if(S.st>4&&!S.lamp&&night())add('up',landItem('rladder'),'The lantern is still dark',110);if(S.st>1&&FRUITS.some(k=>(SAVE.bag[k]||0)>2))add('jam',landItem('rstove'),'Three fruits make a jam',84);out.push({id:'landdoor',x:LANDROOM.h.x,y:LANDROOM.h.y+LANDROOM.h.d-8,up:44,text:'The door is down here'});}return out;}
  const beds=S.items.filter(q=>q.k==='bed'),nx=LANDSTAGE[S.st+1],ord=landHas('board')&&S.orders.find(q=>q&&!q.at&&(SAVE.bag[q.k]||0)>=q.n),near=l=>l.sort((a,b)=>Math.hypot(LANDAT.x+a.x-P.x,LANDAT.y+a.y-P.y)-Math.hypot(LANDAT.x+b.x-P.x,LANDAT.y+b.y-P.y))[0],gift=Object.keys(S.pals).find(k=>S.pals[k].d!==S.day);
- if(S.st&&!SAVE.flags.landmirror)add('in',landItem('house'),'Go in. There\'s a mirror',110);
+ if(S.st&&!SAVE.flags.landmirror)add('in',landItem('house'),'Go in. There\'s a mirror',84);
  {const q=landNews().find(q=>q.at);if(q)add('new',landItem(q.at),q.text,q.at==='board'?88:70);}
  if(landHas('plans')&&nx&&S.n+S.jar>=nx.cost)add('plans',landItem('plans'),'You can build: '+nx.name.toLowerCase(),70);
  if(!S.st&&landGoods().some(k=>k!=='goldfruit')&&S.n+S.jar<nx.cost)add('sell',landItem('crate'),'The crate buys what you carry',84);
  if(ord)add('order',landItem('board'),(landWho(ord.who)?.name||'Somebody')+' wants what you have',88);
  const ripe=near(beds.filter(q=>q.c&&landRipe(q.c)>=1));if(ripe)add('ripe',ripe,'Ready to pick: '+ITEMS[ripe.c.k].name.toLowerCase(),64);
- if(S.till>0)add('till',{x:landItem('house').x-101,y:landItem('house').y},'The porch shop sold something',100);
+ if(S.till>0)add('till',{x:landItem('house').x-187,y:landItem('house').y},'The porch shop sold something',100);
  if(gift){const a=ACTORS.find(q=>q.pal===gift);if(a&&a.y>0)out.push({id:'landgift',x:a.x,y:a.y,up:84,text:a.name+' has something for you'});}
  add('honey',near(S.items.filter(q=>q.k==='hive'&&q.hd!==S.day)),'The bees left some honey',66);
  if(landGoods().filter(k=>k!=='goldfruit').reduce((n,k)=>n+SAVE.bag[k],0)>11&&S.st)add('sell',landItem('crate'),'The crate buys what you carry',84);
  add('dry',near(beds.filter(landDry)),'Something would like water',50);
  if(!S.st){const t=trees.filter(t=>t.land&&treeFull(t))[0];if(t)out.push({id:'landtree',x:t.x,y:t.y+14,up:104,text:'Shake your own fruit trees'});}
  if(S.n>1)add('bed',near(beds.filter(q=>!q.c)),'An empty garden bed',40);
- {const w=landVisitor();if(w&&SAVE.flags.landvisit!==S.day)add('visit',landItem('house'),FRIENDS[w].name+' is at your house',110);}
- if(S.st>4&&!S.lamp&&night())add('lamp',landItem('house'),'The lantern is still dark',110);
- if(!out.length)add('boat',landItem('boat'),'All done. A good place to stop',154);const rest=out.length&&out[0].id==='landboat';
+ {const w=landVisitor();if(w&&SAVE.flags.landvisit!==S.day)add('visit',landItem('house'),FRIENDS[w].name+' is downstairs',84);}
+ if(S.st>4&&!S.lamp&&night())add('lamp',landItem('house'),'The lantern is still dark',84);
+ 
  if(S.st){const t=trees.filter(t=>t.land&&treeFull(t))[0];if(t)out.push({id:'landtree',x:t.x,y:t.y+14,up:104,text:'Shake your own fruit trees'});}
  add('find',near(S.finds.slice()),'Something washed ashore',34);
  add('weed',near(S.weeds.slice()),'A weed or two. No hurry.',40);
- if(!rest)add('boat',landItem('boat'),'The balloon goes back to town',154);return S.step===undefined||out.length<5?out:[...out.slice(0,3),out[out.length-1]];
+ return S.step===undefined?out:out.slice(0,4);
 }
-{const all=guideAll;guideAll=function(){return landZone()?landGuides():all();};}
-GUIDES.push({id:'landnew',late:1,where:()=>SAVE.isle.on||!landOpen()?null:{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'Build a house. Take the balloon'}},
- {id:'landbuild',late:2,where:()=>{const S=SAVE.isle,c=S.on&&LANDSTAGE[S.st+1];return c&&S.n+S.jar>=c.cost?{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'You can build: '+c.name.toLowerCase()}:null;}},
- {id:'landripe',late:2,where:()=>SAVE.isle.on&&(SAVE.isle.items.some(q=>q.c&&landRipe(q.c)>=1)||SAVE.isle.day!==dailyDay())?{x:LANDTOWN.x,y:LANDTOWN.y+20,up:156,text:'Your island has news'}:null});
+// in the garden its own hints come first, then the town's. And what points at the treehouse points at the ladder
+{const all=guideAll,X=TREEHOUSE.x,Y=TREEHOUSE.y+66;guideAll=function(){const z=landZone();if(z&&z!=='i')return landGuides();const S=SAVE.isle,l=all();if(S.on&&S.st)for(const g of l)if(g.x===X&&g.y===Y)g.x+=LANDLADDER;if(z!=='i')return l;const own=landGuides();if(!own.length)return l;const q=l.find(g=>g.id===SAVE.flags.goal)||l.find(g=>g.id!=='rest');return q?[...own.slice(0,3),q]:own;};}
+const landAt=(k,o)=>{const q=landItem(k);return q?{x:LANDAT.x+q.x,y:LANDAT.y+q.y+6,...o}:null;};
+GUIDES.push({id:'landnew',late:1,where:()=>SAVE.isle.on||!landOpen()?null:{x:LANDLETTER.x,y:LANDLETTER.y+6,up:76,text:'A letter by the treehouse'}},
+ {id:'landbuild',late:2,where:()=>{const S=SAVE.isle,c=S.on&&LANDSTAGE[S.st+1];return c&&landZone()!=='i'&&landHas('plans')&&S.n+S.jar>=c.cost?landAt('plans',{up:70,text:'You can build: '+c.name.toLowerCase()}):null;}},
+ {id:'landripe',late:2,where:()=>{const S=SAVE.isle;if(!S.on||landZone()==='i')return null;const b=S.items.find(q=>q.c&&landRipe(q.c)>=1);return b?{x:LANDAT.x+b.x,y:LANDAT.y+b.y+6,up:64,text:'Something is ripe in your garden'}:S.day!==dailyDay()?landAt('crate',{up:84,text:'Your garden has news'}):null;}});
 // the town paper writes about it too
-setTimeout(()=>{if(typeof PAPERDEEDS==='object')PAPERDEEDS.push(['isle1',()=>SAVE.isle.st>0,'TENT ON ISLAND REPLACED BY HOUSE','It has a door, and the door has been used. Captain Lou saw a lamp in the window and waved at it. The lamp, we hear, was very polite.'],
- ['isle2',()=>Object.keys(SAVE.isle.pals).length>0,'SOMEBODY MOVES TO ISLAND, UNPACKS','They came for the view, or the company, or somewhere to sit. Accounts differ. The suitcase is empty now, which settles it.'],
+setTimeout(()=>{if(typeof PAPERDEEDS==='object')PAPERDEEDS.push(['isle1',()=>SAVE.isle.st>0,'TREEHOUSE GROWS A DOWNSTAIRS','It has a door, and the door has been used. Captain Lou saw a lamp in the window and waved at it. The lamp, we hear, was very polite.'],
+ ['isle2',()=>Object.keys(SAVE.isle.pals).length>0,'SOMEBODY MOVES INTO GARDEN, UNPACKS','They came for the view, or the company, or somewhere to sit. Accounts differ. The suitcase is empty now, which settles it.'],
  ['isle4',()=>SAVE.isle.st>3,'GUEST ROOM FULL SINCE IT OPENED','Visitors report a sea view, two pillows and jam at breakfast. Several have left the town in order to come back to it.']);},0);
 /* the clock: a new day, shop sales, plants */
+// once, for somebody who had the island: what happened to it
+async function landMovedIn(){await talk(landLou,['Your island drifted back in overnight and got stuck on the coast. We measured. It fits exactly.','Everything on it is where you left it. '+(SAVE.isle.st?'Your house is part of the treehouse now, with all the furniture in it.':'The tent blew away. The treehouse was nicer anyway.')]);saveGame();}
 let landT=0;EACH.push(dt=>{if((landT-=dt)>0||phase!=='play')return;landT=5;if(SAVE.isle.on&&(landZone()||landTold)&&!landNet){const S=SAVE.isle;if(S.day!==dailyDay()||S.orders.some(q=>q?.at&&q.at<Date.now())||S.shop.length)landDo({o:'day'});if(!busy&&landZone()==='i')landLook();}});
 // the next new thing, see LANDSTEPS
 let landStepT=2,landCalm=0,landStepAt=-1e3;
@@ -11843,10 +11911,12 @@ async function landStep(q){
  if(it)await show(async()=>{camOn={x:LANDAT.x+it.x,y:LANDAT.y+it.y-10};poof(camOn.x,camOn.y-20,'#fff6e4',14);sfx('find');say(...q.say);await wait(2.4);}).finally(()=>{camOn=null;});else{say(...q.say);banner.t=4.6;sfx('find');}
 }
 EACH.push(dt=>{if((landStepT-=dt)>0)return;landStepT=.5;
- if(phase==='play'&&!busy&&!landA&&!landRaising&&landZone()==='i'&&banner.t<=0&&toastT<=0){const S=SAVE.isle;if(S.note){landNote();return;}if(S.sent){delete S.sent;toast(S.st?'The town sent things for your house':'The town sent timber for a house');}}
+ if(phase==='play'&&!busy&&!landA&&!landRaising&&landZone()==='i'&&banner.t<=0&&toastT<=0){const S=SAVE.isle;if(S.note){landNote();return;}if(S.sent){delete S.sent;toast(S.st?'The town sent things for your house':'The town sent timber for a house');}
+  if(S.moved){delete S.moved;landMovedIn();return;}}
  if(phase!=='play'||busy||landA||landRaising||landZone()!=='i'||banner.t>0||toastT>0||pplHead||!landSlow()){landCalm=0;return;}if((landCalm+=.5)<2)return;const q=landStepNext();if(q){landCalm=0;landStep(q);}});
 // ready once the save is loaded (m-start.js) and the world is built
-{let first=true;const b=buildWorld;buildWorld=function(){b();if(first){first=false;landCatchUp();landSync();landMoor();}};}
+{let first=true;const b=buildWorld;buildWorld=function(){b();for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(!t.land&&t.x<230&&t.y>1000&&t.y<1640)trees.splice(i,1);}buildGrid();   /* the way to the garden stays open */
+if(first){first=false;landCatchUp();landSync();landDoors();}};}
 // the island keeps its own copy, so that it still works when w-garden is switched off
 const landKneel=(a,name)=>show(async()=>{P.face={x:a.x<P.x?-1:1,y:0};P.pose='kneel';sfx(name);for(let i=0;i<3;i++){poof(a.x,a.y-6,name==='water'?'#92d4f2':'#b98762',4);await wait(.2);}P.pose=null;});
 

@@ -5301,7 +5301,7 @@ async function homeEnter(id){wearAway();
  if(homeIn)return;if(!id)id=SAVE.home.guest;if(!id&&SAVE.with&&HOMERS[SAVE.with]&&!SAVE.friends[SAVE.with]?.home&&(!HOMERS[SAVE.with].when||HOMERS[SAVE.with].when()))id=SAVE.with;
  if(id&&(!HOMERS[id]||homeIsHome(id)))id=null;
  hideNote();tipHush();banner.t=0;homeIn=true;phase='home';homeFade=1;homeKey='';homeCam=null;homeParts=[];homeFolk=[];SAVE.home.in=true;SAVE.home.guest=id||null;joy=null;P.goal=null;
- for(const k in HOMERS)if(homeIsHome(k)&&(k!=='momo'||SAVE.cats.momo!==false)){const c=HOMERS[k].corner,f=homeAdd(k,c.x,c.y);f.spot={...c,k:'home'};f.up=c.base?1:0;f.sy=c.base?c.base.y-30:undefined;f.sleep=night();f.next=3+Math.random()*8;}
+ dailyVisitor();for(const k in HOMERS)if(homeIsHome(k)&&!friendAway(k)&&(k!=='momo'||SAVE.cats.momo!==false)){const c=HOMERS[k].corner,f=homeAdd(k,c.x,c.y);f.spot={...c,k:'home'};f.up=c.base?1:0;f.sy=c.base?c.base.y-30:undefined;f.sleep=night();f.next=3+Math.random()*8;}
  {const m=homeWho('momo'),p=homePoints().find(p=>p.chair);if(m&&p){m.x=p.x;m.y=p.y;m.up=1;m.sy=p.sy;m.spot=p;}}
  Object.assign(homeMe,{x:580,y:318,path:[],sit:false,sitT:0,up:0,sy:undefined,lift:0,spot:null,look:0,face:{x:0,y:1},mood:null});homeUi();saveGame();
  if(id){await homeShow(()=>homeMoveIn(id));}
@@ -5541,6 +5541,7 @@ function homeOffFold(x){if(FOLD.axis!=='x'||!homeCam)return x;const a=(FOLD.a-ho
 function homeWalkTo(x,y){homePanX=null;homeMe.sitT=0;homeParts.push({ring:1,x,y,vx:0,vy:0,t:.3,r:4,col:'#fff6e4'});sfx('tap',.5);homeGo(homeMe,homeOffFold(clamp(x,60,884)),clamp(y,x<156?450:x>320&&x<456?434:424,592));}
 async function homeSitOn(p){if(!p)return;homePanX=null;const c=homeFolk.find(f=>f.spot?.k===p.k);if(c&&p.chair){homeGoHome(c);c.next=30;homeSay(c,"Fine. I've warmed it up for you.");}await homeGo(homeMe,p.x,p.y,p);homeMe.sit=true;homeMe.look=0;}
 function homeReact(f){
+ if(wishReady(f.id)){homeShow(()=>wishTalk(f.id));return;}
  const h=f.h,l=night()&&h.eve?.length?h.eve:h.lines||[];f.happyT=2.2;f.hop=.35;f.sleep=false;f.next=Math.max(f.next,7);f.path=f.path.filter(q=>q.hop&&q.t!==undefined);homeMe.look=f.x<homeMe.x?-1:1;if(!homeMe.up&&!homeMe.path.length&&Math.abs(f.x-homeMe.x)>190&&f.y>380)homeGo(homeMe,homeOffFold(clamp(f.x+(f.x<homeMe.x?110:-110),60,884)),clamp(f.y+8,424,592));
  homeHeart(f);sfx('hum',.5);logIt('pet',f.id);
  let t=l[f.n%(l.length||1)];if(f.id==='gary'&&homeAt('lamp').length&&f.n%3===0)t=h.shade;f.n++;if(t)homeSay(f,t);else homeHeart(f);
@@ -5659,14 +5660,14 @@ function camBox(){
  const{x,y}=toScreen(P,34),right=FOLD.axis==='x'?FOLD.a:W,low=(FOLD.axis==='y'?FOLD.a:H-86)-6,s=Math.max(120,Math.min(330,2*Math.min(x-10,right-10-x),low-10));
  return{x:x-s/2,y:clamp(y-s*.54,10,Math.max(10,low-s)),s};
 }
-const camWho=q=>ACTORS.filter(a=>!a.hidden&&a.name&&!a.low&&(a.s?a.s.met:true)&&(p=>p.x>q.x+8&&p.x<q.x+q.s-8&&p.y>q.y&&p.y<q.y+q.s)(toScreen(a,26))).map(a=>a.name);
+const camWho=q=>ACTORS.filter(a=>!a.hidden&&a.name&&!a.low&&(a.s?a.s.met:true)&&(p=>p.x>q.x+8&&p.x<q.x+q.s-8&&p.y>q.y&&p.y<q.y+q.s)(toScreen(a,26))).map(a=>a.name).concat((w=>w?.duo&&(p=>p.x>q.x+8&&p.x<q.x+q.s-8&&p.y>q.y&&p.y<q.y+q.s)(toScreen(w,26))?w.duo.map(k=>FRIENDS[k].name):[])(dailyV.now));
 function camSnap(){
  const l=camList();if(l.length>=CAM.most){toast('The album is full. Take one out first');return;}
- draw();const q=camBox(),c=document.createElement('canvas');c.width=c.height=480;c.getContext('2d').drawImage(cv,q.x*DPR,q.y*DPR,q.s*DPR,q.s*DPR,0,0,480,480);
+ garyBub=null;draw();const q=camBox(),c=document.createElement('canvas');c.width=c.height=480;c.getContext('2d').drawImage(cv,q.x*DPR,q.y*DPR,q.s*DPR,q.s*DPR,0,0,480,480);
  l.push({d:Date.now(),w:[...new Set(camWho(q))].slice(0,3),i:c.toDataURL('image/jpeg',.84)});
  sfx('snap');const f=$('camFrame');f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');
  if(!bookStore.set('-photos',l)){toast('No room for more pictures here');return;}
- logIt('photo');toast(l.length===1?'It\'s in your book, under Finds':'Picture '+l.length+' of '+CAM.most);
+ logIt('photo');if(typeof wishSnap==='function')wishSnap(camWho(q),c,q);toast(l.length===1?'It\'s in your book, under Finds':'Picture '+l.length+' of '+CAM.most);
 }
 EACH.push(()=>{if(!CAM.on)return;if(phase!=='play'){camStop();return;}P.pose=CAM.poses[CAM.n][0];const q=camBox(),s=$('camFrame').style;s.left=q.x+'px';s.top=q.y+'px';s.width=s.height=q.s+'px';});
 addEventListener('keydown',e=>{if(CAM.on&&e.code==='Escape')camStop();});
@@ -5702,7 +5703,7 @@ setTimeout(()=>{BOOKMORE.push('photos','photos2');BOOKPAGE.photos=camPage;BOOKPA
 const CATNOTE={x:1112,y:1306},CATBUCKET={x:3800,y:3850},CATHOOD={x:3868,y:4068},CATCART={x:3990,y:4282};
 const CATBALCONY={minmin:{x:385,y:1192,s:.37},momo:{x:272,y:1193,s:.38}};   // where m-places draws them once they live here
 const catLives=id=>!!SAVE.friends[id]?.home;
-const catOnBalcony=id=>catLives(id)&&SAVE.with!==id&&!FRIENDS[id].leaving;
+const catOnBalcony=id=>catLives(id)&&SAVE.with!==id&&!FRIENDS[id].leaving&&!friendAway(id);
 /* ---------- a voice: one small meow, one long purr ---------- */
 function catSound(kind,vol=1){
  if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
@@ -6521,11 +6522,11 @@ function dailyShare(why){const l=['apple','pear','plum','cherry','peach','orange
 for(const w of Object.values(DAILYWHO))keepClear(w.x-(w.cx||74),w.y-58,(w.cx||74)*2,w.flat||w===DAILYWHO.rainbow?100:120);
 const DAILYROUND=['snail','rainbow','sale','kite','ice','stars','balloon','band'],DAILYSPECIAL={1224:'band',1225:'snow',1226:'snow',1231:'stars',101:'snow'};
 // every other day it's one of the old lodgers (w-drop.js). On the other days: each of the eight once in every eight, in another order every time, and never the same one twice in a row
-let dailyElse=null;
+let dailyElse=null,dailyDuo=null;   // dailyDuo: two friends who are out together instead (s7-together.js)
 function dailyWho(n){const sp=DAILYSPECIAL[dailyDate(n).md];if(sp)return sp;if(dailyElse){if(n%2)return dailyElse(n);n/=2;}const mix=k=>{const l=DAILYROUND.slice(),R=dailyR(k+500);for(let i=l.length-1;i>0;i--){const j=R()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]];}return l;},k=Math.floor(n/8),l=mix(k);if(l[0]===mix(k-1)[7])[l[0],l[1]]=[l[1],l[0]];return l[n%8];}
 let dailyBump=null;
 function dailyVisitor(){
- const s=dailyS();if(!s||!paceOn('visitor')||dailyV.day===s.d)return;const id=dailyWho(s.d),w=DAILYWHO[id],far=o=>!o||Math.hypot(P.x-o.x,P.y-o.y)>760;
+ const s=dailyS();if(!s||!paceOn('visitor')||dailyV.day===s.d)return;const id=dailyDuo?.(s.d)||dailyWho(s.d),w=DAILYWHO[id],far=o=>!o||Math.hypot(P.x-o.x,P.y-o.y)>760;
  if(dailyV.now&&dailyV.id===id){dailyV.day=s.d;return;}if(dailyV.day&&!(far(dailyV.now)&&far(w)))return;   // nobody appears or goes while she's looking
  if(dailyBump){dailyBump();dailyBump=null;}Object.assign(dailyV,{id,day:s.d,done:s.v===s.d,show:null,hold:0,now:{...w,id,portrait:w.face||(()=>{})}});if(w.r&&Math.hypot(P.x-w.x,P.y-w.y)>w.r+30)dailyBump=block(w.x,w.y-10,w.r);
  Object.assign(dailyActor,{x:w.x,y:w.y+4,near:w.near,tall:w.tall,hidden:false});
@@ -9255,11 +9256,13 @@ const RELEASES=[
  {n:5.1,items:['Fixed: Nova could get stuck and not walk']},
  {n:6,items:['A balloon, once a friend moves in','Your own island. Grow, sell, build','Six new visitors, one at a time','Cherry trees by the creek, in autumn','Two new ways to roll. Try them','More room, and easier to tap']},
  {n:7,items:['Build your own house. Look for a balloon','Put on new clothes right where you find them','A mirror in the house, for all your outfits']},
+ {n:8,items:['Friends are out in town again, in pairs','It\'s Sunday. Gary has plans','Somebody at home has a small wish']},
 ];
 const RELEASE=RELEASES[RELEASES.length-1].n;
 let newsUsed=0;const newsFresh=/^\?v=/.test(location.search);   // she has had her one card for today: the stamp card waits in the mailbox (w-daily.js)
 try{newsUsed=+localStorage.getItem(SAVEKEY+'-rel')||0;}catch(e){}
-const newsSince=(list,n)=>list.filter(r=>r.n>n).sort((a,b)=>b.n-a.n).flatMap(r=>r.items);
+// the card shows three lines. Somebody who skipped a release sees the first line of each before the rest
+const newsSince=(list,n)=>{const l=list.filter(r=>r.n>n).sort((a,b)=>b.n-a.n);return[...l.map(r=>r.items[0]),...l.flatMap(r=>r.items.slice(1))];};
 function newsSeen(n=RELEASE){newsUsed=Math.max(n,newsUsed);try{localStorage.setItem(SAVEKEY+'-rel',String(newsUsed));}catch(e){}}
 function newsList(items,most,quiet){const l=node('ul','newsList');for(const t of items.slice(0,most))l.append(node('li','',t));if(items.length>most&&!quiet)l.append(node('li','','And '+(items.length-most)+' more small things'));return l;}
 function newsOpen(items){const p=openPanel('news');phase='panel';p.replaceChildren(node('h2','','What\'s new'),newsList(items,3,1),...newsUsed>1?[]:[node('p','soft','Notes you send can now bring a short play log along. You can read it first, or switch it off.')],button('Lovely',true,()=>{newsSeen();if(phase==='panel')closePanel();else shutPanel();}));}
@@ -9473,7 +9476,7 @@ function bookFriend(b,id){
  txt.append(row,node('p','',f.blurb||''));
  const notes=((f.notes&&f.notes(f))||[]).filter(Boolean),more=node('div','fmore');
  notes.forEach((n,i)=>more.append(node('p',i===notes.length-1?'fresh':'',n)));
- if(pal&&can)more.append(node('p','can',can));
+ if(pal&&can)more.append(node('p','can',can));{const w=wishNow();if(w&&w.who===id&&wishS().st)more.append(node('p','can','A small wish: '+w.note[0].toLowerCase()+w.note.slice(1)));}
  if(pal){const a=button(along?`Let ${f.name} stay home`:`Ask ${f.name} along`,!along,()=>{bookHome(SAVE.with);comeAlong(along?null:id);for(const s of bookSlots)if(s.dataset.k in FRIENDS)bookRedo(s.dataset.k);});a.classList.add('ask');more.append(a);}
  txt.append(more);b.append(top,txt);
 }
@@ -9513,7 +9516,7 @@ const BOOKPAGE={
   const over=button('Start over',false,()=>{const q=node('div','sure');q.append(node('p','','Start over? Everybody in this book forgets you, and you them.'));
    const r=node('div','acts');r.append(button('Keep everything',true,()=>bookRedo('settings')),button('Start over',false,()=>{wipeGame();location.reload();}));q.append(r);over.replaceWith(q);home.remove();plog.remove();q.scrollIntoView({block:'nearest'});});
   over.append(node('span','','A blank book and an empty treehouse'));
-  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version c5354d3f86'));
+  if(!SAVE.home.in)b.append(home);b.prepend(b.firstChild,sounds,hints);const plog=button('Play log',false,logPage);plog.append(node('span','','See it, copy it, or wipe it'));b.append(backupRow(),plog,over,node('p','soft ver','Release '+RELEASE+', version 718522a29b'));
  },
  finds:findBookPage,medals:gameBook,note:bookNote,yours:bookYours
 };
@@ -9547,7 +9550,7 @@ const noteKeep=()=>bookStore.set('-draft',noteDraft);
 function noteInfo(){
  let near=null,d=700;for(const s of KIT.sights){const q=Math.hypot(P.x-s.x,P.y-s.y);if(q<d){d=q;near=s;}}if(Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<Math.min(d,400))near={name:'The treehouse'+(SAVE.home.in?', inside':'')};
  const w=SAVE.with&&FRIENDS[SAVE.with],st=Object.values(FRIENDS).filter(f=>f.s.met).map(f=>f.name+(f.s.friend?'':' (step '+f.s.step+')')).join(', ');
- return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version c5354d3f86.`;
+ return`${near?'Near: '+near.name:'Out and about'}, ${Math.round(P.x)}/${Math.round(P.y)}${w?', with '+w.name:''}. ${st?'Met '+st+'. ':''}Screen ${W}x${H}${FOLD.axis?', open':''}. Version 718522a29b.`;
 }
 const noteText=n=>[n.pick,n.t,n.info&&'--\n'+n.info].filter(Boolean).join('\n\n');
 function noteMail(n){
@@ -9623,7 +9626,7 @@ setTimeout(()=>{if(SAVE.book.length)bookAsk();},0);   // she closed the game bef
    build.py gives every build its own code: it goes in here and in version.txt, next to index.html on the website. If the website's code is
    a different one, a newer game is out and a small card says so. Without a version.txt (a file on disk, the Claude copy) this stays quiet.
    Her save is in the browser, so an update never touches it. The # part of the address (where notes go) comes along. */
-const VERSION='c5354d3f86';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
+const VERSION='718522a29b';let newerN=0,newer='',newerAsked=-1e9,newerLater=0;
 const newerPage=()=>location.href.split(/[?#]/)[0];
 async function newerCheck(){
  if(newer||performance.now()-newerAsked<60000||!/^http/.test(location.protocol))return;newerAsked=performance.now();
@@ -9732,7 +9735,7 @@ async function garyStand(x,y){if(Math.hypot(P.x-x,P.y-y)>12)await walkTo(P,x,y,1
 const garyMabel=actor({id:'mabel',name:'Mabel',blurb:'Hen. Mother of four, usually.',x:1812,y:3084,near:78,r:0,back:'#ffe9b8',verb:()=>'Talk',
  draw(g,a){M.mabel(g,{chicks:garyChickUp(FRIENDS.gary.s)?3:FRIENDS.gary.s.chick===2?3:4,look:a.look});},
  portrait(g){g.translate(30,88);g.scale(1.35,1.35);M.mabel(g);},act:a=>show(()=>garyMabelTalk(a))});
-async function garyMabelTalk(a){await wait(.1);await garyStand(a.x+64,a.y+3);const s=FRIENDS.gary.s,n=a.n=(a.n||0)+1;
+async function garyMabelTalk(a){await wait(.1);await garyStand(a.x+64,a.y+3);if(plumN()===1)return plumMabel(a);const s=FRIENDS.gary.s,n=a.n=(a.n||0)+1;
  if(s.chick===2){P.pose='hold';P.item=g=>{g.translate(0,-28);garyChick(g);};await wait(.5);s.chick=3;use('garychick');gain('garysugar',1,true);P.pose=P.item=null;a.hop=.9;poof(a.x-40,a.y-8,'#ffe27a',10);sfx('friend');await wait(1);
   await talk(a,['One, two, three, four. Oh, that\'s a lovely number.','Take the sugar, love. And tell that goat he may have her on Thursdays.']);toast(ITEMS.garysugar.name,'garysugar');return;}
  if(s.step===3&&s.chick!==3){const first=!s.chick;s.chick=1;saveGame();await talk(a,first?['Sugar? Top shelf of the coop. You can have it the minute I\'ve got four chicks. I keep getting three.','The littlest one likes warm places. High up. And goats, for some reason.']:['Still three. She likes it warm, high up, and near that goat. Have you looked at his hat? Really looked?']);return;}
@@ -9768,10 +9771,10 @@ friend({id:'gary',name:'Gary',blurb:'Goat. Collector of orange things.',x:GARYHO
  update:garyUpdate,
  can:'Eats brambles. All of them. Bring him to some.',
  // for the friend book: what she knows so far, and last what to do next
- notes(f){const s=f.s,c=garyClues();if(!s.met)return[];return s.step<2?['Eats everything except orange things. Those he guards.',c.length?'The taste he lost: orange. It '+garyList()+'.':'He\'s looking for something orange he tasted once.',f.clue(f)]:s.step<6?['It was marmalade. On toast, through the farmhouse window.','He never asked if he lives here, or just stands here.',f.clue(f)]:['Mrs. Plum wrote it on the jar: "He lives here."','He wasn\'t crying. It was very bright.'];},
+ notes(f){const s=f.s,c=garyClues();if(!s.met)return[];return s.step<2?['Eats everything except orange things. Those he guards.',c.length?'The taste he lost: orange. It '+garyList()+'.':'He\'s looking for something orange he tasted once.',f.clue(f)]:s.step<6?['It was marmalade. On toast, through the farmhouse window.','He never asked if he lives here, or just stands here.',f.clue(f)]:['Mrs. Plum wrote it on the jar: "He lives here."',plumN()===3?'She said "Morning, Gary." He guards her orange curtains now.':'He wasn\'t crying. It was very bright.'];},
  where:garyWhere,
  clue(f){const s=f.s;return s.step===0?'A goat at Honeydew Farm is guarding a pile of orange things.':s.step===1?(garyClues().length>2?'You have three clues. Think it through with Gary.':'Bring Gary something orange. Each one is a clue.'):s.step===2?'Marmalade! Look in the farmhouse pantry, behind the good plates.':s.step===3?garyNeed(s)[1]:s.step===5?'The marmalade is still warm. Gary is by his pile.':'Friends.';}});
-Object.defineProperty(FRIENDS.gary,'hidden',{get(){return this.s.home&&SAVE.with!=='gary';},set(){}});
+Object.defineProperty(FRIENDS.gary,'hidden',{get(){return this.s.home&&SAVE.with!=='gary'&&!plumOut();},set(){}});
 // where the compass points for him, step by step
 function garyWhere(f){const s=f.s,o=s.or||{},at=(x,y,text,up)=>({x,y,text,up}),him=t=>at(f.x,f.y,t);
  if(s.friend){if(!s.home||SAVE.with!=='gary')return null;const b=GARYBRAMBLES.filter(b=>!SAVE.flags['garybramble-'+b.id]).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];return b?at(b.x,b.y+20,'Brambles for Gary to eat'):null;}
@@ -9817,7 +9820,7 @@ function garyUpdate(f,dt){
 /* ---------- talking to Gary ---------- */
 async function garyTalk(f){
  const s=f.s;garyBub=null;await wait(.12);if(s.step!==5)await garyApart(f);
- if(s.step===0)return garyMeet(f);if(s.step===1)return garyHunt(f);if(s.step===5)return garyMoment(f);if(s.step===6)return garyFriendTalk(f);
+ if(s.step===0)return garyMeet(f);if(s.step===1)return garyHunt(f);if(s.step===5)return garyMoment(f);if(plumLive())return plumTalk(f);if(s.step===6)return garyFriendTalk(f);
  if(s.step===2){await talk(f,['Farmhouse. Pantry, on the back wall. Behind the good plates. I\'ll wait outside, on account of the curtains.']);return;}
  if(!s.chatted){await talk(f,[{t:'Empty. Yes. That was me. I got in once.',mood:'open'},'I\'m not proud of it. I\'m a little proud of it.',{t:'There\'s a recipe, though. Three oranges, sugar, the big pot. I can help with oranges.',mood:'happy'}]);s.chatted=1;saveGame();}
  else if(s.chick===1&&!s.hatOff){
@@ -9983,7 +9986,7 @@ const garyLines=[
  {t:'I had a thought today. I ate something, and it went away.'},
  {t:'People say goats eat anything. I\'d call it an open mind.'},
  {t:'You have a flower in your hair. I\'ve noticed it. I\'ve decided to be good about it.'},
- {t:'Mrs. Plum gets back Sunday. I\'m going to be at the window at seven. Casually.'},
+ {get t(){return plumN()===3?'She said "Morning, Gary" again today. I said it back. I\'m getting quicker.':'Mrs. Plum gets back Sunday. I\'m going to be at the window at seven. Casually.';}},
  {t:'I tried a blue thing once. For balance. Never again.'},
  {t:'If anyone asks, the hat was a gift. If anyone asks who from, I\'ll need a minute.'},
  {t:'I counted my friends this morning. It didn\'t take long. I did it twice, to enjoy it.'},
@@ -11739,7 +11742,7 @@ const LANDHOME={
   jam:['Horses don\'t eat jam.','That was a test, and I passed it. Is there toast?'],more:'For strength. The sticky part is also for strength.',build:'I carried some of that. A nail. It was heavy for a nail.'},
  barry:{say:['I looked under your bed. Some dust, one slipper. No openings for monsters at the moment.','I wiped the floor. Then I wiped where I\'d been standing.','A room where people come in on purpose. You don\'t know how nice that sounds from under a bed.'],stove:'There\'s a kitchen now. I\'ve introduced myself to the dishes.',
   jam:['Nobody ever left jam out for me. Milk, once. By mistake.','I\'ll wash the jar after. That used to be my favorite part. Now it\'s close.'],more:'I washed the spoon before and after. It had a good day.',build:'Somebody should mop that. Please let it be me.'}};
-const landVisitor=()=>{const S=SAVE.isle,l=S.on&&S.st>0?Object.keys(LANDHOME).filter(id=>SAVE.friends[id]?.home&&SAVE.with!==id):[];return l.length?l[S.day%l.length]:null;};
+const landVisitor=()=>{const S=SAVE.isle,l=S.on&&S.st>0?Object.keys(LANDHOME).filter(id=>SAVE.friends[id]?.home&&SAVE.with!==id):[];for(let i=0;i<l.length;i++){const id=l[(S.day+i)%l.length];if(!friendAway(id))return id;}return null;};   // whoever is out in town can't be here too: then it's the next one
 const landRoomie=actor({id:'landroomie',x:LANDROOM.h.x+80,y:LANDROOM.h.y+120,near:64,size:.66,flip:true,who:null,T:0,moving:false,happyT:0,chew:0,look:0,
  draw(g,a){if(a.who)HOMERS[a.who].draw(g,a);},portrait(g,m){FRIENDS[landRoomie.who].portrait(g,m);},verb:()=>'Talk',act:a=>landVisit(a),
  update(a,dt){a.happyT-=dt;a.chew-=dt;a.look=Math.hypot(P.x-a.x,P.y-a.y)<90?(P.x<a.x?-1:1):0;if(a.look)a.face=a.look;if(a.who!==landVisitor()&&!busy)landSeat();}});
@@ -11846,6 +11849,290 @@ EACH.push(dt=>{if((landStepT-=dt)>0)return;landStepT=.5;
 {let first=true;const b=buildWorld;buildWorld=function(){b();if(first){first=false;landCatchUp();landSync();landMoor();}};}
 // the island keeps its own copy, so that it still works when w-garden is switched off
 const landKneel=(a,name)=>show(async()=>{P.face={x:a.x<P.x?-1:1,y:0};P.pose='kneel';sfx(name);for(let i=0;i<3;i++){poof(a.x,a.y-6,name==='water'?'#92d4f2':'#b98762',4);await wait(.2);}P.pose=null;});
+
+/* ================= FRIENDS OUT TOGETHER (Dec 31) =================
+   Whoever lives in the treehouse used to be gone from the town for good. Now, on two days out of three, two of them are out somewhere, and she can join in.
+   They take the place of the visitor of the day (w-daily.js), at spots that are kept free anyway, so the town never gets fuller. The third day the visitor comes as before.
+   A pair is a DAILYWHO entry with duo:[a,b]. dailyDuo(n) picks: only two who live in the treehouse, not whoever walks with her, not Gary while his second story is on (s7-window.js), and at least one stays at home.
+   While they're out they aren't in the treehouse, on the balcony or on the island: ask friendAway(id).
+   Ask one of them along (from the book) and the other goes home for the day.
+   Saved: SAVE.flags.daily.pal={d:day,id}, SAVE.flags.duo={id: how often she joined}
+   A NEW PAIR: an entry in DUOS. draw at 0,0 between the two, with duoArt(g,id,x,y,options). */
+const duoArt=(g,id,x,y,o,k=.66)=>{g.save();g.translate(x,y);g.scale(k,k);if(id==='minmin'||id==='momo')M.cat(g,id,o||{});else M[id](g,o||{});g.restore();};
+const duoOn=()=>dailyV.show==='duo';
+const duoLook=()=>dailyV.now&&P.x<dailyV.now.x?-1:1;
+// one of the two speaks in the panel
+const duoSay=(w,id,pages,choices)=>{const f=FRIENDS[id];return talk({name:f.name,blurb:f.blurb,back:f.back,portrait:(g,m)=>f.portrait(g,m),x:w.x,y:w.y},pages,choices);};
+// she stays with them for a while. bits: [second, who says it, text]. True = she got up early
+async function duoStay(w,sec,bits,each){
+ dailyV.show='duo';let i=0;try{return await stopWait(sec,t=>{if(i<bits.length&&t>=bits[i][0]){const[,dx,text]=bits[i++];garySay(text,{x:w.x+dx,y:w.y,tall:46},2);}each?.(t);});}finally{dailyV.show=null;P.pose=null;P.mood=null;}
+}
+async function duoSit(w,dx,dy){const b=beside(w.x,w.y,dx,dy);await walkTo(P,b.x,b.y,110);P.vx=P.vy=0;P.moving=false;P.face={x:0,y:1};P.pose='sit';}
+const duoTimes=w=>SAVE.flags.duo?.[w.id]||0;
+const duoBubble=(g,x,y,r)=>{g.save();g.scale(1,1);barryBubbleArt(g,x,y,r,.9);g.restore();};
+function duoBeard(g){for(const[x,y,r]of[[-9,-20,5],[-4,-16,6],[3,-15,6.4],[10,-18,5.4],[0,-10,5],[6,-9,3.6]])M.elI(g,x,y,r,r*.92,'#fdfeff',0,1.7);}
+const DUOS={
+ garypip:{duo:['gary','pip'],spot:'snail',dx:-34,verb:'Sit too',text:'Gary and Pip, not talking',
+  draw(g){const on=duoOn();duoArt(g,'gary',-42,0,{pose:'sit',look:on?0:duoLook(),mood:on?'sleep':'open'});duoArt(g,'pip',40,4,{mood:on?'happy':'shy',look:on?0:duoLook()});},
+  async act(w){const n=duoTimes(w);const c=await(n?duoSay(w,'pip',[{t:'You came back to the quiet. We kept it for you.',mood:'happy'}],[{t:'Sit down',main:true,v:1},{t:'I\'ll let you be',v:0}]):(await duoSay(w,'gary',[{t:'We\'re not talking. It\'s going very well.',mood:'open'}]),duoSay(w,'pip',[{t:'There\'s room for one more person not saying anything.',mood:'shy'}],[{t:'Sit down',main:true,v:1},{t:'I\'ll let you be',v:0}])));
+   if(!c)return garySay('Good. That was nearly a conversation.',{x:w.x-34,y:w.y,tall:58}),false;
+   await duoSit(w,2,30);if(await duoStay(w,8,[[2.4,-34,'...'],[5,30,'...']])){garySay('Same time tomorrow. Or not. No talking either way.',{x:w.x-34,y:w.y,tall:58});return true;}
+   if(n%2)await duoSay(w,'gary',[{t:'Somebody hummed. I\'m not going to say who. It was a good hum.',mood:'sleep'}]);else await duoSay(w,'pip',[{t:'That was a long one. I liked the middle.',mood:'happy'}]);return true;}},
+ pipbruce:{duo:['bruce','pip'],spot:'band',verb:'Say hello',text:'Bruce is wearing a Pip',tall:86,
+  draw(g){const on=duoOn(),a=on?(T-dailyV.t)*1.35:0,x=on?Math.sin(a)*52:0,d=on?(Math.cos(a)<0?-1:1):duoLook(),hop=on?Math.abs(Math.sin(T*9))*2.4:0;g.save();g.translate(x,0);g.scale(d,1);duoArt(g,'bruce',0,0,{pose:on?undefined:'proud',mood:'happy',walk:on?T*9:0,moving:on?1:0,face:1,look:1});duoArt(g,'pip',5,-49-hop,{mood:on?'happy':'open',noShadow:1},.6);g.restore();},
+  async act(w){const n=duoTimes(w);const c=await duoSay(w,'bruce',n?[{t:'You\'ll have noticed I\'m tall again today.',mood:'proud'}]:[{t:'Notice anything? Take your time.',mood:'proud'}],[{t:'You look taller',main:true,v:1},{t:'Is that a hat?',v:2}]);
+   if(c===1)await duoSay(w,'bruce',[{t:'It\'s the posture.',mood:'proud'}]);else await duoSay(w,'pip',[{t:'I\'m not a hat. I\'m only up here for the view. It\'s mostly more grass.',mood:'happy'}]);
+   const q=await duoSay(w,'bruce',[{t:'We were about to do a lap. It goes better if somebody is watching.',mood:'happy'}],[{t:'Watch the lap',main:true,v:1},{t:'Next time',v:0}]);if(!q)return true;
+   await duoSit(w,0,42);P.mood='happy';dailyV.t=T;if(await duoStay(w,9.3,[[3,0,'Is he still up there?'],[6,0,'Yes.']]))return garySay('That was the best part anyway. The start.',{x:w.x,y:w.y,tall:60}),true;
+   await duoSay(w,'bruce',[{t:n%2?'Eleven seconds. We\'d have been faster, but the hat had to look at a flower.':'A personal best. For the hat, too.',mood:'proud'}]);return true;}},
+ garydot:{duo:['gary','dot'],spot:'sale',dx:-112,verb:'Look',text:'Gary is guarding something',
+  draw(g){const on=duoOn(),out=dailyV.done&&!on;duoArt(g,'gary',-32,0,{mood:on?'sleep':'open',look:out?1:duoLook()});if(out)duoArt(g,'dot',32,4,{mood:'happy'},.62);else duoArt(g,'dot',32,4,{hide:'cone',giggle:on&&T%3<1.4,look:0},.62);},
+  async act(w,again){const n=duoTimes(w);if(again)return duoSay(w,'gary',[{t:'It was a very good cone. I\'d like that on record.',mood:'open'}]).then(()=>true);
+   const c=await duoSay(w,'gary',n?[{t:'I found another cone. I have a gift for it.',mood:'happy'},{t:'This one hums.',mood:'wow'}]:[{t:'Not too close. I found a cone.',mood:'open'},{t:'It\'s the best one I\'ve ever had. It\'s warm. It hums.',mood:'happy'}],[{t:'Guard it with him',main:true,v:1},{t:'Gary, that\'s Dot',v:2}]);
+   if(c===2)await duoSay(w,'gary',[{t:'I know. Don\'t tell her. She\'s doing so well.',mood:'happy'}]);
+   await duoSit(w,-2,32);if(await duoStay(w,7,[[2,32,'hee'],[4.6,-32,'Cones do that.']])){garySay('Go on. I have this.',{x:w.x-32,y:w.y,tall:58});return true;}
+   dailyV.done=true;poof(w.x+32,w.y-22,'#9fe3b4',14);sfx('find');await wait(.7);await duoSay(w,'dot',[{t:n%2?'Me again! I was the cone AND the hum!':'It was me! I was the cone!',mood:'wow'}]);await duoSay(w,'gary',[{t:'No. Really.',mood:'open'}]);return true;}},
+ brucebarry:{duo:['barry','bruce'],spot:'kite',verb:'Stare',text:'Bruce has a beard today',tall:84,
+  draw(g){duoArt(g,'barry',-38,0,{state:'bliss'});g.save();g.translate(34,4);g.scale(.66,.66);M.bruce(g,{pose:'proud',mood:'happy',look:duoLook(),face:1});g.restore();},
+  over(g){if(!duoOn())return;for(let i=0;i<9;i++){const k=((T-dailyV.t)*.22+i/9)%1;duoBubble(g,-30+i*13+Math.sin(T*1.4+i*2)*9,-30-k*96,(4+i%4*2.4)*Math.min(1,k*6,(1-k)*8)+.1);}},
+  async act(w){const n=duoTimes(w);await duoSay(w,'bruce',[{t:n?'It grew back.':'It\'s not soap. It grew.',mood:'proud'}]);
+   const c=await duoSay(w,'barry',[{t:n?'He came in for a trim. We had to add some first.':'He asked if I do beards. I didn\'t know I did. I do.',mood:'happy'}],[{t:'Blow bubbles with them',main:true,v:1},{t:'Very distinguished',v:2}]);
+   if(c===2){await duoSay(w,'bruce',[{t:'I\'ve been thinking of opening a bank.',mood:'proud'}]);return true;}
+   await duoSit(w,0,44);P.mood='bliss';dailyV.t=T;if(await duoStay(w,8,[[2.6,34,'My face is in that one.'],[5.6,-38,'They all do, if you\'re close.']],()=>{if(Math.random()<.08)sfx('tap',.3);}))return garySay('Mind the big one. It\'s shy.',{x:w.x-38,y:w.y,tall:76}),true;
+   await duoSay(w,'barry',[{t:n%2?'You have some on your nose. Leave it. It\'s doing well there.':'That was forty. I don\'t usually get to finish forty.',mood:'happy'}]);return true;}},
+ minmindot:{duo:['minmin','dot'],spot:'balloon',verb:'Sit too',text:'Minmin has found a cushion',
+  draw(g){const on=duoOn(),b=Math.sin(T*2.2)*.03;duoArt(g,'dot',0,3,{sq:.42+b,mood:on?'happy':'open',look:duoLook()},.86);duoArt(g,'minmin',0,-21+b*30,{pose:'loaf',mood:on?'sleep':'open',look:duoLook()},.7);},
+  async act(w){const n=duoTimes(w);await duoSay(w,'minmin',[{t:n?'My cushion was here again. It is very loyal, for a cushion.':'This is my cushion. It came with the grass.',mood:'open'}]);
+   const c=await duoSay(w,'dot',[{t:'I\'m the cushion! Don\'t tell her.',mood:'happy'}],[{t:'Sit with them',main:true,v:1},{t:'What a nice cushion',v:2}]);if(c===2){await duoSay(w,'minmin',[{t:'It is taken.',mood:'sleep'}]);return true;}
+   await duoSit(w,62,10);if(await duoStay(w,7,[[2,0,'purr'],[4.6,0,'(very quietly) hee']]))return garySay('You may go. The cushion stays.',{x:w.x,y:w.y,tall:52}),true;
+   await duoSay(w,'minmin',[{t:n%2?'I know it is Dot. I have always known. Three hours is a compliment.':'It is a little lively, for a cushion. I will allow it.',mood:'happy'}]);return true;}},
+ momopip:{duo:['momo','pip'],spot:'rainbow',dx:20,verb:'Be the third',text:'Two round things in a row',
+  draw(g){const on=duoOn();duoArt(g,'momo',-26,0,{pose:'loaf',mood:on?'sleep':'open',look:duoLook()},.72);duoArt(g,'pip',26,2,on?{state:'sleep'}:{mood:'happy',look:duoLook()},.72);},
+  async act(w){const n=duoTimes(w);const c=await duoSay(w,'momo',[{t:n?'We are being round again. Your place is still warm.':'We are being round. There is a space at the end.',mood:'happy'}],[{t:'Be round too',main:true,v:1},{t:'I\'m more of a tall thing',v:2}]);if(c===2){await duoSay(w,'pip',[{t:'That\'s all right. We could be round enough for you, too.',mood:'happy'}]);return true;}
+   await duoSit(w,76,4);P.mood='bliss';if(await duoStay(w,7,[[3,-26,'mrrow'],[5.4,26,'zzz']]))return garySay('Two is also a row.',{x:w.x-26,y:w.y,tall:40}),true;
+   await duoSay(w,'pip',[{t:n%2?'A duck walked past and got in line for a bit. You had your eyes closed.':'Three in a row. That\'s a whole pattern.',mood:'happy'}]);return true;}},
+ barryminmin:{duo:['barry','minmin'],spot:'ice',verb:'Count too',text:'Minmin is counting bubbles',tall:84,
+  draw(g){duoArt(g,'barry',-34,0,{state:'bliss'});duoArt(g,'minmin',36,4,{mood:duoOn()?'wow':'open',look:duoOn()?0:duoLook()},.74);},
+  over(g){for(let i=0;i<(duoOn()?7:3);i++){const k=(T*.17+i/(duoOn()?7:3))%1;duoBubble(g,-16+i*9+k*34+Math.sin(T+i*2)*6,-34-k*62,(5+i%3*2)*Math.min(1,k*6,(1-k)*9)+.1);}},
+  async act(w){const n=duoTimes(w);const c=await duoSay(w,'minmin',[{t:n?'I happened to be here again. So did the bubbles.':'Forty-one. I am not playing. I am counting.',mood:'open'}],[{t:'Count with her',main:true,v:1},{t:'That\'s playing, Minmin',v:2}]);
+   if(c===2){await duoSay(w,'minmin',[{t:'...Forty-two.',mood:'open'}]);return true;}
+   await duoSit(w,2,42);P.mood='happy';let m=0;if(await duoStay(w,8,[[1.8,36,'Forty-two.'],[4,36,'Forty-three.'],[6.2,36,'That one was mine.']],t=>{if(t>m*2.2+1.8){m++;sfx('find',.4);}}))return garySay('I will finish. Somebody has to.',{x:w.x+36,y:w.y,tall:44}),true;
+   if(n%2)await duoSay(w,'minmin',[{t:'Forty-eight. You missed one. I have decided not to mention it.',mood:'happy'}]);else await duoSay(w,'barry',[{t:'She comes by every time I wash. She says it\'s a coincidence.',mood:'happy'}]);return true;}}
+};
+for(const id in DUOS){const q=DUOS[id],o=DAILYWHO[q.spot],[a,b]=q.duo;
+ DAILYWHO[id]={near:92,tall:64,w:240,h:220,s:1,...q,x:o.x+(q.dx||0),y:o.y,then:q.verb,name:FRIENDS[a].name+' and '+FRIENDS[b].name,face:g=>FRIENDS[a].portrait(g),
+  async act(f,again){const ok=await q.act.call(q,{...f,id},again);for(const k of q.duo)if(wishReady(k))await wishTalk(k);if(ok&&!again)SAVE.flags.duo={...SAVE.flags.duo,[id]:duoTimes({id})+1};return ok;}};}
+keepClear(DAILYWHO.garydot.x-74,DAILYWHO.garydot.y-58,148,110);
+/* ---------- who is out ---------- */
+function friendAway(id){return!!dailyV.now?.duo?.includes(id)&&SAVE.with!==id||id==='gary'&&typeof plumOut==='function'&&plumOut();}
+const duoCan=id=>{const home=Object.keys(HOMERS).filter(k=>homeIsHome(k)&&FRIENDS[k]&&k!==SAVE.with);
+ return home.length>2&&DUOS[id].duo.every(k=>home.includes(k)&&!(k==='momo'&&SAVE.cats.momo===false)&&!FRIENDS[k].s.walk&&!(k==='gary'&&typeof plumOut==='function'&&plumOut()));};
+dailyDuo=function(n){
+ const s=dailyS();if(s.pal?.d===n&&DUOS[s.pal.id])return duoCan(s.pal.id)?s.pal.id:null;if(DAILYSPECIAL[dailyDate(n).md]||n%3===2||s.v===n)return null;
+ const l=Object.keys(DUOS).filter(duoCan);if(!l.length)return null;const new1=l.filter(id=>!SAVE.flags.duo?.[id]&&id!==s.pal?.id),pool=new1.length?new1:l.length>1?l.filter(id=>id!==s.pal?.id):l;   // the ones she hasn't met yet first, and never the same two twice in a row
+ const id=pool[dailyR(n+77)()*pool.length|0];s.pal={d:n,id};return id;
+};
+// one of them comes along with her: they are really there, and the other goes home
+EACH.push(()=>{const w=dailyV.now;if(!w?.duo||!w.duo.includes(SAVE.with)||busy)return;const f=FRIENDS[SAVE.with];if(!homeIn&&Math.hypot(P.x-w.x,P.y-w.y)<500){f.goal=null;f.x=w.x;f.y=w.y;}
+ dailyV.now=null;dailyV.id=null;dailyActor.hidden=true;if(dailyBump){dailyBump();dailyBump=null;}});
+
+/* ================= GARY'S SECOND STORY: the window at seven (Dec 31) =================
+   His first story ends with "Mrs. Plum gets back Sunday. I'm going to be at the window at seven. Casually." This is that Sunday.
+   It starts some time after he has moved in (PACE 'plum'). He leaves the treehouse for it and stands by his old pile until it's over; she can also take him along.
+   SAVE.flags.plum = {n:0 not talked yet, 1 brushed and looking for a present, 2 the eggs are in the bag, 3 done, d: the last day she had toast, l: which line comes next}
+   What it leaves behind: orange curtains on the farmhouse, Mrs. Plum at the kitchen window by day (toast once a day), and half a curtain in a frame for the treehouse.
+   A second story for another friend: the same shape. A PACE line, a place where the friend waits (friendAway), and something in town that is different afterwards. */
+const PLUMWIN={x:1938,y:2748};   // the middle of the sill of the kitchen window
+const plumN=()=>SAVE.flags.plum?.n||0,plumSet=n=>{SAVE.flags.plum={...SAVE.flags.plum,n};logIt('plum',n);saveGame();};
+const plumLive=()=>isFriend('gary')&&homeIsHome('gary')&&plumN()<3&&(PACEALL?!!SAVE.flags.plum:paceOn('plum'));
+function plumOut(){return SAVE.with!=='gary'&&plumLive();}
+const plumSpot=()=>plumN()===2?beside(PLUMWIN.x,PLUMWIN.y,-36,88):GARYHOME;
+ITEMS.plumeggs={name:'Three good eggs',draw(g){M.P(g,'M-14 1 L14 1 Q13 12 0 12 Q-13 12 -14 1Z','#dca871',2);for(const[x,c]of[[-7,'#fff6e4'],[7,'#ffe3c2'],[0,'#fffdf6']])M.elI(g,x,-3,5,6.4,c,0,1.8);M.line(g,'M-13 4 H13 M-11 8 H11','#b9805a',1.4);}};
+const plumToast=(g,s=1)=>{g.save();g.scale(s,s);M.P(g,'M-9 8 L-9 -3 Q-13 -10 -5 -11 L5 -11 Q13 -10 9 -3 L9 8Z','#d9964e',2);M.P(g,'M-6 5 L-6 -4 Q-8 -8 -3 -8 L3 -8 Q8 -8 6 -4 L6 5Z','#ffb347',0);M.el(g,-2,-4,1.6,1.2,'#ffe0a3');g.restore();};
+/* ---------- Mrs. Plum ----------  head and shoulders, 0,0 = the sill she leans on. o.mood 'open' | 'happy' | 'soft', o.blink, o.look */
+function plumLady(g,o={}){
+ const shut=o.mood==='soft'||T%4.6<.13,x=(o.look||0)*1.4;
+ M.P(g,'M-23 3 Q-24 -11 -11 -14 L11 -14 Q24 -11 23 3Z','#7f9fd6',2.4);M.P(g,'M-7 -14 L0 -5 L7 -14Z','#fff6e4',1.8);
+ M.elI(g,0,-46,8,7,'#d9d2e6',0,2.2);M.elI(g,0,-28,18.500,17.500,'#d9d2e6',0,2.4);M.P(g,'M-14 -27 Q-14 -38 0 -36 Q14 -38 14 -27 Q14 -13 0 -13 Q-14 -13 -14 -27Z','#f7d3b4',2);
+ M.P(g,'M-14.500 -28 Q-12 -38 1 -38 Q-4 -31 -14.500 -28Z','#d9d2e6',0);M.P(g,'M14.500 -28 Q13 -37 1 -38 Q6 -31 14.500 -28Z','#d9d2e6',0);
+ for(const s of[-1,1]){M.el(g,s*9.500,-19.500,2.8,1.7,'rgba(255,120,130,.42)');if(shut)M.line(g,`M${s*5.600-2.4} -25 q2.4 2.4 4.800 0`,M.L,1.8);else{M.el(g,s*5.600+x,-25,1.9,2.4,M.L);M.el(g,s*5.600+x-.6,-26,.7,.8,'#fff');}g.beginPath();g.arc(s*5.800,-25,4.900,0,6.283);g.lineWidth=1.5;g.strokeStyle='#c2694f';g.stroke();}
+ M.line(g,'M-1 -25 h2','#c2694f',1.5);M.line(g,o.mood==='open'?'M-2.600 -17.500 q2.600 1.600 5.200 0':'M-3.600 -18.500 q3.600 4 7.200 0',M.L,1.8);
+ for(const s of[-1,1])M.elI(g,s*15,1,6,4,'#f7d3b4',0,1.9);
+}
+let plumUp=0,plumMood='happy',plumHere=false;   // plumHere: she's at the window during the story
+const plumIn=()=>plumHere||plumN()===3&&!night();
+EACH.push(dt=>{plumUp=clamp(plumUp+(plumIn()?dt:-dt)*1.6,0,1);
+ const f=FRIENDS.gary;if(homeIn||busy||!plumOut())return;const q=plumSpot(),d=Math.hypot(q.x-f.x,q.y-f.y);if(d>6&&!f.goal){if(Math.hypot(P.x-f.x,P.y-f.y)>620){f.x=q.x;f.y=q.y;}else if(d>10)walkTo(f,q.x,q.y,150);}
+});
+/* the farmhouse from outside: orange curtains in both windows, and somebody in the right one */
+{const h=KIT.rooms.find(r=>r.x===1660&&r.y===2540);if(h){live({x:1830,y:2660,w:320,h:250,solid:1,z:'sort',sortY:2780.5,draw(g){const done=plumN()===3||plumHere;if(!done&&plumUp<=0||h.al<.02)return;g.globalAlpha*=h.al;   // the house itself is one painted picture, so this lies on top of it and fades with it
+ for(const x of[1718,PLUMWIN.x]){g.save();g.beginPath();g.rect(x-27,2714,54,34);g.clip();for(const s of[-1,1]){const w=plumIn()||x!==PLUMWIN.x?11:20;M.P(g,`M${x+s*29} 2710 L${x+s*(29-w)} 2710 Q${x+s*(31-w)} 2732 ${x+s*25} 2750 L${x+s*29} 2750Z`,'#ff9f4a',1.8);M.line(g,`M${x+s*(29-w*.45)} 2712 Q${x+s*(29-w*.4)} 2730 ${x+s*26} 2744`,'#e07f2c',1.4);}g.restore();}
+ if(plumUp>0){g.save();g.translate(PLUMWIN.x,2751+(1-plumUp)*52);g.beginPath();g.rect(-27,-54-(1-plumUp)*52,54,58);g.clip();plumLady(g,{mood:plumMood,look:P.x<PLUMWIN.x-14?-1:P.x>PLUMWIN.x+14?1:0});g.restore();if(plumUp>=1){g.save();g.translate(PLUMWIN.x+19,2748);M.elI(g,0,2,10,3,'#fffdf6',0,1.6);g.translate(0,-5);plumToast(g,.72);g.restore();}}
+ }});}else console.error('s7-window.js: the farmhouse is gone');}
+/* ---------- brushing him ---------- */
+async function plumBrush(){
+ const B=[[-31,-30,0,'A leaf.'],[-12,-20,0,'Another leaf. Some of these are from last year.'],[14,-15,1,'A clothes peg. He says it was a gift.'],[30,-34,0,'A bit of hedge. It has a flower on it.'],[-24,-12,2,'Half a stamp. He looks the other way.'],[4,-32,0,'One more leaf. He says that one was decoration.'],[24,-20,3,'A blue button. "So that\'s where I keep it," says Gary.']].map(([x,y,k,t])=>({x:180+x*2.1,y:206+y*2.1,k,t,go:0}));
+ let n=0,at=null,end=false;
+ return garyScene({label:'Gary, with bits of hedge in his coat',text:'Rub the bits out of his coat.',
+  draw(g,S){g.fillStyle='#cfeaf7';g.fillRect(0,0,360,230);M.el(g,180,262,300,90,'#a9d77a');for(const x of[34,322])M.P(g,`M${x-22} 230 V168 L${x} 154 L${x+22} 168 V230Z`,'#fff6e4',2.4);
+   g.save();g.translate(180,206);g.scale(2.1,2.1);M.gary(g,{mood:end?'happy':n>4?'sleep':n>1?'happy':'open',look:0});g.restore();
+   for(const b of B){if(b.go>=1)continue;if(b.go)b.go=Math.min(1,b.go+.05);g.save();g.translate(b.x+Math.sin(b.go*5)*16,b.y+b.go*b.go*90);g.globalAlpha=1-b.go*.7;g.rotate(b.x+b.go*4);g.scale(1.5,1.5);
+    if(b.k===0){M.P(g,'M-9 0 Q0 -9 10 0 Q0 8 -9 0Z','#7cc163',1.8);M.line(g,'M-12 0 H6','#4f8f4a',1.4);}else if(b.k===1)M.P(g,'M-3 -8 H3 V8 H1 V0 H-1 V8 H-3Z','#ffd466',1.6);else if(b.k===2)M.P(g,'M-7 -6 H4 L1 0 L5 6 H-7Z','#ff9fb8',1.6);else{M.elI(g,0,0,6,6,'#8db4e0',0,1.8);M.el(g,-1.8,0,1,1,M.L);M.el(g,1.8,0,1,1,M.L);}g.restore();}
+   if(at){g.save();g.translate(at.x,at.y);g.rotate(-.5);M.P(g,'M-20 -7 H20 V3 H-20Z','#c98f5c',2.2);for(let i=-3;i<4;i++)M.line(g,`M${i*5.5} 4 v8`,'#fff6e4',2.6);g.restore();}},
+  down(p,S){this.move(p,S);},
+  move(p,S){at=p;if(end)return;for(const b of B)if(!b.go&&Math.hypot(b.x-p.x,b.y-p.y)<27){b.go=.01;n++;sfx('step');S.say(b.t);if(n===B.length){end=true;sfx('friend',.6);wait(1.6).then(()=>{S.say('There is a goat under there. A rather handsome one.');S.button('There',true,()=>S.done(true));});}break;}},
+  up(){at=null;}});
+}
+/* ---------- talking to him during it ---------- */
+async function plumTalk(f){
+ const n=plumN();
+ if(n===0){SAVE.flags.plum=SAVE.flags.plum||{n:0};
+  const c=await talk(f,[{t:'It\'s Sunday.',mood:'open'},{t:'She\'s back. I saw the light on. I\'ve walked past eleven times. Casually.',mood:'wow'}],[{t:'Let\'s go and say hello',main:true,v:1},{t:'Eleven?',v:2}]);
+  if(c===2)await talk(f,[{t:'Twelve. I\'m not counting the one where I ran.',mood:'sleep'}]);
+  const go=await talk(f,[{t:'I can\'t go like this. I have hedge in me.',mood:'open'}],[{t:'Brush him',main:true,v:1},{t:'In a minute',v:0}]);if(!go||!await plumBrush()){garySay('I\'ll be here. Being hedge.',f);return;}
+  plumSet(1);f.hop=.5;await talk(f,[{t:'I feel lighter. I think some of that was me.',mood:'happy'},{t:'I had a present for her. I ate it. It was a very good present.',mood:'sleep'},{t:'Could you ask Mabel for something? And you carry it.',mood:'open'}]);SAVE.flags.goal='plum';return;}
+ if(n===1){await talk(f,[{t:'Mabel, by the coop. Something nice. Don\'t tell me what it tastes like.',mood:'open'}]);return;}
+ if(Math.hypot(P.x-PLUMWIN.x,P.y-2806)<230)return plumMorning(f);
+ await talk(f,[{t:'The kitchen window. The one on the right. I\'ll be behind you, in case you want to go first.',mood:'open'}]);
+}
+async function plumMabel(a){
+ await talk(a,['For Mrs. Plum? The good eggs, then. I told the others to concentrate, and they did.','You carry them, love. Not the goat.']);gain('plumeggs');plumSet(2);SAVE.flags.goal='plum';
+}
+const plumWho={name:'Mrs. Plum',blurb:'Farmhouse. Toast at seven.',back:'#ffe9b8',portrait(g,m){g.translate(42,88);g.scale(1.62,1.62);plumLady(g,{mood:m||'happy'});}};
+const plumSay=(pages,c)=>talk({...plumWho},pages,c);
+async function plumMorning(f){
+ const toast2=g=>{g.translate(0,-27);plumToast(g,1);};
+ try{
+  const me=beside(PLUMWIN.x,PLUMWIN.y,36,90),him=beside(PLUMWIN.x,PLUMWIN.y,-36,88);camOn={x:PLUMWIN.x,y:2776};f.goal=null;await Promise.all([walkTo(P,me.x,me.y,140),walkTo(f,him.x,him.y,140)]);P.vx=P.vy=0;P.moving=false;P.face={x:-.4,y:-1};f.face=1;f.look=1;
+  const c=await talk({...f,x:undefined,s:undefined,portrait:f.portrait},[{t:'This is where I used to stand. I\'ve kept my hoofprints.',mood:'open'},{t:'What if she says good morning to every goat?',mood:'sleep'}],[{t:'I\'m right here',main:true,v:1},{t:'Then you\'ll be every goat',v:2}]);
+  await talk({...f,x:undefined,s:undefined},[c===1?{t:'I noticed. It\'s helping. I won\'t say how much.',mood:'happy'}:{t:'That\'s a lot of goat. All right.',mood:'happy'}]);
+  const from=SAVE.clock,to=from<.03?.03:1.03;if(from>.1)for(let i=1;i<=26;i++){const k=i/26;SAVE.clock=(from+(to-from)*k*k*(3-2*k))%1;await wait(.07);}
+  f.look=0;f.mood='open';garySay('Seven.',f,1.6);await wait(2);plumMood='happy';plumHere=true;sfx('place');await wait(1.3);f.mood='wow';await wait(.7);
+  await plumSay([{t:'Morning, Gary.',mood:'soft'}]);
+  f.mood='wow';await wait(1.5);f.mood='sleep';sfx('hum');await wait(1.2);
+  const G=(pages,ch)=>talk({...f,x:undefined,s:undefined},pages,ch);
+  await G([{t:'Morning.',mood:'happy'},{t:'I had a longer one ready.',mood:'sleep'}]);
+  P.pose='hold';P.item=g=>{g.translate(0,-27);ITEMS.plumeggs.draw(g);};await wait(.8);
+  await plumSay([{t:'Mabel\'s good ones! And nobody ate any on the way?',mood:'happy'}]);await G([{t:'There were four.',mood:'open'}]);use('plumeggs');P.item=null;P.pose=null;
+  await G([{t:'I should say something. I live in a tree now. With people.',mood:'open'},{t:'And I live here. I don\'t know if that\'s allowed. I haven\'t asked.',mood:'sleep'}]);
+  await plumSay([{t:'Of course it is, love. You can live in more than one place. That\'s how you know people have been kind.',mood:'soft'},{t:'I got new curtains. Orange. I thought, now what does that goat never eat?',mood:'happy'}]);
+  f.mood='wow';f.hop=.5;await wait(.9);await G([{t:'I\'ll guard them. From out here. With everything I have.',mood:'happy'}]);
+  await plumSay([{t:'And you\'ll be the friend. There\'s toast for you, too. I always make one too many. I never knew who for.',mood:'happy'}]);
+  sfx('find');P.pose='hold';P.mood='bliss';P.item=toast2;f.chew=3;f.mood='sleep';sfx('munch');await wait(1.1);sfx('munch',.6);await wait(1.4);sfx('munch',.5);await wait(.8);P.item=null;P.pose=null;P.mood='happy';
+  await plumSay([{t:'Take this along for your tree. It\'s from the old curtains. The half he didn\'t finish.',mood:'happy'}]);
+  giveThing('halfcurtain');plumSet(3);SAVE.flags.plum.d=dailyDay();heartFly(P,f);sfx('friend');say('The window is open','Every morning, for whoever walks by');await wait(2.4);
+  await G([{t:'She said it exactly the same.',mood:'sleep'}]);
+ }finally{plumHere=false;camOn=null;P.item=null;P.pose=null;P.mood=null;f.mood=null;f.chew=0;f.look=0;}
+ if(SAVE.with!=='gary'&&plumN()===3){bookHome(SAVE.with);comeAlong('gary');garySay('I\'ll walk back with you. Slowly. I\'m full.',f);}
+}
+THINGS.halfcurtain={name:'Half a curtain',story:'Mrs. Plum kept the half he didn\'t eat, and had it framed. Gary says it isn\'t finished.',on:['wall'],box:[-34,-42,68,84],draw(g){
+ M.P(g,'M-32 -40 H32 V40 H-32Z','#dca871',2.8);M.P(g,'M-25 -33 H25 V33 H-25Z','#fffaf0',1.8);M.line(g,'M-20 -27 H20','#b9805a',3.4);
+ M.P(g,'M-17 -26 H17 V-4 Q12 -9 9 -2 Q4 -6 2 3 Q-3 -1 -5 9 Q-10 6 -11 15 Q-15 14 -17 20Z','#8db4e0',2.2);M.line(g,'M-10 -24 V4 M-2 -24 V-6 M7 -24 V-9','#6c94c6',1.5);for(const[x,y]of[[-13,-14],[-6,-18],[3,-14],[12,-18],[-13,1]])M.el(g,x,y,1.8,1.8,'#fff6e4');M.P(g,'M-9 24 H9 V30 H-9Z','#ffd466',1.3);}};
+/* ---------- afterwards: she's at the window by day ---------- */
+const PLUMLINES=['The curtains are doing well. He comes by to check on them.','He told me about your tree. He says the draft is excellent.','I used to leave the radio on for company. Now I turn it down, so I can hear who\'s coming.','Somebody left a tin on my step. Empty. I believe it was a thank-you.','I came back on the first bus. Driver Pat waited while I looked for my slippers.'];
+{const a=actor({id:'mrsplum',...plumWho,x:PLUMWIN.x,y:2796,near:74,r:0,tall:92,box:[-30,-98,30,-36],verb:()=>SAVE.flags.plum?.d===dailyDay()?'Say hello':'Say morning',draw(){},act:a=>show(async()=>{
+ await wait(.1);P.face={x:0,y:-1};const S=SAVE.flags.plum,gary=SAVE.with==='gary';
+ if(S.d!==dailyDay()){S.d=dailyDay();logIt('toast');await plumSay([gary?{t:'Morning, Gary. And morning to you, love.',mood:'soft'}:{t:'Morning, love. Is he eating? I know he\'s eating. What is he eating?',mood:'happy'}]);P.pose='hold';P.mood='bliss';P.item=g=>{g.translate(0,-27);plumToast(g,1);};if(gary)FRIENDS.gary.chew=2.4;sfx('munch');await wait(1.1);sfx('munch',.6);await wait(1.1);P.item=null;P.pose=null;P.mood=null;if(gary)garySay('Toast. At the window. I\'m fine. It\'s very bright.');return;}
+ S.l=(S.l||0)+1;await plumSay([{t:PLUMLINES[S.l%PLUMLINES.length],mood:S.l%2?'happy':'soft'}]);})});
+ Object.defineProperty(a,'hidden',{get:()=>plumN()!==3||night()||plumHere,set(){}});}
+keepClear(PLUMWIN.x-50,2766,100,60);
+PACE.push({id:'plum',n:5,hint:'plum',late:1,ok:()=>isFriend('gary')&&homeIsHome('gary'),used:()=>!!SAVE.flags.plum,say:['It\'s Sunday','Gary is up early. He\'d rather nobody mentioned it.']});PACEBY.plum=PACE.at(-1);  // not in PACEHINTS: its hints go on after it has begun
+setTimeout(()=>GUIDES.push({id:'plum',late:1,where(){if(!plumLive())return null;const f=FRIENDS.gary,n=plumN();return n===0?{x:f.x,y:f.y,text:'Gary is up early'}:n===1?{x:garyMabel.x,y:garyMabel.y,text:'Ask Mabel about a present'}:{x:PLUMWIN.x,y:2806,text:'Meet Gary at the kitchen window',up:100};}}),0);
+
+/* ================= SMALL WISHES (Dec 31) =================
+   One friend at a time, from those in the treehouse, would like to see her in something, or have a picture taken. It uses the clothes and the camera, which are easy to forget about.
+   One wish at a time, the next one on another day at the earliest. A wish never runs out, nobody brings it up twice, and there's no list of open ones.
+   She hears it when she talks to that friend: in the treehouse, on a walk, or when they're out with somebody (s7-together.js). The compass knows who it is.
+   SAVE.flags.wish = {id, st: 0 not told yet, 1 told, d: the day the last one was granted, done:{id:1}}
+   ask/thanks: pages for talk(). wear: [piece, color number or undefined for any]. snap(who,q): is this the picture? near(who): almost, and what they say about it. thing: what they give her for the treehouse.
+   Pictures: a small copy goes into SAVEKEY-framed, so taking one out of the album doesn't empty the frame. Without it (a restored save) the frame shows a drawing.
+   A NEW WISH: a line in WISHES. */
+const WISHES={
+ orange:{who:'gary',note:'He\'d like to see you in something orange.',hint:'Something orange, for Gary',wear:[['goat',0],['cords',0],['holiday',1],['wreath',1]],at:'goat',thing:'orangecandle',
+  ask:[{t:'I have a wish. It\'s small. You could say no, and I\'d only bring it up in spirit.',mood:'open'},{t:'I\'d like to see you in something orange. Once. For science.',mood:'happy'}],
+  thanks:[{t:'Oh.',mood:'wow'},{t:'I\'m going to stand here and guard you for a minute. It\'s nothing personal.',mood:'sleep'},{t:'I made you this. I only licked it once.',mood:'happy'}]},
+ tall:{who:'bruce',note:'He\'d like a picture where he looks tall.',hint:'A picture of Bruce, looking tall',photo:1,thing:'framebruce',
+  ask:[{t:'I\'d like a portrait. A proper one, for a wall.',mood:'proud'},{t:'One where you can see how tall I am. I think it\'s a question of where the camera stands.',mood:'shy'}],
+  snap:w=>w.includes('Bruce')&&(P.pose==='sit'||P.pose==='kneel'),near:w=>w.includes('Bruce')?'Nice. Could you be a bit lower down?':'',
+  thanks:[{t:'Look at that. I go nearly all the way up.',mood:'wow'},{t:'You sat down for it. I noticed. I\'m not going to mention it again.',mood:'shy'},{t:'It should hang somewhere people walk past.',mood:'proud'}]},
+ hat:{who:'dot',note:'She\'d like to see you in a hat. Any hat.',hint:'Wear any hat, for Dot',wear:'hat',at:'beanie',thing:'smallhat',
+  ask:[{t:'Can I wish for something? I\'ve been a lot of hats. I\'ve never seen one from the outside.',mood:'open'},{t:'Would you wear one? Any one! I\'ll take notes.',mood:'happy'}],
+  thanks:[{t:'So THAT\'S how they sit. I\'ve been doing it upside down.',mood:'wow'},{t:'I made you one from me. It\'s only a loan. Keep it as long as you like.',mood:'happy'}]},
+ dark:{who:'barry',note:'He\'d like a picture of himself at night.',hint:'A picture of Barry, at night',photo:1,thing:'framebarry',
+  ask:[{t:'Nobody has a picture of me from the old days. It was always dark, and nobody ever stayed long.',mood:'open'},{t:'Could we take one at night? But a nice one?',mood:'happy'}],
+  snap:w=>w.includes('Barry')&&night(),near:w=>w.includes('Barry')?'That\'s lovely. It\'s very daytime, though.':'',
+  thanks:[{t:'There I am. In the dark. And somebody is standing next to me.',mood:'bliss'},{t:'I\'d like it by the window, please. Where it can see out.',mood:'happy'}]},
+ woods:{who:'pip',note:'He\'d like you to match his leaves.',hint:'Something from the woods, for Pip',wear:[['acorn'],['mushroom'],['wreath']],at:'acorn',thing:'goodleaf',
+  ask:[{t:'It\'s all right if not. But I always wear leaves, and I always do it alone.',mood:'shy'},{t:'You could wear something from the woods. Then we\'d look like we planned it.',mood:'happy'}],
+  thanks:[{t:'We match. People will think we\'re from the same tree.',mood:'happy'},{t:'This is my second best leaf. I\'d like you to have it. I\'m still wearing the best one.',mood:'shy'}]},
+ porch:{who:'momo',note:'Would like a picture with the treehouse.',hint:'Momo, in front of the treehouse',photo:1,thing:'framemomo',
+  ask:[{t:'I want a picture of my house. With me in front of it, so people know whose it is.',mood:'open'}],
+  snap:w=>w.includes('Momo')&&Math.hypot(P.x-TREEHOUSE.x,P.y-TREEHOUSE.y)<330,near:w=>w.includes('Momo')?'That is a picture of somewhere else.':'',
+  thanks:[{t:'Good. The house looks small. That is because I am in front.',mood:'happy'}]},
+ cat:{who:'minmin',note:'Would like to see how you\'d do as a cat.',hint:'Cat ears, for Minmin',wear:[['ears']],at:'ears',thing:'catpaper',
+  ask:[{t:'I have been watching you. You sit well. You look out of windows.',mood:'open'},{t:'Put on the ears. I would like to see something.',mood:'happy'}],
+  thanks:[{t:'Hm. Turn around. Hm.',mood:'open'},{t:'In poor light, yes. I have filled in the paperwork.',mood:'happy'}]}
+};
+const wishS=()=>SAVE.flags.wish||{},wishSave=o=>{SAVE.flags.wish={...SAVE.flags.wish,...o};saveGame();};
+const wishFrom=id=>{const q=WISHES[id];return homeIsHome(q.who)&&!wishS().done?.[id]&&!(q.photo&&(typeof camSnap!=='function'||!paceOn('camera')))&&!(q.who==='gary'&&plumLive())&&!(q.who==='momo'&&SAVE.cats.momo===false);};
+// the wish that's on now. It's picked when it is first asked for
+function wishNow(){
+ if(PACEALL?!SAVE.flags.wish:!paceOn('wish'))return null;const s=wishS();if(s.id)return WISHES[s.id]&&homeIsHome(WISHES[s.id].who)?WISHES[s.id]:null;
+ if(s.d===dailyDay())return null;const id=Object.keys(WISHES).find(wishFrom);if(!id)return null;SAVE.flags.wish={...s,id,st:0};return WISHES[id];
+}
+function wishWorn(q){
+ if(!q.wear)return false;const l=SAVE.look||{},full=wearCut(l.full)[0];if(q.wear==='hat')return!!l.hat&&l.hat!=='none'||!!full&&!!WEAR.full[full]?.hat;
+ return['full','hat','top','bot','face','acc'].some(k=>{if(full&&(k==='top'||k==='bot'))return false;const[id,n]=wearCut(l[k]);return q.wear.some(([a,c])=>a===id&&(c===undefined||c===n));});
+}
+const wishHas=q=>q.wear==='hat'?Object.keys(WEAR.hat).some(id=>wearOwns('hat',id)):q.wear.some(([a])=>wearHas(a));
+// does this friend have something to say about a wish right now?
+function wishReady(who){const q=wishNow();return!!q&&q.who===who&&(!wishS().st||wishWorn(q));}
+async function wishTalk(who){
+ const q=wishNow(),f=FRIENDS[who];if(!q||q.who!==who)return;const s=wishS(),me={name:f.name,blurb:f.blurb,back:f.back,portrait:(g,m)=>f.portrait(g,m)};
+ if(!s.st&&!wishWorn(q)){await talk(me,q.ask,[{t:'I\'ll see what I can do',main:true}]);wishSave({st:1});SAVE.flags.goal='wish';logIt('wish',s.id);return;}
+ if(!s.st)await talk(me,q.ask,[{t:'You mean, like this?',main:true}]);
+ return wishDone(me,q);
+}
+async function wishDone(me,q){
+ sfx('friend',.7);const f=FRIENDS[q.who];if(!homeIn&&!f.hidden){f.hop=.6;f.happyT=3;}await talk(me,q.thanks);giveThing(q.thing);const s=wishS();logIt('wish granted',s.id);
+ SAVE.flags.wish={d:dailyDay(),done:{...s.done,[s.id]:1}};if(SAVE.flags.goal==='wish')delete SAVE.flags.goal;saveGame();
+}
+// a friend who walks along: a tap on them, as always
+for(const id of new Set(Object.values(WISHES).map(q=>q.who))){const f=FRIENDS[id],act=f.act;f.act=function(a){return wishReady(id)?show(async()=>{await wait(.1);await wishTalk(id);}):act.call(this,a);};}
+/* ---------- the camera ---------- */
+// the copy is cut closer than the one in the album, around the two of them: the frame is small
+function wishSnap(who,c,q0){
+ const q=wishNow();if(!q?.photo||!wishS().st)return;
+ if(!q.snap(who)){const t=q.near(who);if(t)wait(.9).then(()=>garySay(t,FRIENDS[q.who]));return;}
+ const s=document.createElement('canvas');s.width=s.height=200;{const k=480/q0.s,a=toScreen(P,30),b=toScreen(FRIENDS[q.who],30),n=Math.min(480,(Math.abs(a.x-b.x)+92*zoom)*k),x=clamp(((a.x+b.x)/2-q0.x)*k-n/2,0,480-n),y=clamp(((a.y+b.y)/2-q0.y)*k-n/2,0,480-n);s.getContext('2d').drawImage(c,x,y,n,n,0,0,200,200);}const all=bookStore.get('-framed',{})||{};all[q.thing]=s.toDataURL('image/jpeg',.82);bookStore.set('-framed',all);delete wishPics[q.thing];
+ show(async()=>{await wait(.7);if(typeof camStop==='function')camStop();const f=FRIENDS[q.who];await wishDone({name:f.name,blurb:f.blurb,back:f.back,portrait:(g,m)=>f.portrait(g,m)},q);});
+}
+setTimeout(()=>{BACKUP.skip.push('-framed');BACKUP.keep.push('-framed');},0);
+const wishPics={};
+function wishPic(id){if(id in wishPics)return wishPics[id];wishPics[id]=null;const d=(bookStore.get('-framed',{})||{})[id];if(d){const m=new Image();m.onload=()=>{wishPics[id]=m;homeKey='';};m.src=d;}return null;}
+const wishFrame=(id,name,story,back,art,col)=>{THINGS[id]={name,story,on:['wall'],box:[-36,-38,72,76],draw(g){
+ M.P(g,'M-35 -37 H35 V37 H-35Z',col,2.8);M.P(g,'M-29 -31 H29 V31 H-29Z','#fffaf0',1.6);const m=wishPic(id);g.save();g.beginPath();g.rect(-26,-28,52,56);g.clip();
+ if(m)g.drawImage(m,-28,-28,56,56);else{g.fillStyle=back;g.fillRect(-26,-28,52,56);art(g);}g.restore();}};};
+wishFrame('framebruce','Bruce, tall','You sat in the grass for it. He goes nearly all the way up.','#ffe9c9',g=>{g.translate(-4,26);g.scale(.66,.66);M.bruce(g,{pose:'proud'});},'#dca871');
+wishFrame('framebarry','Barry at night','The first picture of him where nobody is running away.','#4e4790',g=>{g.translate(0,34);g.scale(.52,.52);M.barry(g,{state:'bliss'});},'#a2d9ec');
+wishFrame('framemomo','Momo\'s house','There is a house in it too, if you look around the edges.','#d9ecc4',g=>{g.translate(0,26);g.scale(1,1);M.cat(g,'momo',{pose:'loaf'});},'#ffb45c');
+THINGS.orangecandle={name:'Orange candle',story:'Half an orange with a wick in it. It smells like breakfast. Gary only licked it once.',on:['table','shelf','floor'],box:[-26,-48,52,52],draw(g){
+ M.el(g,2,1,24,6,'rgba(74,47,69,.2)');M.elI(g,0,-3,23,6.5,'#fffdf6',0,2.2);M.P(g,'M-18 -20 Q-17 -3 0 -3 Q17 -3 18 -20Z','#ff9440',2.4);M.elI(g,0,-20,18,5.6,'#ffcf7a',0,2.2);M.el(g,0,-20,13.500,3.6,'#ffe3a6');M.line(g,'M0 -20 V-27',M.L,2);M.P(g,'M0 -42 Q8 -31 0 -26 Q-8 -31 0 -42Z','#ffd466',2);M.el(g,0,-30,2,3,'#fffaf0');M.el(g,-10,-11,2.4,3.4,'rgba(255,255,255,.4)',.4);}};
+THINGS.smallhat={name:'A very small hat',story:'Dot made it out of herself. It\'s on loan. Sometimes it waves.',on:['table','shelf','floor'],box:[-24,-54,48,58],draw(g){
+ M.el(g,2,1,20,5,'rgba(74,47,69,.2)');M.P(g,'M-14 0 Q0 4 14 0 L11 -5 H-11Z','#dca871',2.2);M.line(g,'M0 -5 V-22','#b9805a',4);M.elI(g,0,-24,21,5.5,'#9fe3b4',0,2.4);M.P(g,'M-12 -25 Q-14 -40 -11 -48 Q0 -53 11 -48 Q14 -40 12 -25 Q0 -21 -12 -25Z','#9fe3b4',2.4);M.line(g,'M-12 -30 Q0 -26 12 -30','#5fbf8a',3.4);for(const x of[-4,4])M.el(g,x,-38,1.7,2.3,M.L);M.line(g,'M-2.400 -34 q2.400 2 4.800 0',M.L,1.6);M.el(g,-7,-44,2.4,1.6,'rgba(255,255,255,.7)');}};
+THINGS.goodleaf={name:'The second best leaf',story:'Pip chose it himself. It took an afternoon. He\'s still wearing the best one.',on:['table','shelf','floor'],box:[-24,-60,48,64],draw(g){
+ M.el(g,2,1,20,5,'rgba(74,47,69,.2)');g.save();g.translate(0,-22);g.rotate(.12);M.line(g,'M0 14 V-8','#b9713f',2.4);M.P(g,'M0 -30 Q6 -22 13 -23 Q11 -15 16 -10 Q8 -8 7 -1 Q3 -4 0 2 Q-3 -4 -7 -1 Q-8 -8 -16 -10 Q-11 -15 -13 -23 Q-6 -22 0 -30Z','#ff9d5a',2);M.line(g,'M0 0 V-20 M0 -8 L7 -14 M0 -8 L-7 -14','#d9713a',1.4);g.restore();
+ M.P(g,'M-19 -50 H19 V-4 Q19 0 14 0 H-14 Q-19 0 -19 -4Z','rgba(214,240,250,.38)',2.4);M.P(g,'M-15 -57 H15 V-49 H-15Z','#dca871',2.2);M.line(g,'M-13 -42 V-18','rgba(255,255,255,.85)',3);}};
+THINGS.catpaper={name:'A certificate',story:'"This one would pass for a cat. In poor light. Signed, Minmin."',on:['wall'],box:[-38,-30,76,60],draw(g){
+ M.P(g,'M-36 -28 H36 V28 H-36Z','#cfe6f5',2.8);M.P(g,'M-30 -22 H30 V22 H-30Z','#fffaf0',1.6);M.P(g,'M-8 -8 L-9 -18 L-3 -13 H3 L9 -18 L8 -8 Q8 -2 0 -2 Q-8 -2 -8 -8Z','#cfa06e',1.8);for(const x of[-3.400,3.400])M.el(g,x,-8.500,1.2,1.7,M.L);M.line(g,'M-20 4 H20 M-16 10 H6','#c9b7c4',2.2);M.el(g,18,14,3.6,3,'#8db4e0');for(const[x,y]of[[13.500,10.500],[16.500,8.600],[20,8.600],[23,10.500]])M.el(g,x,y,1.4,1.7,'#8db4e0');}};
+/* ---------- when it starts, and the compass ---------- */
+PACE.push({id:'wish',n:4,hint:'wish',late:1,ok:()=>Object.keys(WISHES).some(wishFrom),used:()=>!!(wishS().st||wishS().done),say:['A small wish','Somebody at home has been meaning to ask you something.']});PACEBY.wish=PACE.at(-1);  // not in PACEHINTS: its hints go on after it has begun
+setTimeout(()=>GUIDES.push({id:'wish',late:1,where(){
+ const q=wishNow();if(!q)return null;const f=FRIENDS[q.who],out=dailyV.now?.duo?.includes(q.who),along=SAVE.with===q.who,at=along?{x:f.x,y:f.y}:out?{x:dailyV.now.x,y:dailyV.now.y+6}:{x:TREEHOUSE.x,y:TREEHOUSE.y+66};
+ if(!wishS().st)return{...at,text:f.name+' has a small wish'};
+ if(q.photo)return along?{...at,text:q.hint}:{x:TREEHOUSE.x,y:TREEHOUSE.y+66,text:'Ask '+f.name+' along for a picture'};
+ if(wishWorn(q))return{...at,text:'Show '+f.name+' what you\'re wearing'};
+ const s=WEARSPOTS[q.at];return!wishHas(q)&&s?{x:s.x,y:s.y+8,up:92,text:q.hint}:{x:TREEHOUSE.x,y:TREEHOUSE.y+66,text:q.hint};}}),0);
 
 /* Clearer drawings for things that were hard to recognize. Same flat style as the rest of the game.
    This file only changes how things LOOK: no positions, walls or rules. Set REDRAW to false to get the old drawings back.
